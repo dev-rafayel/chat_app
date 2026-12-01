@@ -1,0 +1,81 @@
+import {
+  uuid,
+  check,
+  timestamp,
+  pgSchema,
+  unique,
+  text,
+  primaryKey,
+  index,
+} from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+
+export const chatSchema = pgSchema('chat');
+
+export const conversations = chatSchema.table(
+  'conversations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userAId: uuid('user_a_id').notNull(),
+    userBId: uuid('user_b_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    lastMessageAt: timestamp('last_message_at', { withTimezone: true }),
+  },
+  (t) => [
+    unique('conversations_pair_unique').on(t.userAId, t.userBId),
+    check('conversations_user_order', sql`${t.userAId} < ${t.userBId}`),
+  ],
+);
+
+export type Conversation = typeof conversations.$inferSelect;
+export type NewConversation = typeof conversations.$inferInsert;
+
+export const conversationParticipants = chatSchema.table(
+  'conversation_participants',
+  {
+    conversationId: uuid('conversation_id')
+      .notNull()
+      .references(() => conversations.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull(),
+    lastReadMessageId: text('last_read_message_id'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.conversationId, t.userId] }),
+    index('conversation_participants_user_idx').on(t.userId),
+  ],
+);
+
+export type Participant = typeof conversationParticipants.$inferSelect;
+export type NewParticipant = typeof conversationParticipants.$inferInsert;
+
+export const messages = chatSchema.table(
+  'messages',
+  {
+    id: text('id').primaryKey(),
+    conversationId: uuid('conversation_id')
+      .notNull()
+      .references(() => conversations.id, { onDelete: 'cascade' }),
+    authorId: uuid('author_id').notNull(),
+    body: text('body').notNull(),
+    clientMsgId: uuid('client_msg_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    editedAt: timestamp('edited_at', { withTimezone: true }),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  },
+  (t) => [
+    unique('messages_author_client_msg_unique').on(t.authorId, t.clientMsgId),
+    check('messages_id_ulid_length', sql`char_length(${t.id}) = 26`),
+    check(
+      'messages_body_length',
+      sql`char_length(${t.body}) BETWEEN 1 AND 1000`,
+    ),
+    index('messages_conversation_idx').on(t.conversationId, t.id.desc()),
+  ],
+);
+
+export type Message = typeof messages.$inferSelect;
+export type NewMessage = typeof messages.$inferInsert;
