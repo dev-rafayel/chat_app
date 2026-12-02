@@ -1,0 +1,558 @@
+{
+  "type": "base",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b2edeb31-3496-4959-8f38-96a2cae2ce1c",
+  "prevIds": [
+    "00000000-0000-0000-0000-000000000000"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_schema",
+      "statementTarget": [
+        "schema",
+        "chat"
+      ],
+      "writes": [
+        "s|sch|chat",
+        "n|sch|chat",
+        "e|sch|chat"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "chat",
+        "conversation_participants"
+      ],
+      "writes": [
+        "s|tbl|chat.conversation_participants",
+        "n|tbl|chat.conversation_participants",
+        "e|tbl|chat.conversation_participants",
+        "n|rel|chat.conversation_participants",
+        "n|type|chat.conversation_participants",
+        "n|rel|chat.conversation_participants_pkey"
+      ],
+      "reads": [
+        "n|sch|chat"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "chat",
+        "conversations"
+      ],
+      "writes": [
+        "s|tbl|chat.conversations",
+        "n|tbl|chat.conversations",
+        "e|tbl|chat.conversations",
+        "n|rel|chat.conversations",
+        "n|type|chat.conversations",
+        "n|rel|chat.conversations_pkey",
+        "n|rel|chat.conversations_pair_unique"
+      ],
+      "reads": [
+        "n|sch|chat"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "chat",
+        "messages"
+      ],
+      "writes": [
+        "s|tbl|chat.messages",
+        "n|tbl|chat.messages",
+        "e|tbl|chat.messages",
+        "n|rel|chat.messages",
+        "n|type|chat.messages",
+        "n|rel|chat.messages_pkey",
+        "n|rel|chat.messages_author_client_msg_unique"
+      ],
+      "reads": [
+        "n|sch|chat"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "chat",
+        "conversation_participants",
+        "conversation_participants_user_idx"
+      ],
+      "writes": [
+        "s|idx|chat.conversation_participants_user_idx",
+        "n|idx|chat.conversation_participants_user_idx",
+        "e|idx|chat.conversation_participants_user_idx",
+        "n|rel|chat.conversation_participants_user_idx"
+      ],
+      "reads": [
+        "n|tbl|chat.conversation_participants",
+        "n|sch|chat",
+        "n|col|chat.conversation_participants.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "chat",
+        "messages",
+        "messages_conversation_idx"
+      ],
+      "writes": [
+        "s|idx|chat.messages_conversation_idx",
+        "n|idx|chat.messages_conversation_idx",
+        "e|idx|chat.messages_conversation_idx",
+        "n|rel|chat.messages_conversation_idx"
+      ],
+      "reads": [
+        "n|tbl|chat.messages",
+        "n|sch|chat",
+        "n|col|chat.messages.conversation_id",
+        "n|col|chat.messages.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "chat",
+        "conversation_participants"
+      ],
+      "writes": [
+        "s|fk|chat.conversation_participants.conversation_participants_conversation_id_conversations_id_fkey",
+        "n|fk|chat.conversation_participants.conversation_participants_conversation_id_conversations_id_fkey",
+        "e|fk|chat.conversation_participants.conversation_participants_conversation_id_conversations_id_fkey",
+        "n|con|chat.conversation_participants.conversation_participants_conversation_id_conversations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|chat.conversation_participants",
+        "n|sch|chat",
+        "n|tbl|chat.conversations",
+        "n|sch|chat",
+        "n|col|chat.conversation_participants.conversation_id",
+        "n|col|chat.conversations.id",
+        "e|uniqueness|chat.conversations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "chat",
+        "messages"
+      ],
+      "writes": [
+        "s|fk|chat.messages.messages_conversation_id_conversations_id_fkey",
+        "n|fk|chat.messages.messages_conversation_id_conversations_id_fkey",
+        "e|fk|chat.messages.messages_conversation_id_conversations_id_fkey",
+        "n|con|chat.messages.messages_conversation_id_conversations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|chat.messages",
+        "n|sch|chat",
+        "n|tbl|chat.conversations",
+        "n|sch|chat",
+        "n|col|chat.messages.conversation_id",
+        "n|col|chat.conversations.id",
+        "e|uniqueness|chat.conversations.id"
+      ]
+    }
+  ],
+  "ddl": [
+    {
+      "name": "chat",
+      "entityType": "schemas"
+    },
+    {
+      "schema": "chat",
+      "name": "conversation_participants",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "chat",
+      "name": "conversations",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "chat",
+      "name": "messages",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "chat",
+      "table": "conversation_participants",
+      "name": "conversation_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "chat",
+      "table": "conversation_participants",
+      "name": "user_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "chat",
+      "table": "conversation_participants",
+      "name": "last_read_message_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "chat",
+      "table": "conversations",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "chat",
+      "table": "conversations",
+      "name": "user_a_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "chat",
+      "table": "conversations",
+      "name": "user_b_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "chat",
+      "table": "conversations",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "chat",
+      "table": "conversations",
+      "name": "last_message_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "chat",
+      "table": "messages",
+      "name": "id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "chat",
+      "table": "messages",
+      "name": "conversation_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "chat",
+      "table": "messages",
+      "name": "author_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "chat",
+      "table": "messages",
+      "name": "body",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "chat",
+      "table": "messages",
+      "name": "client_msg_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "chat",
+      "table": "messages",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "chat",
+      "table": "messages",
+      "name": "edited_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "chat",
+      "table": "messages",
+      "name": "deleted_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "chat",
+      "table": "conversation_participants",
+      "name": "conversation_participants_user_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "user_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "chat",
+      "table": "messages",
+      "name": "messages_conversation_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "conversation_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "id",
+          "isExpression": false,
+          "asc": false,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "chat",
+      "table": "conversation_participants",
+      "name": "conversation_participants_conversation_id_conversations_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "conversation_id"
+      ],
+      "schemaTo": "chat",
+      "tableTo": "conversations",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "chat",
+      "table": "messages",
+      "name": "messages_conversation_id_conversations_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "conversation_id"
+      ],
+      "schemaTo": "chat",
+      "tableTo": "conversations",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "chat",
+      "table": "conversation_participants",
+      "name": "conversation_participants_pkey",
+      "columns": [
+        "conversation_id",
+        "user_id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "chat",
+      "table": "conversations",
+      "name": "conversations_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "chat",
+      "table": "messages",
+      "name": "messages_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "chat",
+      "table": "conversations",
+      "name": "conversations_pair_unique",
+      "nameExplicit": true,
+      "columns": [
+        "user_a_id",
+        "user_b_id"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "chat",
+      "table": "messages",
+      "name": "messages_author_client_msg_unique",
+      "nameExplicit": true,
+      "columns": [
+        "author_id",
+        "client_msg_id"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "chat",
+      "table": "conversations",
+      "name": "conversations_user_order",
+      "value": "\"user_a_id\" < \"user_b_id\"",
+      "entityType": "checks"
+    },
+    {
+      "schema": "chat",
+      "table": "messages",
+      "name": "messages_id_ulid_length",
+      "value": "char_length(\"id\") = 26",
+      "entityType": "checks"
+    },
+    {
+      "schema": "chat",
+      "table": "messages",
+      "name": "messages_body_length",
+      "value": "char_length(\"body\") BETWEEN 1 AND 1000",
+      "entityType": "checks"
+    }
+  ]
+}
