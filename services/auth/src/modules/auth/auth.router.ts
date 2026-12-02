@@ -1,11 +1,11 @@
-import bcrypt from 'bcrypt';
-import { db } from '../../db/client.js';
-import { users } from '../../db/schema.js';
-import { AppError } from '../../utils/AppError.js';
-import type { RegisterInput } from './auth.schemas.js';
+import { Router } from 'express';
+import { validate } from '../../middleware/validate.js';
+import { registerUser } from './auth.service.js';
+import { registerSchema } from './auth.schemas.js';
 
-export async function registerUser(input: RegisterInput) {
-  const passwordHash = await bcrypt.hash(input.password, 12);
+export const authRouter = Router();
 
-  // to be continued
-}
+authRouter.post('/register', validate(registerSchema), async (req, res) => {
+  const user = await registerUser(req.body);
+  res.status(201).json({ user });
+});
