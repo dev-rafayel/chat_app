@@ -1,8 +1,12 @@
 import bcrypt from 'bcrypt';
 import { db } from '../../db/client.js';
-import { users } from '../../db/schema.js';
+import { refreshTokens, users } from '../../db/schema.js';
 import { AppError } from '../../utils/AppError.js';
-import type { RegisterInput } from './auth.schemas.js';
+import type { RegisterInput, LoginInput } from './auth.schemas.js';
+import { sql } from 'drizzle-orm';
+import { generateRefreshToken, signAccessToken } from './tokens.js';
+import { env } from '../../config/env.js';
+import { DAY_MS } from './constants.js';
 
 // checks whether i am trying to insert already existed data
 function isUniqueViolation(error: unknown): boolean {
@@ -35,4 +39,41 @@ export async function registerUser(input: RegisterInput) {
     }
     throw error;
   }
+}
+
+export async function loginUser(input: LoginInput) {
+  const user = await db.query.users.findFirst({
+    where: {
+      RAW: (t) =>
+        sql`lower(${t.username}) = lower(${input.username}) AND ${t.deletedAt} IS NULL`,
+    },
+  });
+
+  const ok = user && (await bcrypt.compare(input.password, user.passwordHash));
+  if (!ok) {
+    throw new AppError('Invalid username or password', 401);
+  }
+
+  const { refreshToken, hash } = generateRefreshToken();
+  const expiresAt = new Date(
+    Date.now() + env.REFRESH_TOKEN_EXPIRES_IN_DAYS * DAY_MS,
+  );
+
+  await db.insert(refreshTokens).values({
+    userId: user.id,
+    tokenHash: hash,
+    expiresAt,
+  });
+
+  const accessToken = signAccessToken(user);
+  return {
+    user: {
+      id: user.id,
+      username: user.username,
+      displayName: user.displayName,
+      avatarUrl: user.avatarUrl,
+    },
+    accessToken,
+    refreshToken,
+  };
 }
