@@ -1,7 +1,7 @@
 import type { IncomingMessage, Server } from 'node:http';
 import { WebSocketServer, type RawData, type WebSocket } from 'ws';
 import { z } from 'zod';
-import { clientEventSchema, type SendMessageEvent, type ServerEvent } from '@chat/shared';
+import { clientEventSchema, type SendMessageEvent, type ServerErrorEvent, type ServerEvent } from '@chat/shared';
 import { addConnection, removeConnection, sendMessageToUser } from './connections.js';
 import { startHeartbeat, trackHeartbeat } from './heartbeat.js';
 
@@ -42,22 +42,14 @@ function handleMessage(ws: WebSocket, userId: string, data: RawData): void {
     json = JSON.parse(data.toString());
   } catch {
     console.error(`Invalid JSON from ${userId}`);
-    sendEvent(ws, {
-      type: 'error',
-      code: 'INVALID_JSON',
-      message: 'Message must be valid JSON',
-    });
+    sendError(ws, 'INVALID_JSON', 'Message must be valid JSON');
     return;
   }
 
   const result = clientEventSchema.safeParse(json);
   if (!result.success) {
     console.error(`Invalid event from ${userId}`);
-    sendEvent(ws, {
-      type: 'error',
-      code: 'INVALID_EVENT',
-      message: z.prettifyError(result.error),
-    });
+    sendError(ws, 'INVALID_EVENT', z.prettifyError(result.error));
     return;
   }
 
@@ -70,14 +62,17 @@ function handleMessage(ws: WebSocket, userId: string, data: RawData): void {
 }
 
 function handleSendMessage(userId: string, event: SendMessageEvent): void {
-  const out: ServerEvent = {
+  sendMessageToUser(event.to, {
     type: 'message.new',
     from: userId,
     body: event.body,
-  };
-  sendMessageToUser(event.to, JSON.stringify(out));
+  });
 }
 
 function sendEvent(ws: WebSocket, event: ServerEvent): void {
   ws.send(JSON.stringify(event));
+}
+
+function sendError(ws: WebSocket, code: ServerErrorEvent['code'], message: string): void {
+  sendEvent(ws, { type: 'error', code, message });
 }

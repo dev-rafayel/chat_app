@@ -1,4 +1,5 @@
 import { WebSocket } from 'ws';
+import type { ServerEvent } from '@chat/shared';
 
 const connections = new Map<string, Set<WebSocket>>();
 
@@ -21,13 +22,14 @@ export function removeConnection(userId: string, ws: WebSocket): void {
   console.log(`User ${userId} disconnected`);
 }
 
-export function sendMessageToUser(userId: string, message: string): void {
+export function sendMessageToUser(userId: string, event: ServerEvent): void {
   const sockets = connections.get(userId);
   if (!sockets) {
     console.warn(`User ${userId} is offline, message not delivered`);
     return;
   }
 
+  const message = JSON.stringify(event);
   for (const socket of sockets) {
     if (socket.readyState === WebSocket.OPEN) {
       socket.send(message);
