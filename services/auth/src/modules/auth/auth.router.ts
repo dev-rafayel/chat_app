@@ -14,6 +14,7 @@ import { authenticate } from '../../middleware/authenticate.js';
 
 export const authRouter = Router();
 
+// helper function
 function setRefreshCookie(res: Response, token: string) {
   res.cookie('refreshToken', token, {
     httpOnly: true,

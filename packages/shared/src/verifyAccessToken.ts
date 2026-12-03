@@ -1,16 +1,19 @@
 import jwt from 'jsonwebtoken';
+import type { AccessTokenPayload } from './types.js';
 
-export type AccessTokenPayload = {
-  userId: string;
-  username: string;
-};
-
-export function verifyAccessToken(token: string, secret: string): AccessTokenPayload {
+export function verifyAccessToken(
+  token: string,
+  secret: string,
+): AccessTokenPayload {
   const payload = jwt.verify(token, secret, {
     algorithms: ['HS256'],
   });
 
-  if (typeof payload === 'string' || !payload.sub || typeof payload.username !== 'string') {
+  if (
+    typeof payload === 'string' ||
+    !payload.sub ||
+    typeof payload.username !== 'string'
+  ) {
     throw new Error('Invalid token payload');
   }
 

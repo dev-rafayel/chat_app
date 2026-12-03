@@ -7,16 +7,9 @@ import { sql } from 'drizzle-orm';
 import { hashToken } from './tokens.js';
 import { and, eq, isNull } from 'drizzle-orm';
 import { issueTokens } from './tokens.js';
+import { publicUserFields } from './constants.js';
 
 // helper functions
-const publicUserFields = {
-  id: users.id,
-  username: users.username,
-  displayName: users.displayName,
-  avatarUrl: users.avatarUrl,
-  createdAt: users.createdAt,
-};
-
 // checks whether i am trying to insert already existed data
 function isUniqueViolation(error: unknown): boolean {
   const err = error as { code?: string; cause?: { code?: string } };
@@ -45,6 +38,7 @@ export async function registerUser(input: RegisterInput) {
 }
 
 export async function loginUser(input: LoginInput) {
+  // find and returns user from db
   const user = await db.query.users.findFirst({
     where: {
       RAW: (t) =>
@@ -71,7 +65,7 @@ export async function refreshSession(rawToken: string) {
   if (!row) {
     throw new AppError('Invalid refresh token', 401);
   }
-
+  // if token is already revoked - revoke rest all active otkens
   if (row.revokedAt) {
     await db
       .update(refreshTokens)
@@ -90,6 +84,7 @@ export async function refreshSession(rawToken: string) {
     throw new AppError('Refresh token is expired', 401);
   }
 
+  // rotation
   const [revoked] = await db
     .update(refreshTokens)
     .set({ revokedAt: new Date() })
@@ -100,6 +95,7 @@ export async function refreshSession(rawToken: string) {
     throw new AppError('Invalid refresh token', 401);
   }
 
+  // find and return user from db
   const [user] = await db
     .select()
     .from(users)

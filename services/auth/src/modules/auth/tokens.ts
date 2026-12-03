@@ -10,7 +10,7 @@ export function hashToken(token: string) {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-export function signAccessToken(user: { id: string; username: string }) {
+export function generateAccessToken(user: { id: string; username: string }) {
   return jwt.sign(
     { sub: user.id, username: user.username },
     env.JWT_ACCESS_SECRET,
@@ -27,19 +27,21 @@ export function generateRefreshToken() {
   return { refreshToken, hash };
 }
 
+// generates new access and refresh tokens
 export async function issueTokens(user: User) {
   const { refreshToken, hash } = generateRefreshToken();
   const expiresAt = new Date(
     Date.now() + env.REFRESH_TOKEN_EXPIRES_IN_DAYS * DAY_MS,
   );
 
+  // insert hashed token into db
   await db.insert(refreshTokens).values({
     userId: user.id,
     tokenHash: hash,
     expiresAt,
   });
 
-  const accessToken = signAccessToken(user);
+  const accessToken = generateAccessToken(user);
   return {
     user: {
       id: user.id,
