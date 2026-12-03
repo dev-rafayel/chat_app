@@ -1,9 +1,14 @@
 import bcrypt from 'bcrypt';
 import { db } from '../../db/client.js';
-import { users } from '../../db/schema.js';
+import { refreshTokens, users } from '../../db/schema.js';
 import { AppError } from '../../utils/AppError.js';
-import type { RegisterInput } from './auth.schemas.js';
+import type { RegisterInput, LoginInput } from './auth.schemas.js';
+import { sql } from 'drizzle-orm';
+import { hashToken } from './tokens.js';
+import { and, eq, isNull } from 'drizzle-orm';
+import { issueTokens } from './tokens.js';
 
+// helper functions
 // checks whether i am trying to insert already existed data
 function isUniqueViolation(error: unknown): boolean {
   const err = error as { code?: string; cause?: { code?: string } };
@@ -35,4 +40,71 @@ export async function registerUser(input: RegisterInput) {
     }
     throw error;
   }
+}
+
+export async function loginUser(input: LoginInput) {
+  const user = await db.query.users.findFirst({
+    where: {
+      RAW: (t) =>
+        sql`lower(${t.username}) = lower(${input.username}) AND ${t.deletedAt} IS NULL`,
+    },
+  });
+
+  const ok = user && (await bcrypt.compare(input.password, user.passwordHash));
+  if (!ok) {
+    throw new AppError('Invalid username or password', 401);
+  }
+
+  return issueTokens(user);
+}
+
+export async function refreshSession(rawToken: string) {
+  const tokenHash = hashToken(rawToken);
+
+  const [row] = await db
+    .select()
+    .from(refreshTokens)
+    .where(eq(refreshTokens.tokenHash, tokenHash));
+
+  if (!row) {
+    throw new AppError('Invalid refresh token', 401);
+  }
+
+  if (row.revokedAt) {
+    await db
+      .update(refreshTokens)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(
+          eq(refreshTokens.userId, row.userId),
+          isNull(refreshTokens.revokedAt),
+        ),
+      );
+
+    throw new AppError('Invalid refresh token', 401);
+  }
+
+  if (row.expiresAt < new Date()) {
+    throw new AppError('Refresh token is expired', 401);
+  }
+
+  const [revoked] = await db
+    .update(refreshTokens)
+    .set({ revokedAt: new Date() })
+    .where(and(eq(refreshTokens.id, row.id), isNull(refreshTokens.revokedAt)))
+    .returning({ id: refreshTokens.id });
+
+  if (!revoked) {
+    throw new AppError('Invalid refresh token', 401);
+  }
+
+  const [user] = await db
+    .select()
+    .from(users)
+    .where(and(eq(users.id, row.userId), isNull(users.deletedAt)));
+
+  if (!user) {
+    throw new AppError('Invalid refresh token', 401);
+  }
+  return issueTokens(user);
 }
