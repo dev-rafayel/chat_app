@@ -11,6 +11,7 @@ import { DAY_MS } from './constants.js';
 import { env } from '../../config/env.js';
 import { AppError } from '../../utils/AppError.js';
 import { authenticate } from '../../middleware/authenticate.js';
+import { logout } from './auth.service.js';
 
 export const authRouter = Router();
 
@@ -30,9 +31,9 @@ authRouter.post('/register', validate(registerSchema), async (req, res) => {
 });
 
 authRouter.post('/login', validate(loginSchema), async (req, res) => {
-  const { user, accessToken, refreshToken } = await loginUser(req.body);
+  const { user, accessToken, hashedToken } = await loginUser(req.body);
 
-  setRefreshCookie(res, refreshToken);
+  setRefreshCookie(res, hashedToken);
   res.json({ user, accessToken });
 });
 
@@ -42,10 +43,19 @@ authRouter.post('/refresh', async (req, res) => {
     throw new AppError('No refresh token', 401);
   }
 
-  const { user, accessToken, refreshToken } = await refreshSession(rawToken);
+  const { user, accessToken, hashedToken } = await refreshSession(rawToken);
 
-  setRefreshCookie(res, refreshToken);
+  setRefreshCookie(res, hashedToken);
   res.json({ user, accessToken });
+});
+
+authRouter.post('/logout', async (req, res) => {
+  const rawToken = req.cookies.refreshToken;
+
+  if (rawToken) await logout(rawToken);
+
+  res.clearCookie('refreshToken', { path: '/auth' });
+  res.status(204).end();
 });
 
 authRouter.get('/me', authenticate, async (req, res) => {

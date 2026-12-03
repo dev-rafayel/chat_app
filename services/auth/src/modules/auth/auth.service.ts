@@ -55,12 +55,12 @@ export async function loginUser(input: LoginInput) {
 }
 
 export async function refreshSession(rawToken: string) {
-  const tokenHash = hashToken(rawToken);
+  const hashedToken = hashToken(rawToken);
 
   const [row] = await db
     .select()
     .from(refreshTokens)
-    .where(eq(refreshTokens.tokenHash, tokenHash));
+    .where(eq(refreshTokens.tokenHash, hashedToken));
 
   if (!row) {
     throw new AppError('Invalid refresh token', 401);
@@ -118,4 +118,18 @@ export async function getUserById(userId: string) {
   }
 
   return user;
+}
+
+export async function logout(rawToken: string) {
+  const hashedToken = hashToken(rawToken);
+
+  await db
+    .update(refreshTokens)
+    .set({ revokedAt: new Date() })
+    .where(
+      and(
+        eq(refreshTokens.tokenHash, hashedToken),
+        isNull(refreshTokens.revokedAt),
+      ),
+    );
 }

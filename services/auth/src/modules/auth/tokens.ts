@@ -21,15 +21,15 @@ export function generateAccessToken(user: { id: string; username: string }) {
 }
 
 export function generateRefreshToken() {
-  const refreshToken = crypto.randomBytes(32).toString('base64url');
-  const hash = hashToken(refreshToken);
-
-  return { refreshToken, hash };
+  const hashedToken = crypto.randomBytes(32).toString('base64url');
+  const hash = hashToken(hashedToken);
+  
+  return { hashedToken, hash };
 }
 
 // generates new access and refresh tokens
 export async function issueTokens(user: User) {
-  const { refreshToken, hash } = generateRefreshToken();
+  const { hashedToken, hash } = generateRefreshToken();
   const expiresAt = new Date(
     Date.now() + env.REFRESH_TOKEN_EXPIRES_IN_DAYS * DAY_MS,
   );
@@ -50,6 +50,6 @@ export async function issueTokens(user: User) {
       avatarUrl: user.avatarUrl,
     },
     accessToken,
-    refreshToken,
+    hashedToken,
   };
 }
