@@ -7,6 +7,7 @@ import { sql } from 'drizzle-orm';
 import { hashToken } from './tokens.js';
 import { and, eq, isNull } from 'drizzle-orm';
 import { issueTokens } from './tokens.js';
+import { publicUserFields } from './constants.js';
 
 // helper functions
 // checks whether i am trying to insert already existed data
@@ -26,13 +27,7 @@ export async function registerUser(input: RegisterInput) {
         displayName: input.displayName,
         passwordHash,
       })
-      .returning({
-        id: users.id,
-        username: users.username,
-        displayName: users.displayName,
-        avatarUrl: users.avatarUrl,
-        createdAt: users.createdAt,
-      });
+      .returning(publicUserFields);
     return user;
   } catch (error) {
     if (isUniqueViolation(error)) {
@@ -43,6 +38,7 @@ export async function registerUser(input: RegisterInput) {
 }
 
 export async function loginUser(input: LoginInput) {
+  // find and returns user from db
   const user = await db.query.users.findFirst({
     where: {
       RAW: (t) =>
@@ -69,7 +65,7 @@ export async function refreshSession(rawToken: string) {
   if (!row) {
     throw new AppError('Invalid refresh token', 401);
   }
-
+  // if token is already revoked - revoke rest all active otkens
   if (row.revokedAt) {
     await db
       .update(refreshTokens)
@@ -88,6 +84,7 @@ export async function refreshSession(rawToken: string) {
     throw new AppError('Refresh token is expired', 401);
   }
 
+  // rotation
   const [revoked] = await db
     .update(refreshTokens)
     .set({ revokedAt: new Date() })
@@ -98,6 +95,7 @@ export async function refreshSession(rawToken: string) {
     throw new AppError('Invalid refresh token', 401);
   }
 
+  // find and return user from db
   const [user] = await db
     .select()
     .from(users)
@@ -109,6 +107,19 @@ export async function refreshSession(rawToken: string) {
   return issueTokens(user);
 }
 
+export async function getUserById(userId: string) {
+  const [user] = await db
+    .select(publicUserFields)
+    .from(users)
+    .where(and(eq(users.id, userId), isNull(users.deletedAt)));
+
+  if (!user) {
+    throw new AppError('User not found', 404);
+  }
+
+  return user;
+}
+
 export async function logout(rawToken: string) {
   const hashedToken = hashToken(rawToken);
 
@@ -116,6 +127,9 @@ export async function logout(rawToken: string) {
     .update(refreshTokens)
     .set({ revokedAt: new Date() })
     .where(
-      and(eq(refreshTokens.tokenHash, hashedToken), isNull(refreshTokens.revokedAt)),
+      and(
+        eq(refreshTokens.tokenHash, hashedToken),
+        isNull(refreshTokens.revokedAt),
+      ),
     );
 }

@@ -1,14 +1,21 @@
 import { Router, type Response } from 'express';
 import { validate } from '../../middleware/validate.js';
-import { refreshSession, loginUser, registerUser } from './auth.service.js';
+import {
+  getUserById,
+  loginUser,
+  refreshSession,
+  registerUser,
+} from './auth.service.js';
 import { loginSchema, registerSchema } from './auth.schemas.js';
 import { DAY_MS } from './constants.js';
 import { env } from '../../config/env.js';
 import { AppError } from '../../utils/AppError.js';
+import { authenticate } from '../../middleware/authenticate.js';
 import { logout } from './auth.service.js';
 
 export const authRouter = Router();
 
+// helper function
 function setRefreshCookie(res: Response, token: string) {
   res.cookie('refreshToken', token, {
     httpOnly: true,
@@ -49,4 +56,9 @@ authRouter.post('/logout', async (req, res) => {
 
   res.clearCookie('refreshToken', { path: '/auth' });
   res.status(204).end();
+});
+
+authRouter.get('/me', authenticate, async (req, res) => {
+  const user = await getUserById(req.user!.userId);
+  res.json({ user });
 });
