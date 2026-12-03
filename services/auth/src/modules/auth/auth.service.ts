@@ -1,44 +1,18 @@
 import bcrypt from 'bcrypt';
 import { db } from '../../db/client.js';
-import { refreshTokens, users, type User } from '../../db/schema.js';
+import { refreshTokens, users } from '../../db/schema.js';
 import { AppError } from '../../utils/AppError.js';
 import type { RegisterInput, LoginInput } from './auth.schemas.js';
 import { sql } from 'drizzle-orm';
-import { generateRefreshToken, hashToken, signAccessToken } from './tokens.js';
-import { env } from '../../config/env.js';
-import { DAY_MS } from './constants.js';
+import { hashToken } from './tokens.js';
 import { and, eq, isNull } from 'drizzle-orm';
+import { issueTokens } from './tokens.js';
 
 // helper functions
 // checks whether i am trying to insert already existed data
 function isUniqueViolation(error: unknown): boolean {
   const err = error as { code?: string; cause?: { code?: string } };
   return err?.code === '23505' || err?.cause?.code === '23505';
-}
-
-async function issueTokens(user: User) {
-  const { refreshToken, hash } = generateRefreshToken();
-  const expiresAt = new Date(
-    Date.now() + env.REFRESH_TOKEN_EXPIRES_IN_DAYS * DAY_MS,
-  );
-
-  await db.insert(refreshTokens).values({
-    userId: user.id,
-    tokenHash: hash,
-    expiresAt,
-  });
-
-  const accessToken = signAccessToken(user);
-  return {
-    user: {
-      id: user.id,
-      username: user.username,
-      displayName: user.displayName,
-      avatarUrl: user.avatarUrl,
-    },
-    accessToken,
-    refreshToken,
-  };
 }
 
 export async function registerUser(input: RegisterInput) {
@@ -129,5 +103,8 @@ export async function refreshSession(rawToken: string) {
     .from(users)
     .where(and(eq(users.id, row.userId), isNull(users.deletedAt)));
 
+  if (!user) {
+    throw new AppError('Invalid refresh token', 401);
+  }
   return issueTokens(user);
 }
