@@ -13,6 +13,7 @@ import {
   sendMessageToUser,
 } from './connections.js';
 import { startHeartbeat, trackHeartbeat } from './heartbeat.js';
+import { logger } from './logger.js';
 
 const MAX_PAYLOAD = 16 * 1024;
 
@@ -22,7 +23,7 @@ export function setupWebSocketServer(server: Server): WebSocketServer {
   wss.on('connection', (ws, req) => {
     const userId = getUserIdFromRequest(req);
     if (!userId) {
-      console.error('User ID is missing in the WebSocket connection request.');
+      logger.warn('connection rejected: missing userId');
       ws.close(1008, 'User ID is required');
       return;
     }
@@ -33,7 +34,7 @@ export function setupWebSocketServer(server: Server): WebSocketServer {
     ws.on('message', (data) => handleMessage(ws, userId, data));
     ws.on('close', () => removeConnection(userId, ws));
     ws.on('error', (error) =>
-      console.error(`WebSocket error for ${userId}:`, error),
+      logger.error({ userId, err: error }, 'websocket error'),
     );
   });
 
@@ -52,14 +53,14 @@ function handleMessage(ws: WebSocket, userId: string, data: RawData): void {
   try {
     json = JSON.parse(data.toString());
   } catch {
-    console.error(`Invalid JSON from ${userId}`);
+    logger.warn({ userId }, 'invalid JSON');
     sendError(ws, 'INVALID_JSON', 'Message must be valid JSON');
     return;
   }
 
   const result = clientEventSchema.safeParse(json);
   if (!result.success) {
-    console.error(`Invalid event from ${userId}`);
+    logger.warn({ userId }, 'invalid event');
     sendError(ws, 'INVALID_EVENT', z.prettifyError(result.error));
     return;
   }
@@ -73,7 +74,7 @@ function handleMessage(ws: WebSocket, userId: string, data: RawData): void {
 }
 
 function handleSendMessage(userId: string, event: SendMessageEvent): void {
-  console.log(`Message from ${userId} to ${event.to}`);
+  logger.debug({ from: userId, to: event.to }, 'message sent');
   sendMessageToUser(event.to, {
     type: 'message.new',
     from: userId,

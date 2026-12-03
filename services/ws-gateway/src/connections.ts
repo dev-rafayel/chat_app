@@ -1,5 +1,6 @@
 import { WebSocket } from 'ws';
 import type { ServerEvent } from '@chat/shared';
+import { logger } from './logger.js';
 
 const connections = new Map<string, Set<WebSocket>>();
 
@@ -10,7 +11,7 @@ export function addConnection(userId: string, ws: WebSocket): void {
     connections.set(userId, sockets);
   }
   sockets.add(ws);
-  console.log(`User ${userId} connected (${sockets.size} socket(s))`);
+  logger.info({ userId, sockets: sockets.size }, 'user connected');
 }
 
 export function removeConnection(userId: string, ws: WebSocket): void {
@@ -19,13 +20,13 @@ export function removeConnection(userId: string, ws: WebSocket): void {
   if (sockets?.size === 0) {
     connections.delete(userId);
   }
-  console.log(`User ${userId} disconnected`);
+  logger.info({ userId, sockets: sockets?.size ?? 0 }, 'user disconnected');
 }
 
 export function sendMessageToUser(userId: string, event: ServerEvent): void {
   const sockets = connections.get(userId);
   if (!sockets) {
-    console.warn(`User ${userId} is offline, message not delivered`);
+    logger.info({ userId }, 'user offline, message not delivered');
     return;
   }
 

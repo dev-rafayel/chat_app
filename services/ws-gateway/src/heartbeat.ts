@@ -1,4 +1,5 @@
 import type { WebSocket, WebSocketServer } from 'ws';
+import { logger } from './logger.js';
 
 const HEARTBEAT_INTERVAL = 30_000;
 const alive = new Set<WebSocket>();
@@ -13,7 +14,7 @@ export function startHeartbeat(wss: WebSocketServer): void {
   const interval = setInterval(() => {
     for (const ws of wss.clients) {
       if (!alive.has(ws)) {
-        console.log('Heartbeat: terminating dead socket');
+        logger.info('heartbeat: terminating dead socket');
         ws.terminate();
         continue;
       }

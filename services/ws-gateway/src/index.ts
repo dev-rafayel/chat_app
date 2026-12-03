@@ -1,17 +1,18 @@
 import express from 'express';
 import { env } from './config/env.js';
 import { setupWebSocketServer } from './ws.js';
+import { logger } from './logger.js';
 
 const app = express();
 
 const server = app.listen(env.WS_GATEWAY_PORT, () => {
-  console.log(`WS Gateway listening on port ${env.WS_GATEWAY_PORT}`);
+  logger.info({ port: env.WS_GATEWAY_PORT }, 'ws-gateway listening');
 });
 
 const wss = setupWebSocketServer(server);
 
 function shutdown(signal: string): void {
-  console.log(`${signal} received, shutting down...`);
+  logger.info({ signal }, 'shutting down');
 
   for (const ws of wss.clients) {
     ws.close(1001, 'Server shutting down');

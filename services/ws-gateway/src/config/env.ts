@@ -1,7 +1,11 @@
 import { z } from 'zod';
 
 const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'production']).default('development'),
   WS_GATEWAY_PORT: z.coerce.number().int().positive().default(4003),
+  LOG_LEVEL: z
+    .enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal'])
+    .default('info'),
 });
 
 const result = envSchema.safeParse(process.env);
