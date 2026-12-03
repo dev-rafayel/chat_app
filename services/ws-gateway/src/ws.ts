@@ -1,5 +1,7 @@
 import type { IncomingMessage, Server } from 'node:http';
-import { WebSocketServer, type RawData } from 'ws';
+import { WebSocketServer, type RawData, type WebSocket } from 'ws';
+import { z } from 'zod';
+import { clientEventSchema, type SendMessageEvent, type ServerEvent } from '@chat/shared';
 import { addConnection, removeConnection, sendMessageToUser } from './connections.js';
 import { startHeartbeat, trackHeartbeat } from './heartbeat.js';
 
@@ -17,7 +19,7 @@ export function setupWebSocketServer(server: Server): WebSocketServer {
     addConnection(userId, ws);
     trackHeartbeat(ws);
 
-    ws.on('message', (data) => handleMessage(userId, data));
+    ws.on('message', (data) => handleMessage(ws, userId, data));
     ws.on('close', () => removeConnection(userId, ws));
     ws.on('error', (error) => console.error(`WebSocket error for ${userId}:`, error));
   });
@@ -32,16 +34,50 @@ function getUserIdFromRequest(req: IncomingMessage): string | null {
   return new URLSearchParams(query).get('userId');
 }
 
-function handleMessage(userId: string, data: RawData): void {
+function handleMessage(ws: WebSocket, userId: string, data: RawData): void {
   console.log(`Received message from ${userId}: ${data}`);
 
-  let parsed;
+  let json: unknown;
   try {
-    parsed = JSON.parse(data.toString());
+    json = JSON.parse(data.toString());
   } catch {
     console.error(`Invalid JSON from ${userId}`);
+    sendEvent(ws, {
+      type: 'error',
+      code: 'INVALID_JSON',
+      message: 'Message must be valid JSON',
+    });
     return;
   }
 
-  sendMessageToUser(parsed.to, JSON.stringify({ from: userId, text: parsed.text }));
+  const result = clientEventSchema.safeParse(json);
+  if (!result.success) {
+    console.error(`Invalid event from ${userId}`);
+    sendEvent(ws, {
+      type: 'error',
+      code: 'INVALID_EVENT',
+      message: z.prettifyError(result.error),
+    });
+    return;
+  }
+
+  const event = result.data;
+  switch (event.type) {
+    case 'message.send':
+      handleSendMessage(userId, event);
+      break;
+  }
+}
+
+function handleSendMessage(userId: string, event: SendMessageEvent): void {
+  const out: ServerEvent = {
+    type: 'message.new',
+    from: userId,
+    body: event.body,
+  };
+  sendMessageToUser(event.to, JSON.stringify(out));
+}
+
+function sendEvent(ws: WebSocket, event: ServerEvent): void {
+  ws.send(JSON.stringify(event));
 }
