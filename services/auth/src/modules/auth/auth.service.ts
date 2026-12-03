@@ -9,6 +9,14 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { issueTokens } from './tokens.js';
 
 // helper functions
+const publicUserFields = {
+  id: users.id,
+  username: users.username,
+  displayName: users.displayName,
+  avatarUrl: users.avatarUrl,
+  createdAt: users.createdAt,
+};
+
 // checks whether i am trying to insert already existed data
 function isUniqueViolation(error: unknown): boolean {
   const err = error as { code?: string; cause?: { code?: string } };
@@ -26,13 +34,7 @@ export async function registerUser(input: RegisterInput) {
         displayName: input.displayName,
         passwordHash,
       })
-      .returning({
-        id: users.id,
-        username: users.username,
-        displayName: users.displayName,
-        avatarUrl: users.avatarUrl,
-        createdAt: users.createdAt,
-      });
+      .returning(publicUserFields);
     return user;
   } catch (error) {
     if (isUniqueViolation(error)) {
@@ -107,4 +109,17 @@ export async function refreshSession(rawToken: string) {
     throw new AppError('Invalid refresh token', 401);
   }
   return issueTokens(user);
+}
+
+export async function getUserById(userId: string) {
+  const [user] = await db
+    .select(publicUserFields)
+    .from(users)
+    .where(and(eq(users.id, userId), isNull(users.deletedAt)));
+
+  if (!user) {
+    throw new AppError('User not found', 404);
+  }
+
+  return user;
 }

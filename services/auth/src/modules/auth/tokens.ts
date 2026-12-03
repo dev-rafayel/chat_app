@@ -23,7 +23,7 @@ export function signAccessToken(user: { id: string; username: string }) {
 export function generateRefreshToken() {
   const refreshToken = crypto.randomBytes(32).toString('base64url');
   const hash = hashToken(refreshToken);
-  
+
   return { refreshToken, hash };
 }
 

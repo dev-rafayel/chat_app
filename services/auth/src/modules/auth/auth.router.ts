@@ -1,10 +1,16 @@
 import { Router, type Response } from 'express';
 import { validate } from '../../middleware/validate.js';
-import { refreshSession, loginUser, registerUser } from './auth.service.js';
+import {
+  getUserById,
+  loginUser,
+  refreshSession,
+  registerUser,
+} from './auth.service.js';
 import { loginSchema, registerSchema } from './auth.schemas.js';
 import { DAY_MS } from './constants.js';
 import { env } from '../../config/env.js';
 import { AppError } from '../../utils/AppError.js';
+import { authenticate } from '../../middleware/authenticate.js';
 
 export const authRouter = Router();
 
@@ -39,4 +45,9 @@ authRouter.post('/refresh', async (req, res) => {
 
   setRefreshCookie(res, refreshToken);
   res.json({ user, accessToken });
+});
+
+authRouter.get('/me', authenticate, async (req, res) => {
+  const user = await getUserById(req.user!.userId);
+  res.json({ user });
 });
