@@ -5,8 +5,10 @@ import { clientEventSchema, type SendMessageEvent, type ServerErrorEvent, type S
 import { addConnection, removeConnection, sendMessageToUser } from './connections.js';
 import { startHeartbeat, trackHeartbeat } from './heartbeat.js';
 
+const MAX_PAYLOAD = 16 * 1024;
+
 export function setupWebSocketServer(server: Server): WebSocketServer {
-  const wss = new WebSocketServer({ server });
+  const wss = new WebSocketServer({ server, maxPayload: MAX_PAYLOAD });
 
   wss.on('connection', (ws, req) => {
     const userId = getUserIdFromRequest(req);
