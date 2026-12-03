@@ -1,8 +1,17 @@
 import type { IncomingMessage, Server } from 'node:http';
-import { WebSocketServer, type RawData, type WebSocket } from 'ws';
+import { WebSocket, WebSocketServer, type RawData } from 'ws';
 import { z } from 'zod';
-import { clientEventSchema, type SendMessageEvent, type ServerErrorEvent, type ServerEvent } from '@chat/shared';
-import { addConnection, removeConnection, sendMessageToUser } from './connections.js';
+import {
+  clientEventSchema,
+  type SendMessageEvent,
+  type ServerErrorEvent,
+  type ServerEvent,
+} from '@chat/shared';
+import {
+  addConnection,
+  removeConnection,
+  sendMessageToUser,
+} from './connections.js';
 import { startHeartbeat, trackHeartbeat } from './heartbeat.js';
 
 const MAX_PAYLOAD = 16 * 1024;
@@ -23,7 +32,9 @@ export function setupWebSocketServer(server: Server): WebSocketServer {
 
     ws.on('message', (data) => handleMessage(ws, userId, data));
     ws.on('close', () => removeConnection(userId, ws));
-    ws.on('error', (error) => console.error(`WebSocket error for ${userId}:`, error));
+    ws.on('error', (error) =>
+      console.error(`WebSocket error for ${userId}:`, error),
+    );
   });
 
   startHeartbeat(wss);
@@ -37,8 +48,6 @@ function getUserIdFromRequest(req: IncomingMessage): string | null {
 }
 
 function handleMessage(ws: WebSocket, userId: string, data: RawData): void {
-  console.log(`Received message from ${userId}: ${data}`);
-
   let json: unknown;
   try {
     json = JSON.parse(data.toString());
@@ -64,6 +73,7 @@ function handleMessage(ws: WebSocket, userId: string, data: RawData): void {
 }
 
 function handleSendMessage(userId: string, event: SendMessageEvent): void {
+  console.log(`Message from ${userId} to ${event.to}`);
   sendMessageToUser(event.to, {
     type: 'message.new',
     from: userId,
@@ -72,9 +82,15 @@ function handleSendMessage(userId: string, event: SendMessageEvent): void {
 }
 
 function sendEvent(ws: WebSocket, event: ServerEvent): void {
-  ws.send(JSON.stringify(event));
+  if (ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify(event));
+  }
 }
 
-function sendError(ws: WebSocket, code: ServerErrorEvent['code'], message: string): void {
+function sendError(
+  ws: WebSocket,
+  code: ServerErrorEvent['code'],
+  message: string,
+): void {
   sendEvent(ws, { type: 'error', code, message });
 }
