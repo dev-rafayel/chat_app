@@ -1,6 +1,9 @@
 packages:
+  - "apps/*"
   - "packages/*"
   - "services/*"
 allowBuilds:
   bcrypt: true
   esbuild: true
+  sharp: false
+  unrs-resolver: false
