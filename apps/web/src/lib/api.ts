@@ -50,7 +50,7 @@ export function register(
 
 export function login(username: string, password: string) {
   return api<AuthResponse>('/auth/login', {
-    method: 'GET',
+    method: 'POST',
     body: { username, password },
   });
 }
@@ -68,10 +68,5 @@ export function refresh() {
 }
 
 export function me(accessToken: string) {
-  return api<AuthResponse>('/auth/me', {
-    method: 'POST',
-    body: {
-      token: accessToken,
-    },
-  });
+  return api<{ user: User }>('/auth/me', { token: accessToken });
 }
