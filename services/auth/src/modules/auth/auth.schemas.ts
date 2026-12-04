@@ -7,6 +7,7 @@ export const registerSchema = z.object({
       .regex(/^[A-Za-z0-9_]{3,32}$/, '3-32 letters, digits or _'),
     password: z.string().min(8).max(50),
     displayName: z.string().trim().min(1).max(32),
+    email: z.string().trim().toLowerCase().pipe(z.email()),
   }),
 });
 

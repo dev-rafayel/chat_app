@@ -25,6 +25,7 @@ export async function registerUser(input: RegisterInput) {
       .values({
         username: input.username,
         displayName: input.displayName,
+        email: input.email,
         passwordHash,
       })
       .returning(publicUserFields);

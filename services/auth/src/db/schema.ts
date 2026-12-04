@@ -7,6 +7,7 @@ import {
   uniqueIndex,
   uuid,
   index,
+  integer,
 } from 'drizzle-orm/pg-core';
 
 export const authSchema = pgSchema('auth');
@@ -17,6 +18,7 @@ export const users = authSchema.table(
     id: uuid('id').primaryKey().defaultRandom(),
     username: text('username').notNull(),
     passwordHash: text('password_hash').notNull(),
+    email: text('email').notNull(),
     avatarUrl: text('avatar_url'),
     displayName: text('display_name').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true })
@@ -33,6 +35,9 @@ export const users = authSchema.table(
     // so a deleted account's name can be taken again.
     uniqueIndex('users_username_lower_idx')
       .on(sql`lower(${t.username})`)
+      .where(sql`${t.deletedAt} IS NULL`),
+    uniqueIndex('users_email_lower_idx')
+      .on(sql`lower(${t.email})`)
       .where(sql`${t.deletedAt} IS NULL`),
     check('users_username_format', sql`${t.username} ~ '^[A-Za-z0-9_]{3,32}$'`),
     check(
@@ -65,3 +70,23 @@ export const refreshTokens = authSchema.table(
 
 export type RefreshToken = typeof refreshTokens.$inferSelect;
 export type NewRefreshToken = typeof refreshTokens.$inferInsert;
+
+export const passwordResetCodes = authSchema.table(
+  'password_reset_codes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    codeHash: text('code_hash').notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index('password_reset_codes_user_idx').on(t.userId)],
+);
+
+export type PasswordResetCode = typeof passwordResetCodes.$inferSelect;
