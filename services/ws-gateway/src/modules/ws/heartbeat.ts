@@ -1,7 +1,7 @@
 import type { WebSocket, WebSocketServer } from 'ws';
-import { logger } from './logger.js';
+import { logger } from '../../utils/logger.js';
+import { HEARTBEAT_INTERVAL_MS } from './constants.js';
 
-const HEARTBEAT_INTERVAL = 30_000;
 const alive = new Set<WebSocket>();
 
 export function trackHeartbeat(ws: WebSocket): void {
@@ -21,7 +21,7 @@ export function startHeartbeat(wss: WebSocketServer): void {
       alive.delete(ws);
       ws.ping();
     }
-  }, HEARTBEAT_INTERVAL);
+  }, HEARTBEAT_INTERVAL_MS);
 
   wss.on('close', () => clearInterval(interval));
 }

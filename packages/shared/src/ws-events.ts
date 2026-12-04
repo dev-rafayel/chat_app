@@ -20,9 +20,11 @@ export type NewMessageEvent = {
   body: string;
 };
 
+export type ServerErrorCode = 'INVALID_JSON' | 'INVALID_EVENT';
+
 export type ServerErrorEvent = {
   type: 'error';
-  code: 'INVALID_JSON' | 'INVALID_EVENT';
+  code: ServerErrorCode;
   message: string;
 };
 
