@@ -134,3 +134,16 @@ export async function logout(rawToken: string) {
       ),
     );
 }
+
+export async function getUserByEmail(userEmail: string) {
+  const [email] = await db
+    .select(publicUserFields)
+    .from(users)
+    .where(and(eq(users.id, userEmail), isNull(users.deletedAt)));
+
+  if (!email) {
+    throw new AppError('User not found', 404);
+  }
+
+  return email;
+}
