@@ -1,11 +1,13 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
-import { ApiError } from '@/lib/apiError';
-import { useAuth } from '@/context/AuthProvider';
 import { useRouter } from 'next/navigation';
-import { styles } from './styles';
+import { useAuth } from '@/context/AuthProvider';
+import { getErrorMessage } from '@/lib/formErrors';
+import { AuthLayout } from '@/components/auth/AuthLayout';
+import { Field } from '@/components/auth/Field';
+import { FormError } from '@/components/auth/FormError';
+import { styles } from '@/components/auth/styles';
 
 export default function LoginPage() {
   const [username, setUsername] = useState('');
@@ -24,71 +26,43 @@ export default function LoginPage() {
       await login(username, password);
       router.replace('/chat');
     } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : 'Network error, is the auth service running?',
-      );
+      setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <main className={styles.page}>
-      <div className={styles.container}>
-        <div className={styles.header}>
-          <h1 className={styles.title}>Sign in</h1>
-        </div>
+    <AuthLayout
+      title="Sign in"
+      footer={{ text: 'New here?', href: '/register', linkLabel: 'Create an account' }}
+    >
+      <form onSubmit={handleSubmit} className={styles.form}>
+        <FormError message={error} />
 
-        <form onSubmit={handleSubmit} className={styles.form}>
-          {error && (
-            <p role="alert" className={styles.error}>
-              {error}
-            </p>
-          )}
+        <Field
+          id="username"
+          label="Username"
+          autoComplete="username"
+          required
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+        />
 
-          <div className={styles.field}>
-            <label htmlFor="username" className={styles.label}>
-              Username
-            </label>
-            <input
-              id="username"
-              autoComplete="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-              className={styles.input}
-            />
-          </div>
+        <Field
+          id="password"
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
 
-          <div className={styles.field}>
-            <label htmlFor="password" className={styles.label}>
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              className={styles.input}
-            />
-          </div>
-
-          <button type="submit" disabled={loading} className={styles.button}>
-            {loading ? 'Signing in...' : 'Sign in'}
-          </button>
-        </form>
-
-        <p className={styles.footer}>
-          New here?{' '}
-          <Link href="/register" className={styles.link}>
-            Create an account
-          </Link>
-        </p>
-      </div>
-    </main>
+        <button type="submit" disabled={loading} className={styles.button}>
+          {loading ? 'Signing in...' : 'Sign in'}
+        </button>
+      </form>
+    </AuthLayout>
   );
 }
