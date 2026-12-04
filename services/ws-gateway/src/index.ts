@@ -1,27 +1,26 @@
-import express from 'express';
+import { createApp } from './app.js';
 import { env } from './config/env.js';
-import { setupWebSocketServer } from './ws.js';
-import { logger } from './logger.js';
+import { CLOSE_CODES, SHUTDOWN_TIMEOUT_MS } from './modules/ws/constants.js';
+import { createWebSocketServer } from './modules/ws/ws.server.js';
+import { logger } from './utils/logger.js';
 
-const app = express();
-
-const server = app.listen(env.WS_GATEWAY_PORT, () => {
+const server = createApp().listen(env.WS_GATEWAY_PORT, () => {
   logger.info({ port: env.WS_GATEWAY_PORT }, 'ws-gateway listening');
 });
 
-const wss = setupWebSocketServer(server);
+const wss = createWebSocketServer(server);
 
 function shutdown(signal: string): void {
   logger.info({ signal }, 'shutting down');
 
   for (const ws of wss.clients) {
-    ws.close(1001, 'Server shutting down');
+    ws.close(CLOSE_CODES.GOING_AWAY, 'Server shutting down');
   }
   wss.close(() => {
     server.close(() => process.exit(0));
   });
 
-  setTimeout(() => process.exit(1), 5_000).unref();
+  setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS).unref();
 }
 
 process.once('SIGINT', () => shutdown('SIGINT'));
