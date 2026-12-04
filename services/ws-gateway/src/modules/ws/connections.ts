@@ -1,6 +1,6 @@
 import { WebSocket } from 'ws';
-import type { ServerEvent } from '@chat/shared';
-import { logger } from './logger.js';
+import type { ServerErrorCode, ServerEvent } from '@chat/shared';
+import { logger } from '../../utils/logger.js';
 
 const connections = new Map<string, Set<WebSocket>>();
 
@@ -23,17 +23,28 @@ export function removeConnection(userId: string, ws: WebSocket): void {
   logger.info({ userId, sockets: sockets?.size ?? 0 }, 'user disconnected');
 }
 
-export function sendMessageToUser(userId: string, event: ServerEvent): void {
+export function sendEvent(ws: WebSocket, event: ServerEvent): void {
+  if (ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify(event));
+  }
+}
+
+export function sendError(
+  ws: WebSocket,
+  code: ServerErrorCode,
+  message: string,
+): void {
+  sendEvent(ws, { type: 'error', code, message });
+}
+
+export function sendEventToUser(userId: string, event: ServerEvent): void {
   const sockets = connections.get(userId);
   if (!sockets) {
     logger.info({ userId }, 'user offline, message not delivered');
     return;
   }
 
-  const message = JSON.stringify(event);
   for (const socket of sockets) {
-    if (socket.readyState === WebSocket.OPEN) {
-      socket.send(message);
-    }
+    sendEvent(socket, event);
   }
 }
