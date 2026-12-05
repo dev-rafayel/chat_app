@@ -2,11 +2,12 @@
 export type Step = 'email' | 'code' | 'password' | 'done';
 
 export type EmailStepProps = {
-  onSent: (email: string) => void;
+  onSent: (email: string, resendAfterSeconds: number) => void;
 };
 
 export type CodeStepProps = {
   email: string;
+  resendAfterSeconds: number; // countdown to start with (from the first send)
   onVerified: (code: string) => void;
   onChangeEmail: () => void;
 };

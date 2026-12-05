@@ -20,3 +20,7 @@ export type AuthResponse = {
 export type MessageResponse = {
   message: string;
 };
+
+export type ResetCodeResponse = MessageResponse & {
+  resendAfterSeconds: number; // wait this long before asking for another code
+};
