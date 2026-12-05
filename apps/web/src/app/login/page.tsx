@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthProvider';
 import { getErrorMessage } from '@/lib/formErrors';
@@ -58,6 +59,10 @@ export default function LoginPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+
+        <Link href="/forgot-password" className={styles.forgotLink}>
+          Forgot password?
+        </Link>
 
         <button type="submit" disabled={loading} className={styles.button}>
           {loading ? 'Signing in...' : 'Sign in'}

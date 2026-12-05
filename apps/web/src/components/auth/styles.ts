@@ -17,4 +17,14 @@ export const styles = {
   link: 'font-medium text-indigo-700 hover:text-indigo-900',
   hint: 'text-xs text-zinc-500',
   fieldError: 'text-xs font-medium text-red-700',
+  subtitle: 'mt-2 text-sm text-zinc-600',
+  success:
+    'rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-medium text-emerald-800',
+  // small link-looking button ("Resend code", "Use a different email")
+  textButton:
+    'text-sm font-medium text-indigo-700 hover:text-indigo-900 disabled:text-zinc-400',
+  // row under the form's main button
+  actions: 'flex items-center justify-between',
+  // "Forgot password?" under the password input
+  forgotLink: 'self-end text-sm font-medium text-indigo-700 hover:text-indigo-900',
 };

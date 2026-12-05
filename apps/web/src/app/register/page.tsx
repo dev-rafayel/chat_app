@@ -14,6 +14,7 @@ import type { RegisterField, RegisterFieldErrors } from './types';
 export default function RegisterPage() {
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<RegisterFieldErrors>({});
@@ -28,14 +29,14 @@ export default function RegisterPage() {
     setLoading(true);
 
     try {
-      await register(username, displayName, password);
+      await register(username, displayName, email, password);
       // register only creates the account (no tokens), so log in right away
       await login(username, password);
       router.replace('/chat');
     } catch (err) {
       const perField = toFieldErrors<RegisterField>(err);
       setFieldErrors(perField);
-      // a 400 shows its messages under the inputs; anything else (e.g. 409 "Username already taken") goes in the banner
+      // a 400 shows its messages under the inputs; anything else (e.g. 409 "Username already taken" / "Email already registered") goes in the banner
       if (Object.keys(perField).length === 0) setError(getErrorMessage(err));
     } finally {
       setLoading(false);
@@ -71,6 +72,18 @@ export default function RegisterPage() {
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
           error={fieldErrors.displayName}
+        />
+
+        <Field
+          id="email"
+          label="Email"
+          type="email"
+          autoComplete="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          hint="Used to reset your password"
+          error={fieldErrors.email}
         />
 
         <Field
