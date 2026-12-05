@@ -1,0 +1,22 @@
+import { z } from 'zod';
+
+const envSchema = z.object({
+  DATABASE_URL: z.url(),
+  // the same secret auth signs with: chat only VERIFIES access tokens
+  JWT_ACCESS_SECRET: z
+    .string()
+    .min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
+  CHAT_PORT: z.coerce.number().int().positive().default(4002),
+});
+
+const result = envSchema.safeParse(process.env);
+if (!result.success) {
+  console.error(
+    'Invalid environment variables:\n' + z.prettifyError(result.error),
+  );
+  process.exit(1);
+}
+
+const env = result.data;
+
+export { env };

@@ -5,7 +5,7 @@ import {
   refreshTokens,
   users,
 } from '../../../db/schema.js';
-import { AppError } from '../../../utils/AppError.js';
+import { AppError } from '@chat/shared/http';
 import { getUserByEmail } from '../auth.service.js';
 import {
   MAX_RESET_ATTEMPTS,

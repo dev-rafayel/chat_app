@@ -1,5 +1,5 @@
 import { Router, type Response } from 'express';
-import { validate } from '../../middleware/validate.js';
+import { AppError, validate } from '@chat/shared/http';
 import {
   getUserById,
   loginUser,
@@ -9,7 +9,6 @@ import {
 import { loginSchema, registerSchema } from './auth.schemas.js';
 import { DAY_MS } from './constants.js';
 import { env } from '../../config/env.js';
-import { AppError } from '../../utils/AppError.js';
 import { authenticate } from '../../middleware/authenticate.js';
 import { logout } from './auth.service.js';
 import { passwordResetRouter } from './password/password-reset.router.js';
