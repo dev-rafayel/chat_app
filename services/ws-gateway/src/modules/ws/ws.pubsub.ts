@@ -1,20 +1,10 @@
-import {
-  DELIVER_CHANNEL,
-  type DeliverMessage,
-  type ServerEvent,
-} from '@chat/shared';
+import { DELIVER_CHANNEL, type DeliverMessage } from '@chat/shared';
 import { logger } from '../../utils/logger.js';
-import { redis, redisSubscriber } from '../../utils/redis.js';
+import { redisSubscriber } from '../../utils/redis.js';
 import { sendEventToUser } from './connections.js';
 
-export async function publishToUser(
-  to: string,
-  event: ServerEvent,
-): Promise<void> {
-  const message: DeliverMessage = { to, event };
-  await redis.publish(DELIVER_CHANNEL, JSON.stringify(message));
-}
-
+// Events are published on ws:deliver by other services (e.g. chat);
+// every gateway hears them and sends them to the user's local sockets.
 export async function startDelivery(): Promise<void> {
   redisSubscriber.on('message', (channel, raw) => {
     if (channel !== DELIVER_CHANNEL) {

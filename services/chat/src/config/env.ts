@@ -7,6 +7,8 @@ const envSchema = z.object({
     .string()
     .min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
   CHAT_PORT: z.coerce.number().int().positive().default(4002),
+  // used to publish new messages to the ws-gateways
+  REDIS_URL: z.url().default('redis://localhost:6379'),
 });
 
 const result = envSchema.safeParse(process.env);
