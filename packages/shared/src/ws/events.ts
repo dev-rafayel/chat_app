@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { MESSAGE_BODY_MAX } from './constants.js';
 
 export const sendMessageEventSchema = z.object({
   type: z.literal('message.send'),
   to: z.string().min(1),
-  body: z.string().min(1).max(1000),
+  body: z.string().min(1).max(MESSAGE_BODY_MAX),
 });
 
 export type SendMessageEvent = z.infer<typeof sendMessageEventSchema>;

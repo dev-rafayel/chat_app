@@ -1,6 +1,7 @@
+import { WS_CLOSE_CODES } from '@chat/shared';
 import { createApp } from './app.js';
 import { env } from './config/env.js';
-import { CLOSE_CODES, SHUTDOWN_TIMEOUT_MS } from './modules/ws/constants.js';
+import { SHUTDOWN_TIMEOUT_MS } from './modules/ws/constants.js';
 import { clearPresence } from './modules/ws/ws.presence.js';
 import { createWebSocketServer } from './modules/ws/ws.server.js';
 import { logger } from './utils/logger.js';
@@ -23,7 +24,7 @@ async function shutdown(signal: string): Promise<void> {
   }
 
   for (const ws of wss.clients) {
-    ws.close(CLOSE_CODES.GOING_AWAY, 'Server shutting down');
+    ws.close(WS_CLOSE_CODES.GOING_AWAY, 'Server shutting down');
   }
   wss.close(() => {
     server.close(() => {

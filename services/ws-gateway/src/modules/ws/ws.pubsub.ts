@@ -1,9 +1,11 @@
-import type { ServerEvent } from '@chat/shared';
+import {
+  DELIVER_CHANNEL,
+  type DeliverMessage,
+  type ServerEvent,
+} from '@chat/shared';
 import { logger } from '../../utils/logger.js';
 import { redis, redisSubscriber } from '../../utils/redis.js';
 import { sendEventToUser } from './connections.js';
-import { DELIVER_CHANNEL } from './constants.js';
-import type { DeliverMessage } from './ws.types.js';
 
 export async function publishToUser(
   to: string,

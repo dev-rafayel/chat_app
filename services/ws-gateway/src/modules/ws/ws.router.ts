@@ -1,5 +1,9 @@
 import { Router } from 'express';
-import { verifyAccessToken, type AccessTokenPayload } from '@chat/shared';
+import {
+  verifyAccessToken,
+  type AccessTokenPayload,
+  type WsTicketResponse,
+} from '@chat/shared';
 import { env } from '../../config/env.js';
 import { logger } from '../../utils/logger.js';
 import { createTicket } from './ws.tickets.js';
@@ -25,6 +29,6 @@ wsRouter.post('/ws-ticket', async (req, res) => {
     return;
   }
 
-  const ticket = await createTicket(user);
-  res.set('Cache-Control', 'no-store').json({ ticket });
+  const body: WsTicketResponse = { ticket: await createTicket(user) };
+  res.set('Cache-Control', 'no-store').json(body);
 });

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { WebSocketServer } from 'ws';
+import { presenceKey } from '@chat/shared';
 import { logger } from '../../utils/logger.js';
 import { redis } from '../../utils/redis.js';
 import { countConnections, getConnectedUserIds } from './connections.js';
@@ -7,10 +8,6 @@ import { PRESENCE_REFRESH_MS, PRESENCE_TTL_MS } from './constants.js';
 
 const podId = crypto.randomUUID();
 let stopped = false;
-
-function presenceKey(userId: string): string {
-  return `presence:${userId}`;
-}
 
 export function updatePresence(userId: string): void {
   if (stopped) {
