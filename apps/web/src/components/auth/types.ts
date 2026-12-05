@@ -2,6 +2,7 @@ import React , { type InputHTMLAttributes } from 'react';
 
 export type AuthLayoutProps = {
   title: string;
+  subtitle?: React.ReactNode;
   footer: { text: string; href: string; linkLabel: string };
   children: React.ReactNode; // the form
 };

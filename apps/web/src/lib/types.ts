@@ -7,6 +7,7 @@ export type RequestOptions = {
 export type User = {
   id: string;
   username: string;
+  email?: string; // returned by register
   displayName: string;
   avatarUrl: string | null;
 };
@@ -14,4 +15,12 @@ export type User = {
 export type AuthResponse = {
   user: User;
   accessToken: string;
+};
+
+export type MessageResponse = {
+  message: string;
+};
+
+export type ResetCodeResponse = MessageResponse & {
+  resendAfterSeconds: number; // wait this long before asking for another code
 };

@@ -1,4 +1,10 @@
-import type { RequestOptions, AuthResponse, User } from './types';
+import type {
+  RequestOptions,
+  AuthResponse,
+  User,
+  MessageResponse,
+  ResetCodeResponse,
+} from './types';
 import { ApiError } from './apiError';
 
 export async function api<T>(
@@ -36,6 +42,7 @@ export async function api<T>(
 export function register(
   username: string,
   displayName: string,
+  email: string,
   password: string,
 ) {
   return api<{ user: User }>('/auth/register', {
@@ -43,6 +50,7 @@ export function register(
     body: {
       username,
       displayName,
+      email,
       password,
     },
   });
@@ -69,4 +77,30 @@ export function refresh() {
 
 export function me(accessToken: string) {
   return api<{ user: User }>('/auth/me', { token: accessToken });
+}
+
+// password reset
+
+// email the user a 6-digit code
+export function requestResetCode(email: string) {
+  return api<ResetCodeResponse>('/auth/forgot-password', {
+    method: 'POST',
+    body: { email },
+  });
+}
+
+// check the code
+export function verifyResetCode(email: string, code: string) {
+  return api<MessageResponse>('/auth/verify-reset-code', {
+    method: 'POST',
+    body: { email, code },
+  });
+}
+
+// set the new password
+export function resetPassword(email: string, code: string, newPassword: string) {
+  return api<MessageResponse>('/auth/reset-password', {
+    method: 'POST',
+    body: { email, code, newPassword },
+  });
 }

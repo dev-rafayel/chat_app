@@ -1,7 +1,7 @@
 import bcrypt from 'bcrypt';
 import { db } from '../../db/client.js';
 import { refreshTokens, users } from '../../db/schema.js';
-import { AppError } from '../../utils/AppError.js';
+import { AppError } from '@chat/shared/http';
 import type { RegisterInput, LoginInput } from './auth.schemas.js';
 import { sql } from 'drizzle-orm';
 import { hashToken } from './tokens.js';
@@ -25,13 +25,22 @@ export async function registerUser(input: RegisterInput) {
       .values({
         username: input.username,
         displayName: input.displayName,
+        email: input.email,
         passwordHash,
       })
       .returning(publicUserFields);
     return user;
   } catch (error) {
     if (isUniqueViolation(error)) {
-      throw new AppError('Username already taken', 409);
+      // the index name tells us which unique rule failed
+      const err = error as { constraint?: string; cause?: { constraint?: string } };
+      const constraint = err.constraint ?? err.cause?.constraint;
+      throw new AppError(
+        constraint === 'users_email_lower_idx'
+          ? 'Email already registered'
+          : 'Username already taken',
+        409,
+      );
     }
     throw error;
   }
@@ -132,4 +141,19 @@ export async function logout(rawToken: string) {
         isNull(refreshTokens.revokedAt),
       ),
     );
+}
+
+// returns the active user with this email, or undefined
+export async function getUserByEmail(email: string) {
+  const [user] = await db
+    .select(publicUserFields)
+    .from(users)
+    .where(
+      and(
+        sql`lower(${users.email}) = lower(${email})`,
+        isNull(users.deletedAt),
+      ),
+    );
+
+  return user;
 }
