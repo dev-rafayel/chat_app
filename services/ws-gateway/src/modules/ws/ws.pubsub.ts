@@ -18,8 +18,16 @@ export async function startDelivery(): Promise<void> {
     if (channel !== DELIVER_CHANNEL) {
       return;
     }
-    const { to, event } = JSON.parse(raw) as DeliverMessage;
-    sendEventToUser(to, event);
+
+    let message: DeliverMessage;
+    try {
+      message = JSON.parse(raw) as DeliverMessage;
+    } catch (err) {
+      logger.error({ err, raw }, 'invalid delivery message');
+      return;
+    }
+
+    sendEventToUser(message.to, message.event);
   });
 
   await redisSubscriber.subscribe(DELIVER_CHANNEL);

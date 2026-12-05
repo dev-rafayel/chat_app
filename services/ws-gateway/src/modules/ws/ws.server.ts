@@ -36,6 +36,8 @@ async function handleUpgrade(
   socket: Duplex,
   head: Buffer,
 ): Promise<void> {
+  socket.on('error', onSocketError);
+
   let user: AccessTokenPayload | null;
   try {
     user = await authenticate(req);
@@ -51,7 +53,12 @@ async function handleUpgrade(
     return;
   }
 
+  socket.removeListener('error', onSocketError);
   wss.handleUpgrade(req, socket, head, (ws) => onConnection(ws, user));
+}
+
+function onSocketError(err: Error): void {
+  logger.warn({ err }, 'socket error before websocket opened');
 }
 
 function rejectUpgrade(socket: Duplex, status: number, text: string): void {
