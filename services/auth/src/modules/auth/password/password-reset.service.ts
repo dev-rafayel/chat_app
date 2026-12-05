@@ -1,0 +1,120 @@
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { db } from '../../../db/client.js';
+import {
+  passwordResetCodes,
+  refreshTokens,
+  users,
+} from '../../../db/schema.js';
+import { AppError } from '../../../utils/AppError.js';
+import { getUserByEmail } from '../auth.service.js';
+import { MAX_RESET_ATTEMPTS, RESET_CODE_TTL_MS, INVALID_CODE } from '../constants.js';
+import { sendPasswordResetEmail } from './email.js';
+import { generateCode, hashCode, hashesEqual, hashPassword } from './utils.js';
+import type { ResetPasswordInput } from './password-reset.schema.js';
+
+// requests a code
+export async function requestPasswordResetCode(email: string) {
+  const user = await getUserByEmail(email);
+
+  if (user) {
+    const code = generateCode();
+
+    // only the newest code should work, therefore remove older ones
+    await db
+      .delete(passwordResetCodes)
+      .where(eq(passwordResetCodes.userId, user.id));
+
+    const [row] = await db
+      .insert(passwordResetCodes)
+      .values({
+        userId: user.id,
+        codeHash: hashCode(code),
+        expiresAt: new Date(Date.now() + RESET_CODE_TTL_MS),
+      })
+      .returning({ id: passwordResetCodes.id });
+
+    try {
+      await sendPasswordResetEmail(user.email, code);
+    } catch (err) {
+      console.error(err);
+      // the user never got this code, so don't keep it
+      await db
+        .delete(passwordResetCodes)
+        .where(eq(passwordResetCodes.id, row!.id));
+      throw new AppError('Could not send email, try again later', 502);
+    }
+  }
+
+  return {
+    message: 'If an account exists for this email, a code has been sent',
+  };
+}
+
+// update password if code has been accepted
+export async function resetPasswordWithCode(input: ResetPasswordInput) {
+  const user = await getUserByEmail(input.email);
+  if (!user) throw new AppError(INVALID_CODE, 400); // same message: don't leak
+
+  // the user's current (unused) code
+  const [reset] = await db
+    .select()
+    .from(passwordResetCodes)
+    .where(
+      and(
+        eq(passwordResetCodes.userId, user.id),
+        isNull(passwordResetCodes.usedAt),
+      ),
+    )
+    .orderBy(desc(passwordResetCodes.createdAt))
+    .limit(1);
+
+  if (!reset || reset.expiresAt <= new Date()) {
+    throw new AppError(INVALID_CODE, 400);
+  }
+
+  if (reset.attempts >= MAX_RESET_ATTEMPTS) {
+    throw new AppError('Too many attempts, request a new code', 429);
+  }
+
+  if (!hashesEqual(hashCode(input.code), reset.codeHash)) {
+    await db
+      .update(passwordResetCodes)
+      .set({ attempts: sql`${passwordResetCodes.attempts} + 1` })
+      .where(eq(passwordResetCodes.id, reset.id));
+    throw new AppError(INVALID_CODE, 400);
+  }
+
+  const passwordHash = await hashPassword(input.newPassword);
+
+  // all-or-nothing: either everything below happens, or nothing does
+  await db.transaction(async (tx) => {
+    // mark the code used
+    const [used] = await tx
+      .update(passwordResetCodes)
+      .set({ usedAt: new Date() })
+      .where(
+        and(
+          eq(passwordResetCodes.id, reset.id),
+          isNull(passwordResetCodes.usedAt),
+        ),
+      )
+      .returning({ id: passwordResetCodes.id });
+
+    if (!used) throw new AppError(INVALID_CODE, 400);
+
+    await tx
+      .update(users)
+      .set({ passwordHash, updatedAt: new Date() })
+      .where(eq(users.id, user.id));
+
+    // log out from every device
+    await tx
+      .update(refreshTokens)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(eq(refreshTokens.userId, user.id), isNull(refreshTokens.revokedAt)),
+      );
+  });
+
+  return { message: 'Password has been updated' };
+}

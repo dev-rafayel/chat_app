@@ -32,7 +32,15 @@ export async function registerUser(input: RegisterInput) {
     return user;
   } catch (error) {
     if (isUniqueViolation(error)) {
-      throw new AppError('Username already taken', 409);
+      // the index name tells us which unique rule failed
+      const err = error as { constraint?: string; cause?: { constraint?: string } };
+      const constraint = err.constraint ?? err.cause?.constraint;
+      throw new AppError(
+        constraint === 'users_email_lower_idx'
+          ? 'Email already registered'
+          : 'Username already taken',
+        409,
+      );
     }
     throw error;
   }
@@ -133,4 +141,19 @@ export async function logout(rawToken: string) {
         isNull(refreshTokens.revokedAt),
       ),
     );
+}
+
+// returns the active user with this email, or undefined
+export async function getUserByEmail(email: string) {
+  const [user] = await db
+    .select(publicUserFields)
+    .from(users)
+    .where(
+      and(
+        sql`lower(${users.email}) = lower(${email})`,
+        isNull(users.deletedAt),
+      ),
+    );
+
+  return user;
 }
