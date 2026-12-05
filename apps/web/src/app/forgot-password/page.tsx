@@ -15,6 +15,7 @@ export default function ForgotPasswordPage() {
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
+  const [resendAfter, setResendAfter] = useState(0);
 
   function startOver() {
     setCode('');
@@ -46,8 +47,9 @@ export default function ForgotPasswordPage() {
     >
       {step === 'email' && (
         <EmailStep
-          onSent={(sentTo) => {
+          onSent={(sentTo, waitSeconds) => {
             setEmail(sentTo);
+            setResendAfter(waitSeconds);
             setStep('code');
           }}
         />
@@ -56,6 +58,7 @@ export default function ForgotPasswordPage() {
       {step === 'code' && (
         <CodeStep
           email={email}
+          resendAfterSeconds={resendAfter}
           onVerified={(verified) => {
             setCode(verified);
             setStep('password');

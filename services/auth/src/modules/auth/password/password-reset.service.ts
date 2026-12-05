@@ -7,7 +7,12 @@ import {
 } from '../../../db/schema.js';
 import { AppError } from '../../../utils/AppError.js';
 import { getUserByEmail } from '../auth.service.js';
-import { MAX_RESET_ATTEMPTS, RESET_CODE_TTL_MS, INVALID_CODE } from '../constants.js';
+import {
+  MAX_RESET_ATTEMPTS,
+  RESET_CODE_TTL_MS,
+  RESEND_COOLDOWN_MS,
+  INVALID_CODE,
+} from '../constants.js';
 import { sendPasswordResetEmail } from './email.js';
 import { generateCode, hashCode, hashesEqual, hashPassword } from './utils.js';
 import type { ResetPasswordInput } from './password-reset.schema.js';
@@ -16,38 +21,52 @@ import type { ResetPasswordInput } from './password-reset.schema.js';
 export async function requestPasswordResetCode(email: string) {
   const user = await getUserByEmail(email);
 
-  if (user) {
-    const code = generateCode();
+  const response = {
+    message: 'If an account exists for this email, a code has been sent',
+    resendAfterSeconds: RESEND_COOLDOWN_MS / 1000,
+  };
 
-    // only the newest code should work, therefore remove older ones
-    await db
-      .delete(passwordResetCodes)
-      .where(eq(passwordResetCodes.userId, user.id));
+  if (!user) return response;
 
-    const [row] = await db
-      .insert(passwordResetCodes)
-      .values({
-        userId: user.id,
-        codeHash: hashCode(code),
-        expiresAt: new Date(Date.now() + RESET_CODE_TTL_MS),
-      })
-      .returning({ id: passwordResetCodes.id });
+  const [latest] = await db
+    .select({ createdAt: passwordResetCodes.createdAt })
+    .from(passwordResetCodes)
+    .where(eq(passwordResetCodes.userId, user.id))
+    .orderBy(desc(passwordResetCodes.createdAt))
+    .limit(1);
 
-    try {
-      await sendPasswordResetEmail(user.email, code);
-    } catch (err) {
-      console.error(err);
-      // the user never got this code, so don't keep it
-      await db
-        .delete(passwordResetCodes)
-        .where(eq(passwordResetCodes.id, row!.id));
-      throw new AppError('Could not send email, try again later', 502);
-    }
+  if (latest && Date.now() - latest.createdAt.getTime() < RESEND_COOLDOWN_MS) {
+    return response;
   }
 
-  return {
-    message: 'If an account exists for this email, a code has been sent',
-  };
+  const code = generateCode();
+
+  // only the newest code should work, therefore remove older ones
+  await db
+    .delete(passwordResetCodes)
+    .where(eq(passwordResetCodes.userId, user.id));
+
+  const [row] = await db
+    .insert(passwordResetCodes)
+    .values({
+      userId: user.id,
+      codeHash: hashCode(code),
+      expiresAt: new Date(Date.now() + RESET_CODE_TTL_MS),
+    })
+    .returning({ id: passwordResetCodes.id });
+
+  try {
+    await sendPasswordResetEmail(user.email, code);
+  } catch (err) {
+    console.error(err);
+    // the user never got this code, so don't keep it
+    await db
+      .delete(passwordResetCodes)
+      .where(eq(passwordResetCodes.id, row!.id));
+    throw new AppError('Could not send email, try again later', 502);
+  }
+
+  return response;
 }
 
 // Shared check used by both verify and reset: finds the user's current code and

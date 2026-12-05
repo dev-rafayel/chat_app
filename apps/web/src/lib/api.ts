@@ -1,4 +1,10 @@
-import type { RequestOptions, AuthResponse, User, MessageResponse } from './types';
+import type {
+  RequestOptions,
+  AuthResponse,
+  User,
+  MessageResponse,
+  ResetCodeResponse,
+} from './types';
 import { ApiError } from './apiError';
 
 export async function api<T>(
@@ -77,7 +83,7 @@ export function me(accessToken: string) {
 
 // email the user a 6-digit code
 export function requestResetCode(email: string) {
-  return api<MessageResponse>('/auth/forgot-password', {
+  return api<ResetCodeResponse>('/auth/forgot-password', {
     method: 'POST',
     body: { email },
   });

@@ -3,16 +3,24 @@
 import { useState } from 'react';
 import { requestResetCode, verifyResetCode } from '@/lib/api';
 import { useSubmit } from '@/lib/useSubmit';
+import { useCountdown } from '@/lib/useCountdown';
 import { Field } from '@/components/auth/Field';
 import { FormError } from '@/components/auth/FormError';
 import { styles } from '@/components/auth/styles';
 import type { CodeStepProps } from './types';
 
 // enter the 6-digit code from the email
-export function CodeStep({ email, onVerified, onChangeEmail }: CodeStepProps) {
+export function CodeStep({
+  email,
+  resendAfterSeconds,
+  onVerified,
+  onChangeEmail,
+}: CodeStepProps) {
   const [code, setCode] = useState('');
   const [resent, setResent] = useState(false);
   const { error, loading, run } = useSubmit();
+  // starts counting as soon as this screen opens (a code was just sent)
+  const { secondsLeft, start } = useCountdown(resendAfterSeconds);
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -26,8 +34,9 @@ export function CodeStep({ email, onVerified, onChangeEmail }: CodeStepProps) {
     setResent(false);
     setCode('');
     run(async () => {
-      await requestResetCode(email); // a new code replaces the old one
+      const res = await requestResetCode(email); // a new code replaces the old one
       setResent(true);
+      start(res.resendAfterSeconds); // wait again before the next resend
     });
   }
 
@@ -66,10 +75,10 @@ export function CodeStep({ email, onVerified, onChangeEmail }: CodeStepProps) {
         <button
           type="button"
           onClick={handleResend}
-          disabled={loading}
+          disabled={loading || secondsLeft > 0}
           className={styles.textButton}
         >
-          Resend code
+          {secondsLeft > 0 ? `Resend code in ${secondsLeft}s` : 'Resend code'}
         </button>
       </div>
     </form>

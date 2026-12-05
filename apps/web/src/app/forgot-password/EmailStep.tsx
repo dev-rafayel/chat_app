@@ -16,10 +16,10 @@ export function EmailStep({ onSent }: EmailStepProps) {
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     run(async () => {
-      await requestResetCode(email);
+      const { resendAfterSeconds } = await requestResetCode(email);
       // the server answers the same whether the email exists or not,
       // so we always move on to the code screen
-      onSent(email.trim().toLowerCase());
+      onSent(email.trim().toLowerCase(), resendAfterSeconds);
     });
   }
 
