@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import { AppError } from '@chat/shared/http';
 import { db } from '../../db/client.js';
 import { conversationParticipants, conversations } from '../../db/schema.js';
+import { desc, sql } from 'drizzle-orm/sql';
 
 // Postgres error 23505 = a unique rule was broken (drizzle may wrap it in .cause)
 function isUniqueViolation(error: unknown): boolean {
@@ -60,4 +61,33 @@ export async function createConversation(myId: string, otherId: string) {
     }
     throw error;
   }
+}
+
+export async function listConversations(myId: string) {
+  const conversationsList = await db
+    .select({
+      id: conversations.id,
+      userAId: conversations.userAId,
+      userBId: conversations.userBId,
+      createdAt: conversations.createdAt,
+      lastMessageAt: conversations.lastMessageAt,
+    })
+    .from(conversationParticipants)
+    .innerJoin(
+      conversations,
+      eq(conversations.id, conversationParticipants.conversationId),
+    )
+    .where(eq(conversationParticipants.userId, myId))
+    .orderBy(
+      desc(
+        sql`coalesce(${conversations.lastMessageAt}, ${conversations.createdAt})`,
+      ),
+    );
+
+  return conversationsList.map((row) => ({
+    id: row.id,
+    otherUserId: row.userAId === myId ? row.userBId : row.userAId,
+    lastMessageAt: row.lastMessageAt,
+    createdAt: row.createdAt,
+  }));
 }
