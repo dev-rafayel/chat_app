@@ -6,7 +6,7 @@ import { createTicket } from './ws.tickets.js';
 
 export const wsRouter = Router();
 
-wsRouter.post('/ws-ticket', (req, res) => {
+wsRouter.post('/ws-ticket', async (req, res) => {
   const header = req.headers.authorization;
   if (!header?.startsWith('Bearer ')) {
     res.status(401).json({ error: { message: 'Missing access token' } });
@@ -25,5 +25,6 @@ wsRouter.post('/ws-ticket', (req, res) => {
     return;
   }
 
-  res.set('Cache-Control', 'no-store').json({ ticket: createTicket(user) });
+  const ticket = await createTicket(user);
+  res.set('Cache-Control', 'no-store').json({ ticket });
 });

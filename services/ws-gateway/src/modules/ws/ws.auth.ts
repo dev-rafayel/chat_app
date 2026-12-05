@@ -2,7 +2,9 @@ import type { IncomingMessage } from 'node:http';
 import type { AccessTokenPayload } from '@chat/shared';
 import { consumeTicket } from './ws.tickets.js';
 
-export function authenticate(req: IncomingMessage): AccessTokenPayload | null {
+export async function authenticate(
+  req: IncomingMessage,
+): Promise<AccessTokenPayload | null> {
   const query = req.url?.split('?')[1] ?? '';
   const ticket = new URLSearchParams(query).get('ticket');
   if (!ticket) {

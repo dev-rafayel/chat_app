@@ -1,6 +1,6 @@
-import type { AccessTokenPayload } from '@chat/shared';
+import type { ServerEvent } from '@chat/shared';
 
-export type TicketEntry = {
-  user: AccessTokenPayload;
-  expiresAt: number;
+export type DeliverMessage = {
+  to: string;
+  event: ServerEvent;
 };
