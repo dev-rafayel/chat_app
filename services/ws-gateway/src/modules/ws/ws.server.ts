@@ -1,37 +1,77 @@
-import type { Server } from 'node:http';
-import { WebSocketServer } from 'ws';
+import type { IncomingMessage, Server } from 'node:http';
+import type { Duplex } from 'node:stream';
+import { WebSocketServer, type WebSocket } from 'ws';
+import type { AccessTokenPayload } from '@chat/shared';
 import { logger } from '../../utils/logger.js';
 import { addConnection, removeConnection } from './connections.js';
-import { CLOSE_CODES, MAX_PAYLOAD_BYTES } from './constants.js';
+import { MAX_PAYLOAD_BYTES } from './constants.js';
 import { startHeartbeat, trackHeartbeat } from './heartbeat.js';
 import { authenticate } from './ws.auth.js';
 import { handleMessage } from './ws.handlers.js';
-import { startTicketCleanup } from './ws.tickets.js';
+import { startPresenceRefresh, updatePresence } from './ws.presence.js';
+import { startDelivery } from './ws.pubsub.js';
 
 export function createWebSocketServer(server: Server): WebSocketServer {
-  const wss = new WebSocketServer({ server, maxPayload: MAX_PAYLOAD_BYTES });
+  const wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: MAX_PAYLOAD_BYTES,
+  });
 
-  wss.on('connection', (ws, req) => {
-    const user = authenticate(req);
-    if (!user) {
-      logger.warn('connection rejected: unauthorized');
-      ws.close(CLOSE_CODES.POLICY_VIOLATION, 'Unauthorized');
-      return;
-    }
-    const { userId } = user;
-
-    addConnection(userId, ws);
-    trackHeartbeat(ws);
-
-    ws.on('message', (data) => handleMessage(ws, userId, data));
-    ws.on('close', () => removeConnection(userId, ws));
-    ws.on('error', (error) =>
-      logger.error({ userId, err: error }, 'websocket error'),
-    );
+  server.on('upgrade', (req, socket, head) => {
+    void handleUpgrade(wss, req, socket, head);
   });
 
   startHeartbeat(wss);
-  startTicketCleanup(wss);
+  startPresenceRefresh(wss);
+  startDelivery().catch((err) =>
+    logger.error({ err }, 'failed to subscribe to delivery channel'),
+  );
 
   return wss;
+}
+
+async function handleUpgrade(
+  wss: WebSocketServer,
+  req: IncomingMessage,
+  socket: Duplex,
+  head: Buffer,
+): Promise<void> {
+  let user: AccessTokenPayload | null;
+  try {
+    user = await authenticate(req);
+  } catch (err) {
+    logger.error({ err }, 'ticket check failed');
+    rejectUpgrade(socket, 503, 'Service Unavailable');
+    return;
+  }
+
+  if (!user) {
+    logger.warn('connection rejected: unauthorized');
+    rejectUpgrade(socket, 401, 'Unauthorized');
+    return;
+  }
+
+  wss.handleUpgrade(req, socket, head, (ws) => onConnection(ws, user));
+}
+
+function rejectUpgrade(socket: Duplex, status: number, text: string): void {
+  socket.write(`HTTP/1.1 ${status} ${text}\r\nConnection: close\r\n\r\n`);
+  socket.destroy();
+}
+
+function onConnection(ws: WebSocket, user: AccessTokenPayload): void {
+  const { userId } = user;
+
+  addConnection(userId, ws);
+  updatePresence(userId);
+  trackHeartbeat(ws);
+
+  ws.on('message', (data) => handleMessage(ws, userId, data));
+  ws.on('close', () => {
+    removeConnection(userId, ws);
+    updatePresence(userId);
+  });
+  ws.on('error', (error) =>
+    logger.error({ userId, err: error }, 'websocket error'),
+  );
 }

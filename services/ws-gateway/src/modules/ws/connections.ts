@@ -23,6 +23,14 @@ export function removeConnection(userId: string, ws: WebSocket): void {
   logger.info({ userId, sockets: sockets?.size ?? 0 }, 'user disconnected');
 }
 
+export function countConnections(userId: string): number {
+  return connections.get(userId)?.size ?? 0;
+}
+
+export function getConnectedUserIds(): string[] {
+  return [...connections.keys()];
+}
+
 export function sendEvent(ws: WebSocket, event: ServerEvent): void {
   if (ws.readyState === WebSocket.OPEN) {
     ws.send(JSON.stringify(event));
@@ -40,7 +48,6 @@ export function sendError(
 export function sendEventToUser(userId: string, event: ServerEvent): void {
   const sockets = connections.get(userId);
   if (!sockets) {
-    logger.info({ userId }, 'user offline, message not delivered');
     return;
   }
 

@@ -1,45 +1,24 @@
 import crypto from 'node:crypto';
-import type { WebSocketServer } from 'ws';
 import type { AccessTokenPayload } from '@chat/shared';
-import { TICKET_CLEANUP_INTERVAL_MS, TICKET_TTL_MS } from './constants.js';
-import type { TicketEntry } from './ws.types.js';
+import { redis } from '../../utils/redis.js';
+import { TICKET_TTL_MS } from './constants.js';
 
-const tickets = new Map<string, TicketEntry>();
+function ticketKey(ticket: string): string {
+  return `ticket:${ticket}`;
+}
 
-export function createTicket(user: AccessTokenPayload): string {
+export async function createTicket(user: AccessTokenPayload): Promise<string> {
   const ticket = crypto.randomBytes(32).toString('base64url');
-  tickets.set(ticket, { user, expiresAt: Date.now() + TICKET_TTL_MS });
+  await redis.set(ticketKey(ticket), JSON.stringify(user), 'PX', TICKET_TTL_MS);
   return ticket;
 }
 
-export function consumeTicket(ticket: string): AccessTokenPayload | null {
-  const entry = tickets.get(ticket);
-  if (!entry) {
+export async function consumeTicket(
+  ticket: string,
+): Promise<AccessTokenPayload | null> {
+  const value = await redis.getdel(ticketKey(ticket));
+  if (!value) {
     return null;
   }
-
-  tickets.delete(ticket);
-
-  if (entry.expiresAt < Date.now()) {
-    return null;
-  }
-  return entry.user;
+  return JSON.parse(value) as AccessTokenPayload;
 }
-
-export function removeExpiredTickets(): void {
-  for (const [ticket, entry] of tickets) {
-    if (entry.expiresAt < Date.now()) {
-      tickets.delete(ticket);
-    }
-  }
-}
-
-export function startTicketCleanup(wss: WebSocketServer): void {
-  const interval = setInterval(
-    removeExpiredTickets,
-    TICKET_CLEANUP_INTERVAL_MS,
-  );
-
-  wss.on('close', () => clearInterval(interval));
-}
-

@@ -2,7 +2,8 @@ import type { RawData, WebSocket } from 'ws';
 import { z } from 'zod';
 import { clientEventSchema, type SendMessageEvent } from '@chat/shared';
 import { logger } from '../../utils/logger.js';
-import { sendError, sendEventToUser } from './connections.js';
+import { sendError } from './connections.js';
+import { publishToUser } from './ws.pubsub.js';
 
 export function handleMessage(
   ws: WebSocket,
@@ -35,9 +36,11 @@ export function handleMessage(
 
 function handleSendMessage(userId: string, event: SendMessageEvent): void {
   logger.debug({ from: userId, to: event.to }, 'message sent');
-  sendEventToUser(event.to, {
+  publishToUser(event.to, {
     type: 'message.new',
     from: userId,
     body: event.body,
-  });
+  }).catch((err) =>
+    logger.error({ err, from: userId, to: event.to }, 'publish failed'),
+  );
 }
