@@ -11,3 +11,5 @@ const relations = defineRelations(schema);
 const db = drizzle({ client: pool, relations });
 
 export { db };
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type DbOrTx = typeof db | Tx;

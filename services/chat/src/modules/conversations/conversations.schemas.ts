@@ -9,3 +9,9 @@ export const createConversationSchema = z.object({
 export type CreateConversationInput = z.infer<
   typeof createConversationSchema
 >['body'];
+
+export const conversationWithUserSchema = z.object({
+  params: z.object({
+    userId: z.uuid(),
+  }),
+});
