@@ -3,10 +3,12 @@ import { validate } from '../../../middleware/validate.js';
 import {
   requestResetSchema,
   resetPasswordSchema,
+  verifyCodeSchema,
 } from './password-reset.schema.js';
 import {
   requestPasswordResetCode,
   resetPasswordWithCode,
+  verifyResetCode,
 } from './password-reset.service.js';
 
 export const passwordResetRouter = Router();
@@ -17,6 +19,15 @@ passwordResetRouter.post(
   validate(requestResetSchema),
   async (req, res) => {
     res.json(await requestPasswordResetCode(req.body.email));
+  },
+);
+
+// POST /auth/verify-reset-code  { email, code }
+passwordResetRouter.post(
+  '/verify-reset-code',
+  validate(verifyCodeSchema),
+  async (req, res) => {
+    res.json(await verifyResetCode(req.body.email, req.body.code));
   },
 );
 

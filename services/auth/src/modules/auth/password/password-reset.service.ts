@@ -50,9 +50,11 @@ export async function requestPasswordResetCode(email: string) {
   };
 }
 
-// update password if code has been accepted
-export async function resetPasswordWithCode(input: ResetPasswordInput) {
-  const user = await getUserByEmail(input.email);
+// Shared check used by both verify and reset: finds the user's current code and
+// makes sure it's correct, not expired, not used, and under the attempt limit.
+// A wrong guess counts as an attempt. Returns the user and the code row.
+async function checkResetCode(email: string, code: string) {
+  const user = await getUserByEmail(email);
   if (!user) throw new AppError(INVALID_CODE, 400); // same message: don't leak
 
   // the user's current (unused) code
@@ -76,13 +78,28 @@ export async function resetPasswordWithCode(input: ResetPasswordInput) {
     throw new AppError('Too many attempts, request a new code', 429);
   }
 
-  if (!hashesEqual(hashCode(input.code), reset.codeHash)) {
+  if (!hashesEqual(hashCode(code), reset.codeHash)) {
     await db
       .update(passwordResetCodes)
       .set({ attempts: sql`${passwordResetCodes.attempts} + 1` })
       .where(eq(passwordResetCodes.id, reset.id));
     throw new AppError(INVALID_CODE, 400);
   }
+
+  return { user, reset };
+}
+
+// Step 2 (UI: "enter code"): only checks the code, doesn't use it up,
+// so the UI can move on to the "new password" screen.
+export async function verifyResetCode(email: string, code: string) {
+  await checkResetCode(email, code);
+  return { message: 'Code is valid' };
+}
+
+// Step 3 (UI: "new password"): checks the code AGAIN (never trust that the
+// client did step 2), then saves the password and uses the code up.
+export async function resetPasswordWithCode(input: ResetPasswordInput) {
+  const { user, reset } = await checkResetCode(input.email, input.code);
 
   const passwordHash = await hashPassword(input.newPassword);
 

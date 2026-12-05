@@ -9,14 +9,25 @@ export const requestResetSchema = z.object({
   }),
 });
 
+const code = z.string().trim().regex(/^\d{6}$/, 'Code must be 6 digits');
+
+// code checking schema (before showing the new password form)
+export const verifyCodeSchema = z.object({
+  body: z.object({
+    email,
+    code,
+  }),
+});
+
 // code sending schema
 export const resetPasswordSchema = z.object({
   body: z.object({
     email,
-    code: z.string().trim().regex(/^\d{6}$/, 'Code must be 6 digits'),
+    code,
     newPassword: z.string().min(8).max(50), // same rules as registerSchema
   }),
 });
 
 export type RequestResetInput = z.infer<typeof requestResetSchema>['body'];
+export type VerifyCodeInput = z.infer<typeof verifyCodeSchema>['body'];
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>['body'];
