@@ -1,13 +1,29 @@
 import { and, eq } from 'drizzle-orm';
 import { AppError } from '@chat/shared/http';
 import { db } from '../../db/client.js';
-import { conversationParticipants, conversations } from '../../db/schema.js';
+import {
+  conversationParticipants,
+  conversations,
+  type Conversation,
+} from '../../db/schema.js';
 import { desc, sql } from 'drizzle-orm/sql';
 
 // Postgres error 23505 = a unique rule was broken (drizzle may wrap it in .cause)
 function isUniqueViolation(error: unknown): boolean {
   const err = error as { code?: string; cause?: { code?: string } };
   return err?.code === '23505' || err?.cause?.code === '23505';
+}
+
+function toConversationView(
+  row: Pick<Conversation, 'id' | 'userAId' | 'userBId' | 'lastMessageAt' | 'createdAt'>,
+  myId: string,
+) {
+  return {
+    id: row.id,
+    otherUserId: row.userAId === myId ? row.userBId : row.userAId,
+    lastMessageAt: row.lastMessageAt,
+    createdAt: row.createdAt,
+  };
 }
 
 async function findByPair(userAId: string, userBId: string) {
@@ -84,10 +100,17 @@ export async function listConversations(myId: string) {
       ),
     );
 
-  return conversationsList.map((row) => ({
-    id: row.id,
-    otherUserId: row.userAId === myId ? row.userBId : row.userAId,
-    lastMessageAt: row.lastMessageAt,
-    createdAt: row.createdAt,
-  }));
+  return conversationsList.map((row) => toConversationView(row, myId));
+}
+
+// find the conversation between 2 ppl
+export async function findConversationWith(myId: string, otherId: string) {
+  const [userAId, userBId] = [myId, otherId].sort() as [string, string];
+
+  const pair = await findByPair(userAId, userBId);
+  if (!pair) {
+    throw new AppError('Conversation not found', 404);
+  }
+
+  return toConversationView(pair, myId);
 }
