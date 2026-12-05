@@ -12,8 +12,12 @@ import { env } from '../../config/env.js';
 import { AppError } from '../../utils/AppError.js';
 import { authenticate } from '../../middleware/authenticate.js';
 import { logout } from './auth.service.js';
+import { passwordResetRouter } from './password/password-reset.router.js';
 
 export const authRouter = Router();
+
+// /auth/forgot-password and /auth/reset-password
+authRouter.use(passwordResetRouter);
 
 // helper function
 function setRefreshCookie(res: Response, token: string) {
