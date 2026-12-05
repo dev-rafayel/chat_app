@@ -7,6 +7,7 @@ const envSchema = z.object({
     .string()
     .min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
   CORS_ORIGIN: z.url().default('http://localhost:5173'),
+  REDIS_URL: z.url().default('redis://localhost:6379'),
   LOG_LEVEL: z
     .enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal'])
     .default('info'),
