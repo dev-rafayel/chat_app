@@ -1,3 +1,4 @@
+// An error we throw on purpose; errorHandler turns it into { error: { message, details } }.
 export class AppError extends Error {
   readonly statusCode: number;
   readonly details?: unknown;

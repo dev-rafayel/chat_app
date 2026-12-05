@@ -1,6 +1,6 @@
 import express  from 'express';
 import cookieParser from 'cookie-parser';
-import { notFoundHandler, errorHandler } from './middleware/errors.js';
+import { notFoundHandler, errorHandler } from '@chat/shared/http';
 import { authRouter } from './modules/auth/auth.router.js';
 
 export function createApp() {

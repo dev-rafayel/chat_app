@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { validate } from '../../../middleware/validate.js';
+import { validate } from '@chat/shared/http';
 import {
   requestResetSchema,
   resetPasswordSchema,

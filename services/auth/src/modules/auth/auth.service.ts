@@ -1,7 +1,7 @@
 import bcrypt from 'bcrypt';
 import { db } from '../../db/client.js';
 import { refreshTokens, users } from '../../db/schema.js';
-import { AppError } from '../../utils/AppError.js';
+import { AppError } from '@chat/shared/http';
 import type { RegisterInput, LoginInput } from './auth.schemas.js';
 import { sql } from 'drizzle-orm';
 import { hashToken } from './tokens.js';
