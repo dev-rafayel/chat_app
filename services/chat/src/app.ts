@@ -1,5 +1,6 @@
 import express from 'express';
 import { errorHandler, notFoundHandler } from '@chat/shared/http';
+import { conversationRouter } from './modules/conversations/conversations.router.js';
 
 export function createApp() {
   const app = express();
@@ -10,7 +11,8 @@ export function createApp() {
     res.json({ status: 'ok', service: 'chat' });
   });
 
-  // step 3: app.use('/conversations', conversationsRouter);
+
+  app.use('/conversations', conversationRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

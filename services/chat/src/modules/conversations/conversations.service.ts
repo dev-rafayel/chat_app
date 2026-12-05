@@ -1,0 +1,63 @@
+import { and, eq } from 'drizzle-orm';
+import { AppError } from '@chat/shared/http';
+import { db } from '../../db/client.js';
+import { conversationParticipants, conversations } from '../../db/schema.js';
+
+// Postgres error 23505 = a unique rule was broken (drizzle may wrap it in .cause)
+function isUniqueViolation(error: unknown): boolean {
+  const err = error as { code?: string; cause?: { code?: string } };
+  return err?.code === '23505' || err?.cause?.code === '23505';
+}
+
+async function findByPair(userAId: string, userBId: string) {
+  const [conversation] = await db
+    .select()
+    .from(conversations)
+    .where(
+      and(
+        eq(conversations.userAId, userAId),
+        eq(conversations.userBId, userBId),
+      ),
+    );
+  return conversation;
+}
+
+// Finds the conversation between the two users, or creates it.
+export async function createConversation(myId: string, otherId: string) {
+  if (myId === otherId) {
+    throw new AppError('Cannot create a conversation with yourself', 400);
+  }
+
+  // two users always become the same row
+  const [userAId, userBId] = [myId, otherId].sort() as [string, string];
+
+  const found = await findByPair(userAId, userBId);
+  if (found) {
+    return { conversation: found, created: false };
+  }
+
+  try {
+    // all-or-nothing: a conversation never exists without its 2 participants
+    const conversation = await db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(conversations)
+        .values({ userAId, userBId })
+        .returning();
+
+      await tx.insert(conversationParticipants).values([
+        { conversationId: created!.id, userId: myId },
+        { conversationId: created!.id, userId: otherId },
+      ]);
+
+      return created!;
+    });
+
+    return { conversation, created: true };
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      const existing = await findByPair(userAId, userBId);
+      if (existing) return { conversation: existing, created: false };
+    }
+    throw error;
+  }
+}
