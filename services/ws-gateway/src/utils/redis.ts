@@ -2,7 +2,9 @@ import { Redis } from 'ioredis';
 import { env } from '../config/env.js';
 import { logger } from './logger.js';
 
-export const redis = new Redis(env.REDIS_URL);
+// While Redis is unreachable, fail a command after one reconnect attempt
+// instead of holding it (and the client's request) for ~20 attempts.
+export const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: 1 });
 export const redisSubscriber = new Redis(env.REDIS_URL);
 
 redis.on('connect', () => logger.info('redis connected'));
