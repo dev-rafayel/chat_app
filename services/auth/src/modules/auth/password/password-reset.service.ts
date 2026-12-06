@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, lt, sql } from 'drizzle-orm';
 import { db } from '../../../db/client.js';
 import {
   passwordResetCodes,
@@ -93,17 +93,35 @@ async function checkResetCode(email: string, code: string) {
     throw new AppError(INVALID_CODE, 400);
   }
 
-  if (reset.attempts >= MAX_RESET_ATTEMPTS) {
+  // Claim one attempt BEFORE comparing, in a single statement: the database
+  // runs these one at a time, so of N parallel guesses only the first
+  // MAX_RESET_ATTEMPTS get a row back. (Reading `attempts` and incrementing
+  // in two steps let 30 parallel guesses through the check at once.)
+  const [claimed] = await db
+    .update(passwordResetCodes)
+    .set({ attempts: sql`${passwordResetCodes.attempts} + 1` })
+    .where(
+      and(
+        eq(passwordResetCodes.id, reset.id),
+        lt(passwordResetCodes.attempts, MAX_RESET_ATTEMPTS),
+      ),
+    )
+    .returning({ id: passwordResetCodes.id });
+
+  if (!claimed) {
     throw new AppError('Too many attempts, request a new code', 429);
   }
 
   if (!hashesEqual(hashCode(code), reset.codeHash)) {
-    await db
-      .update(passwordResetCodes)
-      .set({ attempts: sql`${passwordResetCodes.attempts} + 1` })
-      .where(eq(passwordResetCodes.id, reset.id));
-    throw new AppError(INVALID_CODE, 400);
+    throw new AppError(INVALID_CODE, 400); // the claimed attempt stays used
   }
+
+  // correct code: give the attempt back, so verify (step 2) + reset (step 3)
+  // don't eat into the budget for wrong guesses
+  await db
+    .update(passwordResetCodes)
+    .set({ attempts: sql`${passwordResetCodes.attempts} - 1` })
+    .where(eq(passwordResetCodes.id, reset.id));
 
   return { user, reset };
 }
