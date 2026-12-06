@@ -8,21 +8,41 @@ import type {
   Conversation,
 } from './types';
 import { ApiError } from './apiError';
+import { getAccessToken, refreshSession } from './session';
 import type { ChatMessage, SendMessageInput } from '@chat/shared';
+
+function send(path: string, options: RequestOptions, token?: string) {
+  const headers: Record<string, string> = {};
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  return fetch(path, {
+    method: options.method ?? 'GET',
+    headers,
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+  });
+}
 
 export async function api<T>(
   path: string,
   options: RequestOptions = {},
 ): Promise<T> {
-  const headers: Record<string, string> = {};
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
-  if (options.token) headers['Authorization'] = `Bearer ${options.token}`;
+  let res = await send(path, options, options.token);
 
-  const res = await fetch(path, {
-    method: options.method ?? 'GET',
-    headers,
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-  });
+  // The access token expired (15 min): renew it once and retry once.
+  // Only for requests that sent a token, so login/refresh themselves never loop.
+  if (res.status === 401 && options.token) {
+    // another request may already have renewed it while this one was in flight
+    const latest = getAccessToken();
+    const token =
+      latest && latest !== options.token
+        ? latest
+        : (await refreshSession())?.accessToken;
+
+    // no token = the session is over; the 401 below ends up in the caller,
+    // and AuthProvider has already switched to "logged out"
+    if (token) res = await send(path, options, token);
+  }
 
   if (res.status === 204) return undefined as T; // e.g. logout: success, no body
 
@@ -68,12 +88,6 @@ export function login(username: string, password: string) {
 
 export function logout() {
   return api<void>('/auth/logout', {
-    method: 'POST',
-  });
-}
-
-export function refresh() {
-  return api<AuthResponse>('/auth/refresh', {
     method: 'POST',
   });
 }

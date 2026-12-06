@@ -9,45 +9,44 @@ import {
 } from 'react';
 import type { User } from '@/lib/types';
 import type { AuthState } from './types';
-import {
-  login as loginRequest,
-  logout as logoutRequest,
-  refresh as refreshRequest,
-} from '@/lib/api';
+import { login as loginRequest, logout as logoutRequest } from '@/lib/api';
+import { refreshSession, setSession, subscribe } from '@/lib/session';
 
-let refreshPromise: ReturnType<typeof refreshRequest> | null = null;
 const AuthContext = createContext<AuthState | null>(null);
 
+// Mirrors lib/session.ts into React state, so components re-render when the
+// user logs in/out or the access token is renewed (on page load, or by api()
+// after a 401).
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!refreshPromise) {
-      refreshPromise = refreshRequest();
-    }
-    refreshPromise
-      .then((data) => {
-        setUser(data.user);
-        setAccessToken(data.accessToken);
-      })
-      .catch(() => {})
+    const unsubscribe = subscribe((session) => {
+      setUser(session?.user ?? null);
+      setAccessToken(session?.accessToken ?? null);
+    });
+
+    // page load: restore the session from the refresh cookie.
+    // refreshSession() shares one in-flight request, so Strict Mode's
+    // second effect run waits for the same one instead of sending another.
+    refreshSession()
+      .catch(() => {}) // network error: stay logged out
       .finally(() => setLoading(false));
+
+    return unsubscribe;
   }, []);
 
   async function login(username: string, password: string) {
-    const data = await loginRequest(username, password);
-    setUser(data.user);
-    setAccessToken(data.accessToken);
+    setSession(await loginRequest(username, password));
   }
 
   async function logout() {
     try {
       await logoutRequest();
     } finally {
-      setUser(null);
-      setAccessToken(null);
+      setSession(null);
     }
   }
 

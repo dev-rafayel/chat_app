@@ -20,6 +20,15 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
 
+  // Other client errors raised by Express itself or its middleware, e.g.
+  // express.json() with a body over the limit (413). They carry a 4xx
+  // `status` and a safe message; pass them through instead of a 500.
+  const status = err?.status ?? err?.statusCode;
+  if (typeof status === 'number' && status >= 400 && status < 500) {
+    res.status(status).json({ error: { message: err.message } });
+    return;
+  }
+
   // anything else is a bug
   console.error(err);
   res.status(500).json({ error: { message: 'Internal server error' } });
