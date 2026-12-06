@@ -5,8 +5,9 @@ import {
   loginUser,
   refreshSession,
   registerUser,
+  searchUsers,
 } from './auth.service.js';
-import { loginSchema, registerSchema } from './auth.schemas.js';
+import { loginSchema, registerSchema, searchUsersSchema } from './auth.schemas.js';
 import { DAY_MS } from './constants.js';
 import { env } from '../../config/env.js';
 import { authenticate } from '../../middleware/authenticate.js';
@@ -64,4 +65,12 @@ authRouter.post('/logout', async (req, res) => {
 authRouter.get('/me', authenticate, async (req, res) => {
   const user = await getUserById(req.user!.userId);
   res.json({ user });
+});
+
+// GET /auth/users?search=bo  (router is mounted at /auth already)
+authRouter.get('/users', authenticate, validate(searchUsersSchema), async (req, res) => {
+  const search = req.query.search as string;
+
+  const users = await searchUsers(req.user!.userId, search);
+  res.json({ users });
 });

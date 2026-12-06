@@ -3,17 +3,22 @@ import { db } from '../../db/client.js';
 import { refreshTokens, users } from '../../db/schema.js';
 import { AppError } from '@chat/shared/http';
 import type { RegisterInput, LoginInput } from './auth.schemas.js';
-import { sql } from 'drizzle-orm';
 import { hashToken } from './tokens.js';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, ilike, isNull, ne, sql } from 'drizzle-orm';
 import { issueTokens } from './tokens.js';
-import { publicUserFields } from './constants.js';
+import { publicUserFields, searchUserFields } from './constants.js';
 
 // helper functions
 // checks whether i am trying to insert already existed data
 function isUniqueViolation(error: unknown): boolean {
   const err = error as { code?: string; cause?: { code?: string } };
   return err?.code === '23505' || err?.cause?.code === '23505';
+}
+
+// escapes LIKE/ILIKE wildcards so user input is matched literally
+// (backslash is Postgres's default LIKE escape character)
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, '\\$&');
 }
 
 export async function registerUser(input: RegisterInput) {
@@ -33,7 +38,10 @@ export async function registerUser(input: RegisterInput) {
   } catch (error) {
     if (isUniqueViolation(error)) {
       // the index name tells us which unique rule failed
-      const err = error as { constraint?: string; cause?: { constraint?: string } };
+      const err = error as {
+        constraint?: string;
+        cause?: { constraint?: string };
+      };
       const constraint = err.constraint ?? err.cause?.constraint;
       throw new AppError(
         constraint === 'users_email_lower_idx'
@@ -156,4 +164,23 @@ export async function getUserByEmail(email: string) {
     );
 
   return user;
+}
+
+// Users whose username STARTS WITH `search` (case-insensitive), A→Z, max 20.
+// Excludes yourself and deleted accounts; never returns email.
+export async function searchUsers(myId: string, search: string) {
+  const found = await db
+    .select(searchUserFields)
+    .from(users)
+    .where(
+      and(
+        ilike(users.username, `${escapeLike(search)}%`),
+        ne(users.id, myId), // not equal to myself
+        isNull(users.deletedAt),
+      ),
+    )
+    .orderBy(users.username)
+    .limit(20);
+
+  return found;
 }

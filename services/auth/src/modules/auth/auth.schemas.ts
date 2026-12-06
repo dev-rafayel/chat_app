@@ -20,3 +20,9 @@ export const loginSchema = z.object({
 
 export type RegisterInput = z.infer<typeof registerSchema>['body'];
 export type LoginInput = z.infer<typeof loginSchema>['body'];
+
+export const searchUsersSchema = z.object({
+  query: z.object({
+    search: z.string().trim().min(1).max(32)
+  })
+})
