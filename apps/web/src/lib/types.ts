@@ -39,3 +39,19 @@ export type Conversation = {
   lastMessageAt: string | null;
   createdAt: string;
 };
+
+export type UiMessage = {
+  id?: string; // the server id
+  clientMsgId: string;
+  body: string;
+  authorId: string;
+  createdAt: string;
+  status: 'sending' | 'sent' | 'failed';
+};
+
+// the chat open on the right: who it's with, and its conversation
+// (null until the first message is sent, because empty chats aren't saved)
+export type ActiveChat = {
+  conversation: Conversation | null;
+  user: SearchUser;
+};

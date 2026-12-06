@@ -1,5 +1,30 @@
-import type { SearchUser } from '@/lib/types';
+import type { SearchUser, UiMessage } from '@/lib/types';
 
 export type UserSearchProps = {
   onSelect: (user: SearchUser) => void;
+};
+
+export type MessageComposerProps = {
+  onSend: (body: string) => void;
+  disabled?: boolean;
+};
+
+export type MessageListProps = {
+  messages: UiMessage[];
+  myId: string;
+  onRetry: (clientMsgId: string) => void;
+};
+
+// anything with a name to show: the logged-in User or a SearchUser
+export type UserLabelProps = {
+  user: { displayName: string; username: string };
+};
+
+export type SidebarHeaderProps = {
+  user: { displayName: string; username: string };
+  onLogout: () => void;
+};
+
+export type ChatHeaderProps = {
+  user: { displayName: string; username: string };
 };

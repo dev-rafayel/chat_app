@@ -3,6 +3,7 @@ import type { SearchUser } from '@/lib/types';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { useAuth } from '@/context/AuthProvider';
 import { searchUsers } from '@/lib/api';
+import { UserLabel } from './UserLabel';
 import type { UserSearchProps } from './types';
 
 
@@ -77,12 +78,9 @@ export function UserSearch({ onSelect }: UserSearchProps) {
               <button
                 type="button"
                 onClick={() => handleSelect(user)}
-                className="flex w-full flex-col items-start rounded-md px-3 py-2 text-left hover:bg-zinc-100"
+                className="flex w-full rounded-md px-3 py-2 text-left hover:bg-zinc-100"
               >
-                <span className="text-sm font-semibold">
-                  {user.displayName}
-                </span>
-                <span className="text-xs text-zinc-500">@{user.username}</span>
+                <UserLabel user={user} />
               </button>
             </li>
           ))}

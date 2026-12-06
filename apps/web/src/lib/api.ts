@@ -8,6 +8,7 @@ import type {
   Conversation,
 } from './types';
 import { ApiError } from './apiError';
+import type { ChatMessage, SendMessageInput } from '@chat/shared';
 
 export async function api<T>(
   path: string,
@@ -131,5 +132,13 @@ export function listConversations(token: string) {
 export function getConversationWith(token: string, userId: string) {
   return api<{ conversation: Conversation }>(`/conversations/with/${userId}`, {
     token,
+  });
+}
+
+export function sendMessage(token: string, input: SendMessageInput) {
+  return api<{ message: ChatMessage }>('/messages', {
+    method: 'POST',
+    token,
+    body: input,
   });
 }
