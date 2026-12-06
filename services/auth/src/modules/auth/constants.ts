@@ -16,3 +16,10 @@ export const publicUserFields = {
   avatarUrl: users.avatarUrl,
   createdAt: users.createdAt,
 };
+
+export const searchUserFields = {
+  id: users.id,
+  username: users.username,
+  displayName: users.displayName,
+  avatarUrl: users.avatarUrl,
+};
