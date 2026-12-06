@@ -30,6 +30,7 @@ export type SearchUser = {
   username: string;
   displayName: string;
   avatarUrl: string | null;
+  onSelect: (user: SearchUser) => void;
 };
 
 export type Conversation = {
