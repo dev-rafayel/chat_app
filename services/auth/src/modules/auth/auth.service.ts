@@ -15,6 +15,12 @@ function isUniqueViolation(error: unknown): boolean {
   return err?.code === '23505' || err?.cause?.code === '23505';
 }
 
+// escapes LIKE/ILIKE wildcards so user input is matched literally
+// (backslash is Postgres's default LIKE escape character)
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, '\\$&');
+}
+
 export async function registerUser(input: RegisterInput) {
   const passwordHash = await bcrypt.hash(input.password, 12);
 
@@ -168,7 +174,7 @@ export async function searchUsers(myId: string, search: string) {
     .from(users)
     .where(
       and(
-        ilike(users.username, `${search}%`),
+        ilike(users.username, `${escapeLike(search)}%`),
         ne(users.id, myId), // not equal to myself
         isNull(users.deletedAt),
       ),
