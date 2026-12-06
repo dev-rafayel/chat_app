@@ -1,27 +1,15 @@
-import { z } from 'zod';
-import { MESSAGE_BODY_MAX } from './constants.js';
+import type { ChatMessage } from '../chat/messages.js';
 
-export const sendMessageEventSchema = z.object({
-  type: z.literal('message.send'),
-  to: z.string().min(1),
-  body: z.string().min(1).max(MESSAGE_BODY_MAX),
-});
-
-export type SendMessageEvent = z.infer<typeof sendMessageEventSchema>;
-
-export const clientEventSchema = z.discriminatedUnion('type', [
-  sendMessageEventSchema,
-]);
-
-export type ClientEvent = z.infer<typeof clientEventSchema>;
+// The socket is receive-only for now: clients send messages with
+// POST /messages, the chat service saves them and
+// publishes the events below to the gateways.
 
 export type NewMessageEvent = {
   type: 'message.new';
-  from: string;
-  body: string;
+  message: ChatMessage;
 };
 
-export type ServerErrorCode = 'INVALID_JSON' | 'INVALID_EVENT';
+export type ServerErrorCode = 'INVALID_EVENT';
 
 export type ServerErrorEvent = {
   type: 'error';

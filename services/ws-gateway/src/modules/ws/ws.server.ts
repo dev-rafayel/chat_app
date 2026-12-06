@@ -73,7 +73,7 @@ function onConnection(ws: WebSocket, user: AccessTokenPayload): void {
   updatePresence(userId);
   trackHeartbeat(ws);
 
-  ws.on('message', (data) => handleMessage(ws, userId, data));
+  ws.on('message', () => handleMessage(ws, userId));
   ws.on('close', () => {
     removeConnection(userId, ws);
     updatePresence(userId);
