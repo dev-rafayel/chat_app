@@ -4,6 +4,8 @@ import type {
   User,
   MessageResponse,
   ResetCodeResponse,
+  SearchUser,
+  Conversation,
 } from './types';
 import { ApiError } from './apiError';
 
@@ -98,9 +100,38 @@ export function verifyResetCode(email: string, code: string) {
 }
 
 // set the new password
-export function resetPassword(email: string, code: string, newPassword: string) {
+export function resetPassword(
+  email: string,
+  code: string,
+  newPassword: string,
+) {
   return api<MessageResponse>('/auth/reset-password', {
     method: 'POST',
     body: { email, code, newPassword },
+  });
+}
+
+export function searchUsers(token: string, search: string) {
+  return api<{ users: SearchUser[] }>(
+    '/auth/users?search=' + encodeURIComponent(search),
+    {
+      token,
+    },
+  );
+}
+
+export function listConversations(token: string) {
+  return api<{
+    conversations: Conversation[];
+  }>('/conversations', {
+    token,
+  });
+}
+
+export function openConversation(token: string, userId: string) {
+  return api<{ conversation: Conversation }>('/conversations', {
+    method: 'POST',
+    token,
+    body: { userId },
   });
 }

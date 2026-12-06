@@ -24,3 +24,17 @@ export type MessageResponse = {
 export type ResetCodeResponse = MessageResponse & {
   resendAfterSeconds: number; // wait this long before asking for another code
 };
+
+export type SearchUser = {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+};
+
+export type Conversation = {
+  id: string;
+  otherUserId: string;
+  lastMessageAt: string | null;
+  createdAt: string;
+};
