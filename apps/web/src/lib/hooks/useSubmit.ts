@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { getErrorMessage, toFieldErrors } from './formErrors';
+import { getErrorMessage, toFieldErrors } from '../formErrors';
 
 // The error/loading boilerplate every form repeats, in one place:
 //   const { error, loading, run } = useSubmit();
