@@ -19,6 +19,15 @@ export async function startDelivery(): Promise<void> {
       return;
     }
 
+    // JSON.parse also accepts null, 5, {}...: check the shape before using it
+    if (
+      typeof message?.to !== 'string' ||
+      typeof message?.event?.type !== 'string'
+    ) {
+      logger.error({ raw }, 'invalid delivery message');
+      return;
+    }
+
     sendEventToUser(message.to, message.event);
   });
 
