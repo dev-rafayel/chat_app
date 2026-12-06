@@ -18,7 +18,16 @@ export type ChatMessage = {
 export const sendMessageSchema = z.object({
   toUserId: z.uuid(),
   clientMsgId: z.uuid(),
-  body: z.string().trim().min(1).max(MESSAGE_BODY_MAX),
+  body: z
+    .string()
+    .trim()
+    .min(1)
+    .max(MESSAGE_BODY_MAX)
+    // Postgres text can't store NUL: reject it here (400), not at insert (500)
+    .refine(
+      (s) => !s.includes('\u0000'),
+      'body must not contain the NUL character',
+    ),
 });
 
 export type SendMessageInput = z.infer<typeof sendMessageSchema>;
