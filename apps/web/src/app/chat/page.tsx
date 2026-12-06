@@ -5,12 +5,13 @@ import { useAuth } from '@/context/AuthProvider';
 import { useRouter } from 'next/navigation';
 import { Spinner } from '@/components/ui/Spinner';
 import { UserSearch } from '@/components/chat/UserSearch';
-import { openConversation } from '@/lib/api';
+import { getConversationWith } from '@/lib/api';
 import type { Conversation, SearchUser } from '@/lib/types';
+import { ApiError } from '@/lib/apiError';
 
 export default function ChatPage() {
   const [active, setActive] = useState<{
-    conversation: Conversation;
+    conversation: Conversation | null;
     user: SearchUser;
   } | null>(null);
   const [openError, setOpenError] = useState<string | null>(null);
@@ -30,10 +31,18 @@ export default function ChatPage() {
   async function handleSelect(other: SearchUser) {
     setOpenError(null);
     try {
-      // find-or-create: 201 the first time, 200 after; same shape either way
-      const { conversation } = await openConversation(accessToken!, other.id);
+      // 200 if chat exists, 404 if not
+      const { conversation } = await getConversationWith(
+        accessToken!,
+        other.id,
+      );
       setActive({ conversation, user: other });
-    } catch {
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        setActive({ conversation: null, user: other });
+        return;
+      }
+      setActive(null);
       setOpenError(`Couldn't open a chat with ${other.displayName}`);
     }
   }
@@ -67,8 +76,12 @@ export default function ChatPage() {
         {active ? (
           <>
             <header className="flex flex-col border-b border-zinc-200 bg-white px-6 py-3">
-              <span className="text-sm font-semibold">{active.user.displayName}</span>
-              <span className="text-xs text-zinc-500">@{active.user.username}</span>
+              <span className="text-sm font-semibold">
+                {active.user.displayName}
+              </span>
+              <span className="text-xs text-zinc-500">
+                @{active.user.username}
+              </span>
             </header>
             <div className="flex flex-1 items-center justify-center text-sm text-zinc-500">
               No messages yet

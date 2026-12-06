@@ -128,10 +128,8 @@ export function listConversations(token: string) {
   });
 }
 
-export function openConversation(token: string, userId: string) {
-  return api<{ conversation: Conversation }>('/conversations', {
-    method: 'POST',
+export function getConversationWith(token: string, userId: string) {
+  return api<{ conversation: Conversation }>(`/conversations/with/${userId}`, {
     token,
-    body: { userId },
   });
 }
