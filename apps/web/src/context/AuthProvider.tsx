@@ -1,6 +1,12 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
 import type { User } from '@/lib/types';
 import type { AuthState } from './types';
 import {
@@ -9,6 +15,7 @@ import {
   refresh as refreshRequest,
 } from '@/lib/api';
 
+let refreshPromise: ReturnType<typeof refreshRequest> | null = null;
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -17,7 +24,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    refreshRequest()
+    if (!refreshPromise) {
+      refreshPromise = refreshRequest();
+    }
+    refreshPromise
       .then((data) => {
         setUser(data.user);
         setAccessToken(data.accessToken);

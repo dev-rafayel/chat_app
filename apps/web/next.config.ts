@@ -7,7 +7,9 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       { source: '/auth/:path*', destination: 'http://localhost:4001/auth/:path*' },
-      // later: chat (4002), notification (4004)
+      // chat service mounts its router at /conversations (no /chat prefix)
+      { source: '/conversations/:path*', destination: 'http://localhost:4002/conversations/:path*' },
+      // later: notification (4004)
     ];
   },
   cacheComponents: true,

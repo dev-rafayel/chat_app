@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { resetPassword } from '@/lib/api';
-import { useSubmit } from '@/lib/useSubmit';
+import { useSubmit } from '@/lib/hooks/useSubmit';
 import { Field } from '@/components/auth/Field';
 import { FormError } from '@/components/auth/FormError';
 import { styles } from '@/components/auth/styles';

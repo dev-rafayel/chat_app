@@ -39,14 +39,14 @@ async function findByPair(executor: DbOrTx, userAId: string, userBId: string) {
 export async function findOrCreateConversation(
   tx: Tx,
   myId: string,
-  otherId: string,
+  otherUserId: string,
 ) {
-  if (myId === otherId) {
+  if (myId === otherUserId) {
     throw new AppError('Cannot create a conversation with yourself', 400);
   }
 
   // smaller id first, so both users always map to the same row
-  const [userAId, userBId] = [myId, otherId].sort() as [string, string];
+  const [userAId, userBId] = [myId, otherUserId].sort() as [string, string];
 
   const [created] = await tx
     .insert(conversations)
@@ -59,7 +59,7 @@ export async function findOrCreateConversation(
       .insert(conversationParticipants)
       .values([
         { conversationId: created.id, userId: myId },
-        { conversationId: created.id, userId: otherId },
+        { conversationId: created.id, userId: otherUserId },
       ])
       .onConflictDoNothing();
 
@@ -71,8 +71,14 @@ export async function findOrCreateConversation(
 }
 
 // POST /conversations: the same logic in its own transaction
-export function createConversation(myId: string, otherId: string) {
-  return db.transaction((tx) => findOrCreateConversation(tx, myId, otherId));
+export async function createConversation(myId: string, otherUserId: string) {
+  const { conversation, created } = await db.transaction((tx) =>
+    findOrCreateConversation(tx, myId, otherUserId),
+  );
+  return {
+    conversation: toConversationView(conversation, myId),
+    created,
+  };
 }
 
 export async function listConversations(myId: string) {
@@ -101,8 +107,8 @@ export async function listConversations(myId: string) {
 }
 
 // find the conversation between 2 ppl
-export async function findConversationWith(myId: string, otherId: string) {
-  const [userAId, userBId] = [myId, otherId].sort() as [string, string];
+export async function findConversationWith(myId: string, otherUserId: string) {
+  const [userAId, userBId] = [myId, otherUserId].sort() as [string, string];
 
   const pair = await findByPair(db, userAId, userBId);
   if (!pair) {
