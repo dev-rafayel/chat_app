@@ -1,6 +1,8 @@
 import type { ConversationItem, SearchUser, UiMessage } from '@/lib/types';
 
 export type UserSearchProps = {
+  query: string;
+  onQueryChange: (q: string) => void;
   onSelect: (user: SearchUser) => void;
 };
 

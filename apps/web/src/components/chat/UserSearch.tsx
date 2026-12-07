@@ -6,9 +6,8 @@ import { searchUsers } from '@/lib/api';
 import { UserLabel } from './UserLabel';
 import type { UserSearchProps } from './types';
 
-
-export function UserSearch({ onSelect }: UserSearchProps) {
-  const [query, setQuery] = useState('');
+// The search text comes from the page (it hides the chat list while typing).
+export function UserSearch({ query, onQueryChange, onSelect }: UserSearchProps) {
   const [result, setResult] = useState<{ query: string; users: SearchUser[] } | null>(null);
   const [failedQuery, setFailedQuery] = useState<string | null>(null);
 
@@ -44,7 +43,7 @@ export function UserSearch({ onSelect }: UserSearchProps) {
 
   function handleSelect(user: SearchUser) {
     onSelect(user);
-    setQuery(''); // clear the box once someone is picked
+    onQueryChange(''); // clear the box once someone is picked: the chat list returns
   }
 
   return (
@@ -52,7 +51,7 @@ export function UserSearch({ onSelect }: UserSearchProps) {
       <input
         type="search"
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => onQueryChange(e.target.value)}
         placeholder="Search users…"
         className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-900"
       />
