@@ -55,3 +55,12 @@ export type ActiveChat = {
   conversation: Conversation | null;
   user: SearchUser;
 };
+
+export type UsersByIds = {
+  ids: string[];
+}
+
+export type ConversationItem = {
+  conversation: Conversation;
+  user: SearchUser | null; // null = the user was deleted
+};

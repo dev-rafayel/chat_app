@@ -4,7 +4,7 @@ import { refreshTokens, users } from '../../db/schema.js';
 import { AppError } from '@chat/shared/http';
 import type { RegisterInput, LoginInput } from './auth.schemas.js';
 import { hashToken } from './tokens.js';
-import { and, eq, ilike, isNull, ne, sql } from 'drizzle-orm';
+import { and, eq, ilike, isNull, ne, sql, inArray } from 'drizzle-orm';
 import { issueTokens } from './tokens.js';
 import { publicUserFields, searchUserFields } from './constants.js';
 
@@ -183,4 +183,11 @@ export async function searchUsers(myId: string, search: string) {
     .limit(20);
 
   return found;
+}
+
+export async function getUsersByIds(ids: string[]) {
+  return db
+    .select(searchUserFields)
+    .from(users)
+    .where(and(inArray(users.id, ids), isNull(users.deletedAt)));
 }

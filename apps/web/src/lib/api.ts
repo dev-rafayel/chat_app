@@ -182,3 +182,10 @@ export function getWsTicket(token: string) {
     token,
   });
 }
+
+export function getUsersByIds(token: string, ids: string[]) {
+  const query = `?${new URLSearchParams({ ids: ids.join(',') })}`;
+  return api<{ users: SearchUser[] }>(`/auth/users/by-ids${query}`, {
+    token,
+  });
+}
