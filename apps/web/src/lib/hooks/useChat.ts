@@ -73,7 +73,10 @@ export function useChat(myId: string | undefined, token: string | null) {
       setMessages((prev) => {
         const history = page.messages.map(toUiMessage);
         const inHistory = new Set(history.map((m) => m.clientMsgId));
-        return [...history, ...prev.filter((m) => !inHistory.has(m.clientMsgId))];
+        return [
+          ...history,
+          ...prev.filter((m) => !inHistory.has(m.clientMsgId)),
+        ];
       });
       setNextCursor(page.nextCursor);
     } catch {
@@ -109,7 +112,10 @@ export function useChat(myId: string | undefined, token: string | null) {
 
   // replace one bubble, found by clientMsgId. Functional update: the response
   // arrives later, and `messages` from this render may be out of date by then.
-  function updateMessage(clientMsgId: string, next: (m: UiMessage) => UiMessage) {
+  function updateMessage(
+    clientMsgId: string,
+    next: (m: UiMessage) => UiMessage,
+  ) {
     setMessages((prev) =>
       prev.map((m) => (m.clientMsgId === clientMsgId ? next(m) : m)),
     );
@@ -120,7 +126,11 @@ export function useChat(myId: string | undefined, token: string | null) {
   async function deliver(toUserId: string, clientMsgId: string, body: string) {
     if (!token) return;
     try {
-      const { message } = await sendMessage(token, { toUserId, clientMsgId, body });
+      const { message } = await sendMessage(token, {
+        toUserId,
+        clientMsgId,
+        body,
+      });
       updateMessage(clientMsgId, () => toUiMessage(message));
 
       // the first message creates the conversation: remember it, but only if
@@ -170,6 +180,38 @@ export function useChat(myId: string | undefined, token: string | null) {
     deliver(active.user.id, clientMsgId, failed.body);
   }
 
+  function receive(message: ChatMessage) {
+    if (!active) return;
+
+    const openId = active.conversation?.id;
+    const isOpenChat = openId
+      ? message.conversationId === openId
+      : message.authorId === active.user.id;
+
+    if (!isOpenChat) return;
+
+    setMessages(
+      (prev) =>
+        prev.some((m) => m.clientMsgId === message.clientMsgId)
+          ? prev.map((m) =>
+              m.clientMsgId === message.clientMsgId ? toUiMessage(message) : m,
+            ) // replace
+          : [...prev, toUiMessage(message)], // add
+    );
+
+    if (!active.conversation) {
+      setActive({
+        ...active,
+        conversation: {
+          id: message.conversationId,
+          otherUserId: active.user.id,
+          lastMessageAt: message.createdAt,
+          createdAt: message.createdAt,
+        },
+      });
+    }
+  }
+
   return {
     active,
     messages,
@@ -179,6 +221,7 @@ export function useChat(myId: string | undefined, token: string | null) {
     selectUser,
     loadOlder,
     send,
+    receive,
     retry,
   };
 }

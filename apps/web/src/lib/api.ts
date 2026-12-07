@@ -13,6 +13,7 @@ import type {
   ChatMessage,
   MessagesPage,
   SendMessageInput,
+  WsTicketResponse,
 } from '@chat/shared';
 
 function send(path: string, options: RequestOptions, token?: string) {
@@ -173,4 +174,11 @@ export function getMessages(
     `/conversations/${conversationId}/messages${query}`,
     { token },
   );
+}
+
+export function getWsTicket(token: string) {
+  return api<WsTicketResponse>('/ws-ticket', {
+    method: 'POST',
+    token,
+  });
 }
