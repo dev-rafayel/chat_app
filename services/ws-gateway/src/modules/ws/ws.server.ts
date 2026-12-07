@@ -73,7 +73,9 @@ function onConnection(ws: WebSocket, user: AccessTokenPayload): void {
   updatePresence(userId);
   trackHeartbeat(ws);
 
-  ws.on('message', () => handleMessage(ws, userId));
+  ws.on('message', (data, isBinary) =>
+    handleMessage(ws, userId, data, isBinary),
+  );
   ws.on('close', () => {
     removeConnection(userId, ws);
     updatePresence(userId);

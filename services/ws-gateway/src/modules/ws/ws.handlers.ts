@@ -1,11 +1,47 @@
-import type { WebSocket } from 'ws';
+import type { RawData, WebSocket } from 'ws';
+import { clientEventSchema, type ClientEvent } from '@chat/shared';
 import { logger } from '../../utils/logger.js';
 import { sendError } from './connections.js';
+import { handleTyping } from './ws.typing.js';
 
-// The socket is receive-only for now: messages are sent with
-// POST /messages (chat service), which saves them
-// and publishes them on ws:deliver for the gateways to deliver.
-export function handleMessage(ws: WebSocket, userId: string): void {
-  logger.warn({ userId }, 'client event rejected: socket is receive-only');
-  sendError(ws, 'INVALID_EVENT', 'Send messages with POST /messages');
+// Every frame a client sends: check it, then hand it to its handler.
+// A bad one gets an INVALID_EVENT error back; the socket stays open.
+export function handleMessage(
+  ws: WebSocket,
+  userId: string,
+  data: RawData,
+  isBinary: boolean,
+): void {
+  const event = parseClientEvent(data, isBinary);
+  if (!event) {
+    logger.warn({ userId }, 'client event rejected: invalid');
+    sendError(ws, 'INVALID_EVENT', 'Invalid event');
+    return;
+  }
+
+  switch (event.type) {
+    case 'typing':
+      handleTyping(ws, userId, event);
+      break;
+  }
+}
+
+// text frame -> JSON -> a checked ClientEvent, or null if anything is wrong
+function parseClientEvent(
+  data: RawData,
+  isBinary: boolean,
+): ClientEvent | null {
+  if (isBinary) {
+    return null;
+  }
+
+  let json: unknown;
+  try {
+    json = JSON.parse(data.toString());
+  } catch {
+    return null;
+  }
+
+  const result = clientEventSchema.safeParse(json);
+  return result.success ? result.data : null;
 }

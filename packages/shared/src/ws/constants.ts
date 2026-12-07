@@ -9,3 +9,9 @@ export const WS_CLOSE_CODES = {
   GOING_AWAY: 1001, // gateway shutting down: reconnect
   MESSAGE_TOO_BIG: 1009, // frame over the size limit
 } as const;
+
+// Typing indicator.
+// Client: while typing, send "typing" at most this often.
+export const TYPING_SEND_EVERY_MS = 3_000;
+// Receiver: hide "X is typing…" when no new "typing" came for this long.
+export const TYPING_SHOW_MS = 5_000;
