@@ -1,12 +1,17 @@
 import type { ChatMessage } from '../chat/messages.js';
 
-// The socket is receive-only for now: clients send messages with
-// POST /messages, the chat service saves them and
-// publishes the events below to the gateways.
+// Events the server sends to clients. Messages are still sent with
+// POST /messages; the chat service saves them and publishes message.new.
 
 export type NewMessageEvent = {
   type: 'message.new';
   message: ChatMessage;
+};
+
+// "fromUserId is typing to you" (not saved anywhere)
+export type TypingEvent = {
+  type: 'typing';
+  fromUserId: string;
 };
 
 export type ServerErrorCode = 'INVALID_EVENT';
@@ -17,4 +22,4 @@ export type ServerErrorEvent = {
   message: string;
 };
 
-export type ServerEvent = NewMessageEvent | ServerErrorEvent;
+export type ServerEvent = NewMessageEvent | TypingEvent | ServerErrorEvent;
