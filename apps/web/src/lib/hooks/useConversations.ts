@@ -57,7 +57,7 @@ export function useConversations(token: string | null) {
       return;
     }
 
-    // known chat: new time, moved to the top
+    // known chat: new time and preview, moved to the top
     setItems((prev) => {
       if (!prev) return prev;
       const item = prev.find(
@@ -69,6 +69,7 @@ export function useConversations(token: string | null) {
         conversation: {
           ...item.conversation,
           lastMessageAt: message.createdAt,
+          lastMessage: { body: message.body, authorId: message.authorId },
         },
       };
       return [updated, ...prev.filter((i) => i !== item)];
