@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { MessageListProps } from './types';
-
-// how close to the top (px) counts as "scrolled up far enough to load more"
-const LOAD_OLDER_AT = 120;
+import { LOAD_OLDER_AT } from './constants';
 
 function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return new Date(iso).toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 export function MessageList({
@@ -33,7 +34,8 @@ export function MessageList({
   }
 
   function handleScroll() {
-    if ((listRef.current?.scrollTop ?? Infinity) < LOAD_OLDER_AT) requestOlder();
+    if ((listRef.current?.scrollTop ?? Infinity) < LOAD_OLDER_AT)
+      requestOlder();
   }
 
   // Layout effect: runs after the DOM updates but BEFORE the browser paints,
@@ -105,7 +107,9 @@ export function MessageList({
           >
             <div
               className={`whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm ${
-                mine ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-900 ring-1 ring-zinc-200'
+                mine
+                  ? 'bg-zinc-900 text-white'
+                  : 'bg-white text-zinc-900 ring-1 ring-zinc-200'
               } ${m.status === 'sending' ? 'opacity-60' : ''}`}
             >
               {m.body}
