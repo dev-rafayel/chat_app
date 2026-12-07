@@ -8,6 +8,7 @@ import { MessageList } from '@/components/chat/MessageList';
 import { MessageComposer } from '@/components/chat/MessageComposer';
 import { useRequireAuth } from '@/lib/hooks/useRequireAuth';
 import { useChat } from '@/lib/hooks/useChat';
+import { useChatSocket } from '@/lib/hooks/useChatSockets';
 
 export default function ChatPage() {
   const { user, accessToken, loading, logout } = useRequireAuth();
@@ -20,9 +21,14 @@ export default function ChatPage() {
     selectUser,
     loadOlder,
     send,
+    receive,
     retry,
   } = useChat(user?.id, accessToken);
 
+  useChatSocket(accessToken, (e) => {
+    if (e.type === 'message.new') receive(e.message);
+  });
+  
   if (loading) return <Spinner />;
   if (!user || !accessToken) return null;
 

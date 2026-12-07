@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { MessageListProps } from './types';
-import { LOAD_OLDER_AT } from './constants';
+import { LOAD_OLDER_AT } from '@/constants';
 
 function formatTime(iso: string) {
   return new Date(iso).toLocaleTimeString([], {
