@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { uuidSchema } from '../ids.js';
 
 // What a client may send over the socket. The gateway checks every
 // incoming event against clientEventSchema before using it.
@@ -6,7 +7,7 @@ import { z } from 'zod';
 // "I'm typing to this user" (sent again every few seconds while typing)
 export const typingClientEventSchema = z.object({
   type: z.literal('typing'),
-  toUserId: z.uuid(),
+  toUserId: uuidSchema,
 });
 
 // picks the right schema by `type`; new client events are added here
