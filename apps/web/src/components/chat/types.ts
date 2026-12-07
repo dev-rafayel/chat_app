@@ -13,6 +13,9 @@ export type MessageListProps = {
   messages: UiMessage[];
   myId: string;
   onRetry: (clientMsgId: string) => void;
+  hasOlder: boolean; // more history above the oldest message shown
+  loadingOlder: boolean;
+  onLoadOlder: () => void;
 };
 
 // anything with a name to show: the logged-in User or a SearchUser

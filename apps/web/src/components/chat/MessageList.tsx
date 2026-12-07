@@ -1,17 +1,66 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import type { MessageListProps } from './types';
+import { LOAD_OLDER_AT } from './constants';
 
 function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return new Date(iso).toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
-export function MessageList({ messages, myId, onRetry }: MessageListProps) {
+export function MessageList({
+  messages,
+  myId,
+  onRetry,
+  hasOlder,
+  loadingOlder,
+  onLoadOlder,
+}: MessageListProps) {
+  const listRef = useRef<HTMLUListElement>(null);
   const bottomRef = useRef<HTMLLIElement>(null);
 
-  // keep the newest message in view whenever one is added
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ block: 'end' });
-  }, [messages.length]);
+  // first/last message as of the previous render: tells "older ones were
+  // added at the top" apart from "a new one arrived at the bottom"
+  const edges = useRef<{ first?: string; last?: string }>({});
+  // scroll size just before asking for older messages, to restore the position
+  const beforeLoad = useRef<{ height: number; top: number } | null>(null);
+
+  function requestOlder() {
+    const list = listRef.current;
+    if (!list || !hasOlder || loadingOlder) return;
+    beforeLoad.current = { height: list.scrollHeight, top: list.scrollTop };
+    onLoadOlder();
+  }
+
+  function handleScroll() {
+    if ((listRef.current?.scrollTop ?? Infinity) < LOAD_OLDER_AT)
+      requestOlder();
+  }
+
+  // Layout effect: runs after the DOM updates but BEFORE the browser paints,
+  // so the jump correction below is never visible.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const first = messages[0]?.clientMsgId;
+    const last = messages[messages.length - 1]?.clientMsgId;
+    const prev = edges.current;
+    edges.current = { first, last };
+
+    // older messages were put on top: everything below moved down by the
+    // height they added; scroll by the same amount so the view stays put
+    if (list && beforeLoad.current && first !== prev.first) {
+      const { height, top } = beforeLoad.current;
+      list.scrollTop = list.scrollHeight - height + top;
+      beforeLoad.current = null;
+      return;
+    }
+
+    // a new message at the bottom (sent, received, or a chat just opened)
+    if (last !== prev.last) {
+      bottomRef.current?.scrollIntoView({ block: 'end' });
+    }
+  }, [messages]);
 
   if (messages.length === 0) {
     return (
@@ -24,11 +73,29 @@ export function MessageList({ messages, myId, onRetry }: MessageListProps) {
   return (
     // min-h-0: lets this flex child shrink and scroll instead of growing
     // past the screen and pushing the composer down
-    <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 py-4">
+    <ul
+      ref={listRef}
+      onScroll={handleScroll}
+      className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 py-4"
+    >
       {/* spacer: its auto top margin takes all the free space above the
           messages, so they sit at the bottom. Once they overflow, the margin
           is 0 and scrolling works normally (justify-end would break scrolling) */}
       <li aria-hidden="true" className="mt-auto" />
+
+      {/* top of the history: loads automatically when scrolled near; the
+          button is for keyboards, and for a short chat that can't scroll */}
+      {(hasOlder || loadingOlder) && (
+        <li className="self-center text-xs text-zinc-500">
+          {loadingOlder ? (
+            'Loading older messages…'
+          ) : (
+            <button type="button" onClick={requestOlder} className="underline">
+              Load older messages
+            </button>
+          )}
+        </li>
+      )}
       {messages.map((m) => {
         const mine = m.authorId === myId;
         return (
@@ -40,7 +107,9 @@ export function MessageList({ messages, myId, onRetry }: MessageListProps) {
           >
             <div
               className={`whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm ${
-                mine ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-900 ring-1 ring-zinc-200'
+                mine
+                  ? 'bg-zinc-900 text-white'
+                  : 'bg-white text-zinc-900 ring-1 ring-zinc-200'
               } ${m.status === 'sending' ? 'opacity-60' : ''}`}
             >
               {m.body}

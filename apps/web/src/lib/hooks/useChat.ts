@@ -1,11 +1,19 @@
-import { useState } from 'react';
-import { getConversationWith, sendMessage } from '@/lib/api';
+import { useRef, useState } from 'react';
+import type { ChatMessage } from '@chat/shared';
+import { getConversationWith, getMessages, sendMessage } from '@/lib/api';
 import { ApiError } from '@/lib/apiError';
 import { toUiMessage } from '@/lib/messages';
 import type { ActiveChat, SearchUser, UiMessage } from '@/lib/types';
 
-// Everything about the open chat: which one it is, its messages, and
-// sending. The page only lays things out.
+// server messages not already in `known` (matched by clientMsgId, which is
+// how a pending bubble and its saved copy are recognised as the same message)
+function onlyNew(page: ChatMessage[], known: UiMessage[]): UiMessage[] {
+  const seen = new Set(known.map((m) => m.clientMsgId));
+  return page.filter((m) => !seen.has(m.clientMsgId)).map(toUiMessage);
+}
+
+// Everything about the open chat: which one it is, its messages, history
+// and sending. The page only lays things out.
 //
 // myId / token may be missing on the first renders (auth still loading);
 // hooks can't be called conditionally, so the actions just do nothing then.
@@ -14,23 +22,88 @@ export function useChat(myId: string | undefined, token: string | null) {
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [openError, setOpenError] = useState<string | null>(null);
 
-  // open a chat with someone from search: only READS; a conversation
-  // is created by the first message, so a 404 just means "empty chat"
+  // history paging: the cursor for the next older page (null = reached the start)
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  // a ref as well: scroll events fire faster than re-renders, and the state
+  // value inside this render's closure could still say "not loading"
+  const loadingOlderRef = useRef(false);
+
+  // +1 every time a chat is opened. A slow response compares the number it
+  // started with: if a different chat was opened since, it's thrown away
+  // instead of showing one person's messages in someone else's chat.
+  const openSeq = useRef(0);
+
   async function selectUser(other: SearchUser) {
     if (!token) return;
+    const seq = ++openSeq.current;
+
     setOpenError(null);
     setMessages([]); // a different chat: drop the previous chat's bubbles
+    setNextCursor(null);
+    loadingOlderRef.current = false;
+    setLoadingOlder(false);
 
+    // 1. does a conversation exist? (only READS; a 404 means "empty chat",
+    //    the first message creates it)
+    let conversationId: string;
     try {
       const { conversation } = await getConversationWith(token, other.id);
+      if (seq !== openSeq.current) return;
       setActive({ conversation, user: other });
+      conversationId = conversation.id;
     } catch (error) {
+      if (seq !== openSeq.current) return;
       if (error instanceof ApiError && error.status === 404) {
         setActive({ conversation: null, user: other });
-        return;
+        return; // nothing saved yet, so no history to load
       }
       setActive(null);
       setOpenError(`Couldn't open a chat with ${other.displayName}`);
+      return;
+    }
+
+    // 2. its newest page of messages. Separate try: if only this fails,
+    //    the chat stays open (you can still send), it just shows an error.
+    try {
+      const page = await getMessages(token, conversationId);
+      if (seq !== openSeq.current) return;
+      // history first, then anything sent while the page was loading
+      // (unless the page already contains it)
+      setMessages((prev) => {
+        const history = page.messages.map(toUiMessage);
+        const inHistory = new Set(history.map((m) => m.clientMsgId));
+        return [...history, ...prev.filter((m) => !inHistory.has(m.clientMsgId))];
+      });
+      setNextCursor(page.nextCursor);
+    } catch {
+      if (seq !== openSeq.current) return;
+      setOpenError(`Couldn't load messages with ${other.displayName}`);
+    }
+  }
+
+  // the page before the oldest message shown; called when scrolling up
+  async function loadOlder() {
+    const conversationId = active?.conversation?.id;
+    if (!token || !conversationId || !nextCursor || loadingOlderRef.current) {
+      return;
+    }
+    const seq = openSeq.current;
+    loadingOlderRef.current = true;
+    setLoadingOlder(true);
+
+    try {
+      const page = await getMessages(token, conversationId, nextCursor);
+      if (seq !== openSeq.current) return;
+      setMessages((prev) => [...onlyNew(page.messages, prev), ...prev]);
+      setNextCursor(page.nextCursor);
+    } catch {
+      // keep the cursor: scrolling up again retries
+    } finally {
+      if (seq === openSeq.current) {
+        loadingOlderRef.current = false;
+        setLoadingOlder(false);
+      }
     }
   }
 
@@ -97,5 +170,15 @@ export function useChat(myId: string | undefined, token: string | null) {
     deliver(active.user.id, clientMsgId, failed.body);
   }
 
-  return { active, messages, openError, selectUser, send, retry };
+  return {
+    active,
+    messages,
+    openError,
+    hasOlder: nextCursor !== null,
+    loadingOlder,
+    selectUser,
+    loadOlder,
+    send,
+    retry,
+  };
 }
