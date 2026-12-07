@@ -9,7 +9,11 @@ import type {
 } from './types';
 import { ApiError } from './apiError';
 import { getAccessToken, refreshSession } from './session';
-import type { ChatMessage, SendMessageInput } from '@chat/shared';
+import type {
+  ChatMessage,
+  MessagesPage,
+  SendMessageInput,
+} from '@chat/shared';
 
 function send(path: string, options: RequestOptions, token?: string) {
   const headers: Record<string, string> = {};
@@ -155,4 +159,18 @@ export function sendMessage(token: string, input: SendMessageInput) {
     token,
     body: input,
   });
+}
+
+// one page of history, oldest → newest. Without `before`: the newest page;
+// with it: the page just older than that message (pass the last nextCursor)
+export function getMessages(
+  token: string,
+  conversationId: string,
+  before?: string,
+) {
+  const query = before ? `?${new URLSearchParams({ before })}` : '';
+  return api<MessagesPage>(
+    `/conversations/${conversationId}/messages${query}`,
+    { token },
+  );
 }

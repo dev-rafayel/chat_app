@@ -11,10 +11,17 @@ import { useChat } from '@/lib/hooks/useChat';
 
 export default function ChatPage() {
   const { user, accessToken, loading, logout } = useRequireAuth();
-  const { active, messages, openError, selectUser, send, retry } = useChat(
-    user?.id,
-    accessToken,
-  );
+  const {
+    active,
+    messages,
+    openError,
+    hasOlder,
+    loadingOlder,
+    selectUser,
+    loadOlder,
+    send,
+    retry,
+  } = useChat(user?.id, accessToken);
 
   if (loading) return <Spinner />;
   if (!user || !accessToken) return null;
@@ -35,7 +42,14 @@ export default function ChatPage() {
         {active ? (
           <>
             <ChatHeader user={active.user} />
-            <MessageList messages={messages} myId={user.id} onRetry={retry} />
+            <MessageList
+              messages={messages}
+              myId={user.id}
+              onRetry={retry}
+              hasOlder={hasOlder}
+              loadingOlder={loadingOlder}
+              onLoadOlder={loadOlder}
+            />
             <MessageComposer onSend={send} />
           </>
         ) : (
