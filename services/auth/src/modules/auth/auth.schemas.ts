@@ -23,6 +23,25 @@ export type LoginInput = z.infer<typeof loginSchema>['body'];
 
 export const searchUsersSchema = z.object({
   query: z.object({
-    search: z.string().trim().min(1).max(32)
-  })
-})
+    search: z.string().trim().min(1).max(32),
+  }),
+});
+
+export const usersByIdsSchema = z.object({
+  query: z.object({
+    ids: z
+      .string()
+      .trim()
+      // "a, b,,a" -> ["a", "b"]: split, trim each, drop empties, de-duplicate
+      .transform((raw) => {
+        const ids = raw
+          .split(',')
+          .map((id) => id.trim())
+          .filter(Boolean);
+        return [...new Set(ids)];
+      })
+      .pipe(z.array(z.uuid()).min(1).max(100)),
+  }),
+});
+
+export type UsersByIdsQuery = z.infer<typeof usersByIdsSchema>['query'];

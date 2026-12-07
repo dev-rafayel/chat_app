@@ -2,12 +2,19 @@ import { Router, type Response } from 'express';
 import { AppError, validate } from '@chat/shared/http';
 import {
   getUserById,
+  getUsersByIds,
   loginUser,
   refreshSession,
   registerUser,
   searchUsers,
 } from './auth.service.js';
-import { loginSchema, registerSchema, searchUsersSchema } from './auth.schemas.js';
+import {
+  loginSchema,
+  registerSchema,
+  searchUsersSchema,
+  usersByIdsSchema,
+  type UsersByIdsQuery,
+} from './auth.schemas.js';
 import { DAY_MS } from './constants.js';
 import { env } from '../../config/env.js';
 import { authenticate } from '../../middleware/authenticate.js';
@@ -68,9 +75,26 @@ authRouter.get('/me', authenticate, async (req, res) => {
 });
 
 // GET /auth/users?search=bo  (router is mounted at /auth already)
-authRouter.get('/users', authenticate, validate(searchUsersSchema), async (req, res) => {
-  const search = req.query.search as string;
+authRouter.get(
+  '/users',
+  authenticate,
+  validate(searchUsersSchema),
+  async (req, res) => {
+    const search = req.query.search as string;
 
-  const users = await searchUsers(req.user!.userId, search);
-  res.json({ users });
-});
+    const users = await searchUsers(req.user!.userId, search);
+    res.json({ users });
+  },
+);
+
+authRouter.get(
+  '/users/by-ids',
+  authenticate,
+  validate(usersByIdsSchema),
+  async (req, res) => {
+    const { ids } = req.query as unknown as UsersByIdsQuery;
+
+    const users = await getUsersByIds(ids);
+    res.json({ users });
+  },
+);
