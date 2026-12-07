@@ -9,6 +9,8 @@ import { MessageComposer } from '@/components/chat/MessageComposer';
 import { useRequireAuth } from '@/lib/hooks/useRequireAuth';
 import { useChat } from '@/lib/hooks/useChat';
 import { useChatSocket } from '@/lib/hooks/useChatSockets';
+import { useConversations } from '@/lib/hooks/useConversations';
+import { ConversationList } from '@/components/chat/ConversationList';
 
 export default function ChatPage() {
   const { user, accessToken, loading, logout } = useRequireAuth();
@@ -25,10 +27,12 @@ export default function ChatPage() {
     retry,
   } = useChat(user?.id, accessToken);
 
+  const conversations = useConversations(accessToken);
+
   useChatSocket(accessToken, (e) => {
     if (e.type === 'message.new') receive(e.message);
   });
-  
+
   if (loading) return <Spinner />;
   if (!user || !accessToken) return null;
 
@@ -38,9 +42,17 @@ export default function ChatPage() {
         <SidebarHeader user={user} onLogout={logout} />
         <div className="flex-1 overflow-y-auto p-3">
           <UserSearch onSelect={selectUser} />
+          <div className="mt-3"></div>
+
           {openError && (
             <p className="mt-2 px-1 text-sm text-red-600">{openError}</p>
           )}
+          <ConversationList
+            {...conversations}
+            activeId={active?.conversation?.id}
+            onSelect={selectUser}
+          />
+          <div className="mt-3"></div>
         </div>
       </aside>
 

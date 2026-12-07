@@ -1,4 +1,4 @@
-import type { SearchUser, UiMessage } from '@/lib/types';
+import type { ConversationItem, SearchUser, UiMessage } from '@/lib/types';
 
 export type UserSearchProps = {
   onSelect: (user: SearchUser) => void;
@@ -31,3 +31,11 @@ export type SidebarHeaderProps = {
 export type ChatHeaderProps = {
   user: { displayName: string; username: string };
 };
+
+export type ConversationListProps = {
+  items: ConversationItem[] | null;
+  loading: boolean;
+  error: string | null;
+  activeId?: string; // the open conversation, highlighted; none when no chat is open
+  onSelect: (user: SearchUser) => void;
+}
