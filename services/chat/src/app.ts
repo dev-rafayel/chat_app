@@ -1,7 +1,10 @@
 import express from 'express';
 import { errorHandler, notFoundHandler } from '@chat/shared/http';
 import { conversationRouter } from './modules/conversations/conversations.router.js';
-import { messagesRouter } from './modules/messages/messages.router.js';
+import {
+  conversationMessagesRouter,
+  messagesRouter,
+} from './modules/messages/messages.router.js';
 
 export function createApp() {
   const app = express();
@@ -13,6 +16,11 @@ export function createApp() {
   });
 
 
+  // before /conversations, so it matches first
+  app.use(
+    '/conversations/:conversationId/messages',
+    conversationMessagesRouter,
+  );
   app.use('/conversations', conversationRouter);
   app.use('/messages', messagesRouter);
 

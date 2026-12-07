@@ -31,3 +31,9 @@ export const sendMessageSchema = z.object({
 });
 
 export type SendMessageInput = z.infer<typeof sendMessageSchema>;
+
+// Response of GET /conversations/:conversationId/messages
+export type MessagesPage = {
+  messages: ChatMessage[]; // oldest → newest
+  nextCursor: string | null; // ?before= for older ones; null = no more
+};

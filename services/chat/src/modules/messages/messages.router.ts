@@ -1,8 +1,13 @@
 import { Router } from 'express';
 import { validate } from '@chat/shared/http';
 import { authenticate } from '../../middleware/authenticate.js';
-import { sendMessageRequestSchema } from './messages.schemas.js';
+import { getHistory } from './history.service.js';
+import {
+  historyRequestSchema,
+  sendMessageRequestSchema,
+} from './messages.schemas.js';
 import { sendMessage } from './messages.service.js';
+import type { ConversationParams, HistoryQuery } from './messages.types.js';
 
 const messagesRouter = Router();
 
@@ -20,4 +25,22 @@ messagesRouter.post(
   },
 );
 
-export { messagesRouter };
+// mergeParams: read :conversationId from the mount path in app.ts
+const conversationMessagesRouter = Router({ mergeParams: true });
+
+// GET /conversations/:conversationId/messages?before=&limit=
+conversationMessagesRouter.get(
+  '/',
+  authenticate,
+  validate(historyRequestSchema),
+  async (req, res) => {
+    const userId = req.user!.userId;
+    const { conversationId } = req.params as ConversationParams;
+    const query = req.query as unknown as HistoryQuery; // parsed by validate()
+
+    const page = await getHistory(userId, conversationId, query);
+    res.json(page);
+  },
+);
+
+export { messagesRouter, conversationMessagesRouter };
