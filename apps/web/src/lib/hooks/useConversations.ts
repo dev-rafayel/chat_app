@@ -1,10 +1,12 @@
 import { listConversations, getUsersByIds } from '../api';
 import { useState, useEffect } from 'react';
-import { ConversationItem } from '../types';
+import type { ConversationItem } from '../types';
+import type { ChatMessage } from '@chat/shared';
 
 export function useConversations(token: string | null) {
   const [items, setItems] = useState<ConversationItem[] | null>(null); // null = not loaded yet
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!token) return;
@@ -14,6 +16,7 @@ export function useConversations(token: string | null) {
       try {
         const { conversations } = await listConversations(token!);
         if (cancelled) return;
+        setError(null);
 
         if (!conversations.length) {
           setItems([]);
@@ -41,8 +44,37 @@ export function useConversations(token: string | null) {
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, reloadKey]);
+
+  function onMessage(message: ChatMessage) {
+    if (!items) return; // first load still running: it will include this chat
+
+    const known = items.some(
+      (i) => i.conversation.id === message.conversationId,
+    );
+    if (!known) {
+      setReloadKey((k) => k + 1); // new chat: fetch the list again
+      return;
+    }
+
+    // known chat: new time, moved to the top
+    setItems((prev) => {
+      if (!prev) return prev;
+      const item = prev.find(
+        (i) => i.conversation.id === message.conversationId,
+      );
+      if (!item) return prev;
+      const updated = {
+        ...item,
+        conversation: {
+          ...item.conversation,
+          lastMessageAt: message.createdAt,
+        },
+      };
+      return [updated, ...prev.filter((i) => i !== item)];
+    });
+  }
 
   const loading = items === null && !error;
-  return { items, loading, error };
+  return { items, loading, error, onMessage };
 }

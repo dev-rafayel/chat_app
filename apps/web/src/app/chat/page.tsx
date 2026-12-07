@@ -27,10 +27,13 @@ export default function ChatPage() {
     retry,
   } = useChat(user?.id, accessToken);
 
-  const conversations = useConversations(accessToken);
+  const { onMessage, ...conversations } = useConversations(accessToken);
 
   useChatSocket(accessToken, (e) => {
-    if (e.type === 'message.new') receive(e.message);
+    if (e.type === 'message.new') {
+      receive(e.message);
+      onMessage(e.message);
+    }
   });
 
   if (loading) return <Spinner />;
