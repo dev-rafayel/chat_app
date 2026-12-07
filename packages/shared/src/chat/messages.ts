@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { uuidSchema } from '../ids.js';
 import { MESSAGE_BODY_MAX } from '../ws/constants.js';
 
 // A saved message: what the chat service returns over HTTP
@@ -16,8 +17,8 @@ export type ChatMessage = {
 // Sent to a user, not a conversation: the conversation is created
 // together with the first message, so opening a chat never leaves an empty one.
 export const sendMessageSchema = z.object({
-  toUserId: z.uuid(),
-  clientMsgId: z.uuid(),
+  toUserId: uuidSchema,
+  clientMsgId: uuidSchema,
   body: z
     .string()
     .trim()
