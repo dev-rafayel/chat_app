@@ -144,6 +144,7 @@ export function useChat(myId: string | undefined, token: string | null) {
                 otherUserId: toUserId,
                 lastMessageAt: message.createdAt,
                 createdAt: message.createdAt,
+                lastMessage: { body: message.body, authorId: message.authorId },
               },
             }
           : prev,
@@ -207,6 +208,7 @@ export function useChat(myId: string | undefined, token: string | null) {
           otherUserId: active.user.id,
           lastMessageAt: message.createdAt,
           createdAt: message.createdAt,
+          lastMessage: { body: message.body, authorId: message.authorId },
         },
       });
     }

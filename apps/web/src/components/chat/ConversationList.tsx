@@ -41,17 +41,26 @@ export function ConversationList({
               // a deleted user can't be opened: selectUser needs a user
               onClick={() => user && onSelect(user)}
               disabled={!user}
-              className={`flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left disabled:cursor-default ${
+              className={`flex w-full items-start justify-between gap-2 rounded-md px-3 py-2 text-left disabled:cursor-default ${
                 isActive ? 'bg-zinc-100' : 'hover:bg-zinc-100'
               }`}
             >
-              {user ? (
-                <UserLabel user={user} />
-              ) : (
-                <span className="text-sm text-zinc-500 italic">
-                  Deleted user
-                </span>
-              )}
+              {/* min-w-0: lets this column shrink, so a long preview is
+                  cut with "…" instead of pushing the time out of the row */}
+              <span className="flex min-w-0 flex-1 flex-col">
+                {user ? (
+                  <UserLabel user={user} />
+                ) : (
+                  <span className="text-sm text-zinc-500 italic">
+                    Deleted user
+                  </span>
+                )}
+                {conversation.lastMessage && (
+                  <span className="mt-0.5 truncate text-xs text-zinc-500">
+                    {conversation.lastMessage.body}
+                  </span>
+                )}
+              </span>
 
               {/* null until the first message is saved */}
               {conversation.lastMessageAt && (

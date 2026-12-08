@@ -38,6 +38,7 @@ export type Conversation = {
   otherUserId: string;
   lastMessageAt: string | null;
   createdAt: string;
+  lastMessage: LastMessage | null; // null until the first message is saved
 };
 
 export type UiMessage = {
@@ -56,11 +57,13 @@ export type ActiveChat = {
   user: SearchUser;
 };
 
-export type UsersByIds = {
-  ids: string[];
-}
-
 export type ConversationItem = {
   conversation: Conversation;
   user: SearchUser | null; // null = the user was deleted
+};
+
+// the newest message of a conversation, shown as a preview in the chat list
+export type LastMessage = {
+  body: string;
+  authorId: string;
 };
