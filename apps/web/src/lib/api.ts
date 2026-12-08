@@ -189,3 +189,11 @@ export function getUsersByIds(token: string, ids: string[]) {
     token,
   });
 }
+
+export function editMessage(token: string, messageId: string, body: string) {
+  return api<{ message: ChatMessage }>(`/messages/${messageId}`, {
+    method: 'PATCH',
+    token,
+    body: { body },
+  });
+}
