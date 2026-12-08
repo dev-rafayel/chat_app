@@ -10,6 +10,7 @@ export function toUiMessage(m: ChatMessage): UiMessage {
     body: m.body,
     authorId: m.authorId,
     createdAt: m.createdAt,
+    editedAt: m.editedAt,
     status: 'sent',
   };
 }

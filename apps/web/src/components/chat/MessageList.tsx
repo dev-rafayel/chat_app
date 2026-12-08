@@ -16,6 +16,8 @@ export function MessageList({
   hasOlder,
   loadingOlder,
   onLoadOlder,
+  onStartEdit,
+  editingId,
 }: MessageListProps) {
   const listRef = useRef<HTMLUListElement>(null);
   const bottomRef = useRef<HTMLLIElement>(null);
@@ -98,19 +100,23 @@ export function MessageList({
       )}
       {messages.map((m) => {
         const mine = m.authorId === myId;
+        // only my SAVED messages: a pending one has no server id yet
+        const canEdit = mine && m.status === 'sent' && m.id;
         return (
           // clientMsgId, not id: a pending bubble has no server id yet,
           // and keeping the same key stops React re-creating it when it's confirmed
           <li
             key={m.clientMsgId}
-            className={`flex max-w-[70%] flex-col ${mine ? 'items-end self-end' : 'items-start self-start'}`}
+            className={`group flex max-w-[70%] flex-col ${mine ? 'items-end self-end' : 'items-start self-start'}`}
           >
             <div
               className={`whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm ${
                 mine
                   ? 'bg-zinc-900 text-white'
                   : 'bg-white text-zinc-900 ring-1 ring-zinc-200'
-              } ${m.status === 'sending' ? 'opacity-60' : ''}`}
+              } ${m.status === 'sending' ? 'opacity-60' : ''} ${
+                m.id && m.id === editingId ? 'ring-2 ring-blue-400' : ''
+              }`}
             >
               {m.body}
             </div>
@@ -118,6 +124,20 @@ export function MessageList({
             <span className="mt-0.5 text-xs text-zinc-400">
               {m.status === 'sending' && 'Sending…'}
               {m.status === 'sent' && formatTime(m.createdAt)}
+              {m.status === 'sent' && m.editedAt && ' · edited'}
+              {canEdit && (
+                <>
+                  {' · '}
+                  {/* shown on hover (and keyboard focus) of this message */}
+                  <button
+                    type="button"
+                    onClick={() => onStartEdit({ id: m.id!, body: m.body })}
+                    className="cursor-pointer underline opacity-0 group-hover:opacity-100 focus:opacity-100"
+                  >
+                    Edit
+                  </button>
+                </>
+              )}
               {m.status === 'failed' && (
                 <>
                   <span className="text-red-600">Not sent · </span>

@@ -47,6 +47,7 @@ export type UiMessage = {
   body: string;
   authorId: string;
   createdAt: string;
+  editedAt: string | null;
   status: 'sending' | 'sent' | 'failed';
 };
 
@@ -64,6 +65,7 @@ export type ConversationItem = {
 
 // the newest message of a conversation, shown as a preview in the chat list
 export type LastMessage = {
+  id: string; // to tell whether an edited message is the chat's last one
   body: string;
   authorId: string;
 };

@@ -69,13 +69,41 @@ export function useConversations(token: string | null) {
         conversation: {
           ...item.conversation,
           lastMessageAt: message.createdAt,
-          lastMessage: { body: message.body, authorId: message.authorId },
+          lastMessage: {
+            id: message.id,
+            body: message.body,
+            authorId: message.authorId,
+          },
         },
       };
       return [updated, ...prev.filter((i) => i !== item)];
     });
   }
 
+  // a message was edited: if it's its chat's last message, update the
+  // preview text. Stays in place: an edit doesn't make the chat newer.
+  function onMessageUpdated(message: ChatMessage) {
+    setItems((prev) => {
+      if (!prev) return prev;
+      const item = prev.find(
+        (i) => i.conversation.id === message.conversationId,
+      );
+      const last = item?.conversation.lastMessage;
+      if (!item || !last || last.id !== message.id) return prev; // not the last one
+      return prev.map((i) =>
+        i === item
+          ? {
+              ...i,
+              conversation: {
+                ...i.conversation,
+                lastMessage: { ...last, body: message.body },
+              },
+            }
+          : i,
+      );
+    });
+  }
+
   const loading = items === null && !error;
-  return { items, loading, error, onMessage };
+  return { items, loading, error, onMessage, onMessageUpdated };
 }

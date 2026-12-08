@@ -14,10 +14,11 @@ function toConversationView(row: ConversationRow, myId: string) {
     otherUserId: row.userAId === myId ? row.userBId : row.userAId,
     lastMessageAt: row.lastMessageAt,
     createdAt: row.createdAt,
-    // null in /with/:userId and POST: they don't load it
+    // null in /with/:userId and POST: they don't load it.
+    // id: lets the client tell whether an edited message is this one
     lastMessage:
-      row.lastBody && row.lastAuthorId
-        ? { body: row.lastBody, authorId: row.lastAuthorId }
+      row.lastId && row.lastBody && row.lastAuthorId
+        ? { id: row.lastId, body: row.lastBody, authorId: row.lastAuthorId }
         : null,
   };
 }
@@ -84,7 +85,11 @@ export async function createConversation(myId: string, otherUserId: string) {
 export async function listConversations(myId: string) {
   // newest message of each chat: 1 row from the (conversation_id, id desc) index
   const lastMessage = db
-    .select({ body: messages.body, authorId: messages.authorId })
+    .select({
+      id: messages.id,
+      body: messages.body,
+      authorId: messages.authorId,
+    })
     .from(messages)
     .where(eq(messages.conversationId, conversations.id))
     .orderBy(desc(messages.id))
@@ -98,6 +103,7 @@ export async function listConversations(myId: string) {
       userBId: conversations.userBId,
       createdAt: conversations.createdAt,
       lastMessageAt: conversations.lastMessageAt,
+      lastId: lastMessage.id,
       lastBody: lastMessage.body,
       lastAuthorId: lastMessage.authorId,
     })
