@@ -18,6 +18,7 @@ export function MessageList({
   onLoadOlder,
   onStartEdit,
   editingId,
+  onDelete,
 }: MessageListProps) {
   const listRef = useRef<HTMLUListElement>(null);
   const bottomRef = useRef<HTMLLIElement>(null);
@@ -100,8 +101,7 @@ export function MessageList({
       )}
       {messages.map((m) => {
         const mine = m.authorId === myId;
-        // only my SAVED messages: a pending one has no server id yet
-        const canEdit = mine && m.status === 'sent' && m.id;
+        const canChange = mine && m.status === 'sent' && m.id;
         return (
           // clientMsgId, not id: a pending bubble has no server id yet,
           // and keeping the same key stops React re-creating it when it's confirmed
@@ -125,18 +125,30 @@ export function MessageList({
               {m.status === 'sending' && 'Sending…'}
               {m.status === 'sent' && formatTime(m.createdAt)}
               {m.status === 'sent' && m.editedAt && ' · edited'}
-              {canEdit && (
-                <>
+              {canChange && (
+                // shown on hover (and keyboard focus) of this message
+                <span className="opacity-0 group-hover:opacity-100 focus-within:opacity-100">
                   {' · '}
-                  {/* shown on hover (and keyboard focus) of this message */}
                   <button
                     type="button"
                     onClick={() => onStartEdit({ id: m.id!, body: m.body })}
-                    className="cursor-pointer underline opacity-0 group-hover:opacity-100 focus:opacity-100"
+                    className="cursor-pointer underline"
                   >
                     Edit
                   </button>
-                </>
+                  {' · '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm('Delete this message for everyone?')) {
+                        onDelete(m.id!);
+                      }
+                    }}
+                    className="cursor-pointer text-red-600 underline"
+                  >
+                    Delete
+                  </button>
+                </span>
               )}
               {m.status === 'failed' && (
                 <>
