@@ -155,6 +155,7 @@ export function useChat(myId: string | undefined, token: string | null) {
                   body: message.body,
                   authorId: message.authorId,
                 },
+                unreadCount: 0, // the open chat so nothing unread
               },
             }
           : prev,
@@ -261,6 +262,7 @@ export function useChat(myId: string | undefined, token: string | null) {
             body: message.body,
             authorId: message.authorId,
           },
+          unreadCount: 0, // the open chat: nothing unread
         },
       });
     }

@@ -190,6 +190,18 @@ export function getUsersByIds(token: string, ids: string[]) {
   });
 }
 
+export function markRead(
+  token: string,
+  conversationId: string,
+  messageId: string,
+) {
+  return api<void>(`/conversations/${conversationId}/read`, {
+    method: 'POST',
+    token,
+    body: { messageId },
+  });
+}
+
 export function deleteMessage(token: string, messageId: string) {
   return api<void>(`/messages/${messageId}`, {
     method: 'DELETE',
