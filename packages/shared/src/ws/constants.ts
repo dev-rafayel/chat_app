@@ -15,3 +15,6 @@ export const WS_CLOSE_CODES = {
 export const TYPING_SEND_EVERY_MS = 3_000;
 // Receiver: hide "X is typing…" when no new "typing" came for this long.
 export const TYPING_SHOW_MS = 5_000;
+
+// Online status: max users one socket can watch with presence.subscribe.
+export const PRESENCE_SUBSCRIBE_MAX = 100;

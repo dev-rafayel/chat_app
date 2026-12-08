@@ -3,12 +3,17 @@ import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { AccessTokenPayload } from '@chat/shared';
 import { logger } from '../../utils/logger.js';
-import { addConnection, removeConnection } from './connections.js';
+import {
+  addConnection,
+  countConnections,
+  removeConnection,
+} from './connections.js';
 import { MAX_PAYLOAD_BYTES } from './constants.js';
 import { startHeartbeat, trackHeartbeat } from './heartbeat.js';
 import { authenticate } from './ws.auth.js';
 import { handleMessage } from './ws.handlers.js';
 import { startPresenceRefresh, updatePresence } from './ws.presence.js';
+import { startPresenceListener, unwatchAll } from './ws.presenceWatch.js';
 import { startDelivery } from './ws.pubsub.js';
 
 export function createWebSocketServer(server: Server): WebSocketServer {
@@ -25,6 +30,9 @@ export function createWebSocketServer(server: Server): WebSocketServer {
   startPresenceRefresh(wss);
   startDelivery().catch((err) =>
     logger.error({ err }, 'failed to subscribe to delivery channel'),
+  );
+  startPresenceListener().catch((err) =>
+    logger.error({ err }, 'failed to subscribe to presence channel'),
   );
 
   return wss;
@@ -70,7 +78,8 @@ function onConnection(ws: WebSocket, user: AccessTokenPayload): void {
   const { userId } = user;
 
   addConnection(userId, ws);
-  updatePresence(userId);
+  // first tab here: they may have just come online
+  void updatePresence(userId, { announce: countConnections(userId) === 1 });
   trackHeartbeat(ws);
 
   ws.on('message', (data, isBinary) =>
@@ -78,7 +87,9 @@ function onConnection(ws: WebSocket, user: AccessTokenPayload): void {
   );
   ws.on('close', () => {
     removeConnection(userId, ws);
-    updatePresence(userId);
+    // last tab here: they may have just gone offline
+    void updatePresence(userId, { announce: countConnections(userId) === 0 });
+    unwatchAll(ws);
   });
   ws.on('error', (error) =>
     logger.error({ userId, err: error }, 'websocket error'),
