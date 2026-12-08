@@ -39,6 +39,7 @@ export type SidebarHeaderProps = {
 export type ChatHeaderProps = {
   user: { displayName: string; username: string };
   typing?: boolean;
+  online?: boolean;
 };
 
 export type ConversationListProps = {
@@ -47,4 +48,6 @@ export type ConversationListProps = {
   error: string | null;
   activeId?: string; // the open conversation, highlighted; none when no chat is open
   onSelect: (user: SearchUser) => void;
+  isOnline: (userId: string) => boolean; // green dot next to the name
 };
+
