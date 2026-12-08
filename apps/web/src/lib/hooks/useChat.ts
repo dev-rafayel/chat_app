@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { ChatMessage } from '@chat/shared';
 import {
+  deleteMessage,
   editMessage,
   getConversationWith,
   getMessages,
@@ -210,6 +211,24 @@ export function useChat(myId: string | undefined, token: string | null) {
     }
   }
 
+  function applyDelete(messageId: string) {
+    setMessages((prev) => prev.filter((m) => m.id !== messageId));
+  }
+
+  async function remove(messageId: string) {
+    if (!token) return;
+    try {
+      await deleteMessage(token, messageId);
+      applyDelete(messageId);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        applyDelete(messageId);
+        return;
+      }
+      setOpenError("Couldn't delete the message");
+    }
+  }
+
   function receive(message: ChatMessage) {
     if (!active) return;
 
@@ -260,5 +279,7 @@ export function useChat(myId: string | undefined, token: string | null) {
     retry,
     edit,
     applyEdit,
+    remove,
+    applyDelete,
   };
 }
