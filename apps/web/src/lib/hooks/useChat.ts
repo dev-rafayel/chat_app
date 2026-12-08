@@ -1,6 +1,11 @@
 import { useRef, useState } from 'react';
 import type { ChatMessage } from '@chat/shared';
-import { getConversationWith, getMessages, sendMessage } from '@/lib/api';
+import {
+  editMessage,
+  getConversationWith,
+  getMessages,
+  sendMessage,
+} from '@/lib/api';
 import { ApiError } from '@/lib/apiError';
 import { toUiMessage } from '@/lib/messages';
 import type { ActiveChat, SearchUser, UiMessage } from '@/lib/types';
@@ -144,7 +149,11 @@ export function useChat(myId: string | undefined, token: string | null) {
                 otherUserId: toUserId,
                 lastMessageAt: message.createdAt,
                 createdAt: message.createdAt,
-                lastMessage: { body: message.body, authorId: message.authorId },
+                lastMessage: {
+                  id: message.id,
+                  body: message.body,
+                  authorId: message.authorId,
+                },
               },
             }
           : prev,
@@ -166,6 +175,7 @@ export function useChat(myId: string | undefined, token: string | null) {
         body,
         authorId: myId,
         createdAt: new Date().toISOString(),
+        editedAt: null,
         status: 'sending',
       },
     ]);
@@ -179,6 +189,25 @@ export function useChat(myId: string | undefined, token: string | null) {
 
     updateMessage(clientMsgId, (m) => ({ ...m, status: 'sending' }));
     deliver(active.user.id, clientMsgId, failed.body);
+  }
+
+  // an edited message (from PATCH, or the socket's message.updated): replace
+  // the one with this id. Only replaces, never adds: an edit of a message
+  // that isn't on screen (another chat, not loaded yet) changes nothing.
+  function applyEdit(message: ChatMessage) {
+    setMessages((prev) =>
+      prev.map((m) => (m.id === message.id ? toUiMessage(message) : m)),
+    );
+  }
+
+  async function edit(messageId: string, body: string) {
+    if (!token) return;
+    try {
+      const { message } = await editMessage(token, messageId, body);
+      applyEdit(message);
+    } catch {
+      setOpenError("Couldn't edit the message");
+    }
   }
 
   function receive(message: ChatMessage) {
@@ -208,7 +237,11 @@ export function useChat(myId: string | undefined, token: string | null) {
           otherUserId: active.user.id,
           lastMessageAt: message.createdAt,
           createdAt: message.createdAt,
-          lastMessage: { body: message.body, authorId: message.authorId },
+          lastMessage: {
+            id: message.id,
+            body: message.body,
+            authorId: message.authorId,
+          },
         },
       });
     }
@@ -225,5 +258,7 @@ export function useChat(myId: string | undefined, token: string | null) {
     send,
     receive,
     retry,
+    edit,
+    applyEdit,
   };
 }
