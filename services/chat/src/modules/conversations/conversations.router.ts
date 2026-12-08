@@ -4,11 +4,13 @@ import { authenticate } from '../../middleware/authenticate.js';
 import {
   conversationWithUserSchema,
   createConversationSchema,
+  markReadSchema,
 } from './conversations.schemas.js';
 import {
   createConversation,
   listConversations,
   findConversationWith,
+  markRead,
 } from './conversations.service.js';
 
 const conversationRouter = Router();
@@ -44,6 +46,20 @@ conversationRouter.get(
 
     const conversation = await findConversationWith(myId, otherId);
     res.json({ conversation });
+  },
+);
+
+conversationRouter.post(
+  '/:conversationId/read',
+  authenticate,
+  validate(markReadSchema),
+  async (req, res) => {
+    const myId = req.user!.userId;
+    const { conversationId } = req.params as { conversationId: string };
+    const { messageId } = req.body;
+
+    await markRead(myId, conversationId, messageId);
+    res.status(204).end();
   },
 );
 

@@ -135,3 +135,26 @@ export async function findConversationWith(myId: string, otherUserId: string) {
 
   return toConversationView(pair, myId);
 }
+
+export async function markRead(
+  userId: string,
+  conversationId: string,
+  messageId: string,
+) {
+  const [row] = await db
+    .update(conversationParticipants)
+    .set({
+      lastReadMessageId: sql`GREATEST(coalesce(${conversationParticipants.lastReadMessageId}, ''), ${messageId})`,
+    })
+    .where(
+      and(
+        eq(conversationParticipants.conversationId, conversationId),
+        eq(conversationParticipants.userId, userId),
+      ),
+    )
+    .returning({ conversationId: conversationParticipants.conversationId });
+
+  if (!row) {
+    throw new AppError('Conversation not found', 404);
+  }
+}
