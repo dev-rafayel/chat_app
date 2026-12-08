@@ -1,10 +1,16 @@
-import type { ChatMessage } from '../chat/messages.js';
+import type { ChatMessage } from '../chat/types.js';
 
 // Events the server sends to clients. Messages are still sent with
 // POST /messages; the chat service saves them and publishes message.new.
 
 export type NewMessageEvent = {
   type: 'message.new';
+  message: ChatMessage;
+};
+
+// a message was edited: replace the one with the same id on the screen
+export type MessageUpdatedEvent = {
+  type: 'message.updated';
   message: ChatMessage;
 };
 
@@ -30,4 +36,8 @@ export type ServerErrorEvent = {
 };
 
 export type ServerEvent =
-  NewMessageEvent | TypingEvent | PresenceEvent | ServerErrorEvent;
+  | NewMessageEvent
+  | MessageUpdatedEvent
+  | TypingEvent
+  | PresenceEvent
+  | ServerErrorEvent;

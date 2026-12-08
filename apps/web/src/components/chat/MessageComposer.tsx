@@ -1,7 +1,11 @@
 import { useState, type SubmitEvent } from 'react';
 import type { MessageComposerProps } from './types';
 
-export function MessageComposer({ onSend, disabled }: MessageComposerProps) {
+export function MessageComposer({
+  onSend,
+  onTyping,
+  disabled,
+}: MessageComposerProps) {
   const [draft, setDraft] = useState('');
 
   const body = draft.trim();
@@ -21,7 +25,10 @@ export function MessageComposer({ onSend, disabled }: MessageComposerProps) {
     >
       <input
         value={draft}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          if (e.target.value.trim()) onTyping?.();
+        }}
         placeholder="Message"
         aria-label="Message"
         className="flex-1 rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-900"

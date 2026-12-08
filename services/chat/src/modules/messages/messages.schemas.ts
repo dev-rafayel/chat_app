@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { sendMessageSchema } from '@chat/shared';
+import { editMessageSchema, sendMessageSchema, ulidSchema } from '@chat/shared';
 import {
   HISTORY_PAGE_DEFAULT,
   HISTORY_PAGE_MAX,
@@ -8,6 +8,14 @@ import {
 // POST /messages: validate() checks { body, query, params } against this
 export const sendMessageRequestSchema = z.object({
   body: sendMessageSchema,
+});
+
+// PATCH /messages/:messageId { body }
+export const editMessageRequestSchema = z.object({
+  params: z.object({
+    messageId: ulidSchema,
+  }),
+  body: editMessageSchema,
 });
 
 // GET /conversations/:conversationId/messages?before=&limit=
