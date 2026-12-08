@@ -12,6 +12,7 @@ import { useChat } from '@/lib/hooks/useChat';
 import { useChatSocket } from '@/lib/hooks/useChatSockets';
 import { useConversations } from '@/lib/hooks/useConversations';
 import { ConversationList } from '@/components/chat/ConversationList';
+import { useTyping } from '@/lib/hooks/useTyping';
 
 export default function ChatPage() {
   const { user, accessToken, loading, logout } = useRequireAuth();
@@ -35,10 +36,15 @@ export default function ChatPage() {
   const [query, setQuery] = useState('');
   const searching = query.trim() !== '';
 
-  useChatSocket(accessToken, (e) => {
+  const typing = useTyping();
+  const { sendEvent } = useChatSocket(accessToken, (e) => {
     if (e.type === 'message.new') {
       receive(e.message);
       onMessage(e.message);
+      typing.clear(e.message.authorId);
+    }
+    if (e.type === 'typing') {
+      typing.onTyping(e.fromUserId);
     }
   });
 
@@ -75,7 +81,10 @@ export default function ChatPage() {
       <main className="flex flex-1 flex-col">
         {active ? (
           <>
-            <ChatHeader user={active.user} />
+            <ChatHeader
+              user={active.user}
+              typing={typing.isTyping(active.user.id)}
+            />
             <MessageList
               messages={messages}
               myId={user.id}
@@ -84,7 +93,10 @@ export default function ChatPage() {
               loadingOlder={loadingOlder}
               onLoadOlder={loadOlder}
             />
-            <MessageComposer onSend={send} />
+            <MessageComposer
+              onSend={send}
+              onTyping={() => typing.notifyTyping(active.user.id, sendEvent)}
+            />
           </>
         ) : (
           <div className="flex flex-1 items-center justify-center text-sm text-zinc-500">

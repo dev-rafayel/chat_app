@@ -8,6 +8,7 @@ export type UserSearchProps = {
 
 export type MessageComposerProps = {
   onSend: (body: string) => void;
+  onTyping?: () => void;
   disabled?: boolean;
 };
 
@@ -32,6 +33,7 @@ export type SidebarHeaderProps = {
 
 export type ChatHeaderProps = {
   user: { displayName: string; username: string };
+  typing?: boolean;
 };
 
 export type ConversationListProps = {
