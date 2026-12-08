@@ -1,8 +1,9 @@
+import { ulidSchema, uuidSchema } from '@chat/shared';
 import { z } from 'zod';
 
 export const createConversationSchema = z.object({
   body: z.object({
-    userId: z.string().toLowerCase().pipe(z.uuid()),
+    userId: uuidSchema,
   }),
 });
 
@@ -12,6 +13,11 @@ export type CreateConversationInput = z.infer<
 
 export const conversationWithUserSchema = z.object({
   params: z.object({
-    userId: z.string().toLowerCase().pipe(z.uuid()),
+    userId: uuidSchema,
   }),
+});
+
+export const markReadSchema = z.object({
+  params: z.object({ conversationId: uuidSchema }),
+  body: z.object({ messageId: ulidSchema }),
 });
