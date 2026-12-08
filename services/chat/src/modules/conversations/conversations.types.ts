@@ -9,4 +9,5 @@ export type ConversationRow = Pick<
   lastId?: string | null;
   lastBody?: string | null;
   lastAuthorId?: string | null;
+  unreadCount?: number | null;
 };

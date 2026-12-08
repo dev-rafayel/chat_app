@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, desc, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, desc, ne, gt, sql } from 'drizzle-orm';
 import { AppError } from '@chat/shared/http';
 import { db, type DbOrTx, type Tx } from '../../db/client.js';
 import {
@@ -20,6 +20,8 @@ function toConversationView(row: ConversationRow, myId: string) {
       row.lastId && row.lastBody && row.lastAuthorId
         ? { id: row.lastId, body: row.lastBody, authorId: row.lastAuthorId }
         : null,
+    // 0-10; 10 means "9+". 0 in /with/:userId and POST: they don't count it
+    unreadCount: row.unreadCount ?? 0,
   };
 }
 
@@ -96,6 +98,27 @@ export async function listConversations(myId: string) {
     .limit(1)
     .as('last_message');
 
+  const unreadRows = db
+    .select({ one: sql`1` })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.conversationId, conversations.id),
+        ne(messages.authorId, myId),
+        gt(
+          messages.id,
+          sql`coalesce(${conversationParticipants.lastReadMessageId}, '')`,
+        ),
+      ),
+    )
+    .limit(10) // the LIMIT must be INSIDE: count(*) runs on these rows
+    .as('unread_rows');
+
+  const unread = db
+    .select({ count: sql<number>`count(*)::int`.as('unread_count') })
+    .from(unreadRows)
+    .as('unread');
+
   const conversationsList = await db
     .select({
       id: conversations.id,
@@ -106,6 +129,7 @@ export async function listConversations(myId: string) {
       lastId: lastMessage.id,
       lastBody: lastMessage.body,
       lastAuthorId: lastMessage.authorId,
+      unreadCount: unread.count,
     })
     .from(conversationParticipants)
     .innerJoin(
@@ -113,6 +137,7 @@ export async function listConversations(myId: string) {
       eq(conversations.id, conversationParticipants.conversationId),
     )
     .leftJoinLateral(lastMessage, sql`true`)
+    .leftJoinLateral(unread, sql`true`)
     .where(
       and(
         eq(conversationParticipants.userId, myId),
