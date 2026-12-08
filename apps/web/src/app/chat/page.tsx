@@ -28,9 +28,17 @@ export default function ChatPage() {
     send,
     receive,
     retry,
+    edit,
+    applyEdit,
   } = useChat(user?.id, accessToken);
 
-  const { onMessage, ...conversations } = useConversations(accessToken);
+  // the message being edited in the composer, or null (writing a new one)
+  const [editing, setEditing] = useState<{ id: string; body: string } | null>(
+    null,
+  );
+
+  const { onMessage, onMessageUpdated, ...conversations } =
+    useConversations(accessToken);
 
   // the search box text lives here, not in UserSearch: the sidebar shows
   // either the search results or the chat list, never both
@@ -58,7 +66,10 @@ export default function ChatPage() {
     if (e.type === 'typing') {
       typing.onTyping(e.fromUserId);
     }
-
+    if (e.type === 'message.updated') {
+      applyEdit(e.message);
+      onMessageUpdated(e.message);
+    }
     if (e.type === 'presence') {
       onPresence(e.userId, e.online);
     }
@@ -121,8 +132,19 @@ export default function ChatPage() {
               hasOlder={hasOlder}
               loadingOlder={loadingOlder}
               onLoadOlder={loadOlder}
+              onStartEdit={setEditing}
+              editingId={editing?.id}
             />
             <MessageComposer
+              // a new key = a fresh composer whose draft starts from the
+              // edited message's text (or empty when not editing)
+              key={editing?.id ?? 'new'}
+              editing={editing}
+              onEdit={(id, body) => {
+                setEditing(null);
+                edit(id, body);
+              }}
+              onCancelEdit={() => setEditing(null)}
               onSend={send}
               onTyping={() => typing.notifyTyping(active.user.id, sendEvent)}
             />

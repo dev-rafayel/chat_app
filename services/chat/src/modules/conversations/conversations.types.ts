@@ -6,6 +6,7 @@ export type ConversationRow = Pick<
   'id' | 'userAId' | 'userBId' | 'lastMessageAt' | 'createdAt'
 > & {
   // only the list query fills these
+  lastId?: string | null;
   lastBody?: string | null;
   lastAuthorId?: string | null;
 };
