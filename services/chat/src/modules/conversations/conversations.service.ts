@@ -1,24 +1,33 @@
-import { and, eq, isNotNull, desc } from 'drizzle-orm';
+import { and, eq, isNotNull, desc, sql } from 'drizzle-orm';
 import { AppError } from '@chat/shared/http';
 import { db, type DbOrTx, type Tx } from '../../db/client.js';
 import {
   conversationParticipants,
   conversations,
+  messages,
   type Conversation,
 } from '../../db/schema.js';
 
-function toConversationView(
-  row: Pick<
-    Conversation,
-    'id' | 'userAId' | 'userBId' | 'lastMessageAt' | 'createdAt'
-  >,
-  myId: string,
-) {
+type ConversationRow = Pick<
+  Conversation,
+  'id' | 'userAId' | 'userBId' | 'lastMessageAt' | 'createdAt'
+> & {
+  // only the list query fills these
+  lastBody?: string | null;
+  lastAuthorId?: string | null;
+};
+
+function toConversationView(row: ConversationRow, myId: string) {
   return {
     id: row.id,
     otherUserId: row.userAId === myId ? row.userBId : row.userAId,
     lastMessageAt: row.lastMessageAt,
     createdAt: row.createdAt,
+    // null in /with/:userId and POST: they don't load it
+    lastMessage:
+      row.lastBody && row.lastAuthorId
+        ? { body: row.lastBody, authorId: row.lastAuthorId }
+        : null,
   };
 }
 
@@ -82,6 +91,15 @@ export async function createConversation(myId: string, otherUserId: string) {
 }
 
 export async function listConversations(myId: string) {
+  // newest message of each chat: 1 row from the (conversation_id, id desc) index
+  const lastMessage = db
+    .select({ body: messages.body, authorId: messages.authorId })
+    .from(messages)
+    .where(eq(messages.conversationId, conversations.id))
+    .orderBy(desc(messages.id))
+    .limit(1)
+    .as('last_message');
+
   const conversationsList = await db
     .select({
       id: conversations.id,
@@ -89,12 +107,15 @@ export async function listConversations(myId: string) {
       userBId: conversations.userBId,
       createdAt: conversations.createdAt,
       lastMessageAt: conversations.lastMessageAt,
+      lastBody: lastMessage.body,
+      lastAuthorId: lastMessage.authorId,
     })
     .from(conversationParticipants)
     .innerJoin(
       conversations,
       eq(conversations.id, conversationParticipants.conversationId),
     )
+    .leftJoinLateral(lastMessage, sql`true`)
     .where(
       and(
         eq(conversationParticipants.userId, myId),
