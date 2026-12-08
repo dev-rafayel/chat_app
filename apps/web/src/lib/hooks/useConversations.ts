@@ -104,6 +104,20 @@ export function useConversations(token: string | null) {
     });
   }
 
+  function onMessageDeleted(conversationId: string, messageId: string) {
+    const item = items?.find((i) => i.conversation.id === conversationId);
+    if (item?.conversation.lastMessage?.id === messageId) {
+      setReloadKey((k) => k + 1);
+    }
+  }
+
   const loading = items === null && !error;
-  return { items, loading, error, onMessage, onMessageUpdated };
+  return {
+    items,
+    loading,
+    error,
+    onMessage,
+    onMessageUpdated,
+    onMessageDeleted,
+  };
 }

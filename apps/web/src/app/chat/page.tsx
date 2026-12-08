@@ -30,6 +30,8 @@ export default function ChatPage() {
     retry,
     edit,
     applyEdit,
+    remove,
+    applyDelete,
   } = useChat(user?.id, accessToken);
 
   // the message being edited in the composer, or null (writing a new one)
@@ -37,8 +39,14 @@ export default function ChatPage() {
     null,
   );
 
-  const { onMessage, onMessageUpdated, ...conversations } =
+  const { onMessage, onMessageUpdated, onMessageDeleted, ...conversations } =
     useConversations(accessToken);
+
+  // deleting the message that is being edited: leave edit mode first
+  function handleDeleted(messageId: string) {
+    if (editing?.id === messageId) setEditing(null);
+    applyDelete(messageId);
+  }
 
   // the search box text lives here, not in UserSearch: the sidebar shows
   // either the search results or the chat list, never both
@@ -66,10 +74,17 @@ export default function ChatPage() {
     if (e.type === 'typing') {
       typing.onTyping(e.fromUserId);
     }
+
     if (e.type === 'message.updated') {
       applyEdit(e.message);
       onMessageUpdated(e.message);
     }
+
+    if (e.type === 'message.deleted') {
+      handleDeleted(e.messageId);
+      onMessageDeleted(e.conversationId, e.messageId);
+    }
+    
     if (e.type === 'presence') {
       onPresence(e.userId, e.online);
     }
@@ -134,6 +149,10 @@ export default function ChatPage() {
               onLoadOlder={loadOlder}
               onStartEdit={setEditing}
               editingId={editing?.id}
+              onDelete={(id) => {
+                if (editing?.id === id) setEditing(null);
+                remove(id);
+              }}
             />
             <MessageComposer
               // a new key = a fresh composer whose draft starts from the

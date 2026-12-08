@@ -24,6 +24,7 @@ export type MessageListProps = {
   onLoadOlder: () => void;
   onStartEdit: (message: { id: string; body: string }) => void;
   editingId?: string; // the message being edited, highlighted
+  onDelete: (messageId: string) => void;
 };
 
 // anything with a name to show: the logged-in User or a SearchUser

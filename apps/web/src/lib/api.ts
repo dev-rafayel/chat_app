@@ -190,6 +190,13 @@ export function getUsersByIds(token: string, ids: string[]) {
   });
 }
 
+export function deleteMessage(token: string, messageId: string) {
+  return api<void>(`/messages/${messageId}`, {
+    method: 'DELETE',
+    token,
+  });
+}
+
 export function editMessage(token: string, messageId: string, body: string) {
   return api<{ message: ChatMessage }>(`/messages/${messageId}`, {
     method: 'PATCH',
