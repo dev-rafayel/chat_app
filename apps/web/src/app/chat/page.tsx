@@ -14,6 +14,8 @@ import { useConversations } from '@/lib/hooks/useConversations';
 import { ConversationList } from '@/components/chat/ConversationList';
 import { useTyping } from '@/lib/hooks/useTyping';
 import { usePresence } from '@/lib/hooks/usePresence';
+import { useVisible } from '@/lib/hooks/useVisible';
+import { useMarkRead } from '@/lib/hooks/useMarkRead';
 
 export default function ChatPage() {
   const { user, accessToken, loading, logout } = useRequireAuth();
@@ -39,7 +41,13 @@ export default function ChatPage() {
     null,
   );
 
-  const { onMessage, onMessageUpdated, onMessageDeleted, ...conversations } =
+  const {
+    onMessage,
+    onMessageUpdated,
+    onMessageDeleted,
+    onRead,
+    ...conversations
+  } =
     useConversations(accessToken);
 
   // deleting the message that is being edited: leave edit mode first
@@ -52,6 +60,10 @@ export default function ChatPage() {
   // either the search results or the chat list, never both
   const [query, setQuery] = useState('');
   const searching = query.trim() !== '';
+
+  const visible = useVisible();
+  const newestId = messages.findLast((m) => m.id)?.id;
+  useMarkRead(accessToken, active?.conversation?.id, newestId, visible, onRead);
 
   const typing = useTyping();
   const { isOnline, onPresence, reset } = usePresence();
@@ -67,7 +79,10 @@ export default function ChatPage() {
   const { sendEvent, connected } = useChatSocket(accessToken, (e) => {
     if (e.type === 'message.new') {
       receive(e.message);
-      onMessage(e.message);
+
+      const lookingAtIt =
+        visible && e.message.conversationId === active?.conversation?.id;
+      onMessage(e.message, e.message.authorId !== user?.id && !lookingAtIt);
       typing.clear(e.message.authorId);
     }
 

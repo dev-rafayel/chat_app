@@ -39,6 +39,7 @@ export type Conversation = {
   lastMessageAt: string | null;
   createdAt: string;
   lastMessage: LastMessage | null; // null until the first message is saved
+  unreadCount: number;
 };
 
 export type UiMessage = {

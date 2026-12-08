@@ -46,7 +46,7 @@ export function useConversations(token: string | null) {
     };
   }, [token, reloadKey]);
 
-  function onMessage(message: ChatMessage) {
+  function onMessage(message: ChatMessage, countAsUnread: boolean) {
     if (!items) return; // first load still running: it will include this chat
 
     const known = items.some(
@@ -74,6 +74,9 @@ export function useConversations(token: string | null) {
             body: message.body,
             authorId: message.authorId,
           },
+          unreadCount: countAsUnread
+            ? Math.min(item.conversation.unreadCount + 1, 10)
+            : item.conversation.unreadCount,
         },
       };
       return [updated, ...prev.filter((i) => i !== item)];
@@ -111,6 +114,19 @@ export function useConversations(token: string | null) {
     }
   }
 
+  // the server saved my read pointer for this chat: badge back to 0
+  function onRead(conversationId: string) {
+    setItems((prev) => {
+      const item = prev?.find((i) => i.conversation.id === conversationId);
+      if (!prev || !item || item.conversation.unreadCount === 0) return prev;
+      return prev.map((i) =>
+        i === item
+          ? { ...i, conversation: { ...i.conversation, unreadCount: 0 } }
+          : i,
+      );
+    });
+  }
+
   const loading = items === null && !error;
   return {
     items,
@@ -119,5 +135,6 @@ export function useConversations(token: string | null) {
     onMessage,
     onMessageUpdated,
     onMessageDeleted,
+    onRead,
   };
 }

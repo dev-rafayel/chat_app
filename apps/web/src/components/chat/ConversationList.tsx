@@ -34,6 +34,7 @@ export function ConversationList({
     <ul className="flex flex-col">
       {items.map(({ conversation, user }) => {
         const isActive = conversation.id === activeId;
+        const unread = conversation.unreadCount;
         return (
           <li key={conversation.id}>
             <button
@@ -51,7 +52,9 @@ export function ConversationList({
                 {user ? (
                   // only the name here: the preview line takes the @username's place
                   <span className="flex items-center gap-1.5">
-                    <span className="truncate text-sm font-semibold">
+                    <span
+                      className={`truncate text-sm ${unread > 0 ? 'font-bold' : 'font-semibold'}`}
+                    >
                       {user.displayName}
                     </span>
                     {isOnline(user.id) && (
@@ -67,18 +70,31 @@ export function ConversationList({
                   </span>
                 )}
                 {conversation.lastMessage && (
-                  <span className="mt-0.5 truncate text-xs text-zinc-500">
+                  <span
+                    className={`mt-0.5 truncate text-xs ${unread > 0 ? 'font-medium text-zinc-900' : 'text-zinc-500'}`}
+                  >
                     {conversation.lastMessage.body}
                   </span>
                 )}
               </span>
 
-              {/* null until the first message is saved */}
-              {conversation.lastMessageAt && (
-                <span className="shrink-0 text-xs text-zinc-400">
-                  {formatWhen(conversation.lastMessageAt)}
-                </span>
-              )}
+              {/* time on top, unread badge under it */}
+              <span className="flex shrink-0 flex-col items-end gap-1">
+                {/* null until the first message is saved */}
+                {conversation.lastMessageAt && (
+                  <span className="text-xs text-zinc-400">
+                    {formatWhen(conversation.lastMessageAt)}
+                  </span>
+                )}
+                {unread > 0 && (
+                  <span
+                    aria-label={`${unread > 9 ? 'more than 9' : unread} unread`}
+                    className="min-w-5 rounded-full bg-zinc-900 px-1.5 text-center text-xs leading-5 font-medium text-white"
+                  >
+                    {unread > 9 ? '9+' : unread}
+                  </span>
+                )}
+              </span>
             </button>
           </li>
         );
