@@ -10,5 +10,6 @@ export function toChatMessage(row: Message): ChatMessage {
     body: row.body,
     clientMsgId: row.clientMsgId,
     createdAt: row.createdAt.toISOString(),
+    editedAt: row.editedAt?.toISOString() ?? null,
   };
 }
