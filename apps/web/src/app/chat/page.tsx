@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Spinner } from '@/components/ui/Spinner';
 import { SidebarHeader } from '@/components/chat/SidebarHeader';
 import { UserSearch } from '@/components/chat/UserSearch';
@@ -13,6 +13,7 @@ import { useChatSocket } from '@/lib/hooks/useChatSockets';
 import { useConversations } from '@/lib/hooks/useConversations';
 import { ConversationList } from '@/components/chat/ConversationList';
 import { useTyping } from '@/lib/hooks/useTyping';
+import { usePresence } from '@/lib/hooks/usePresence';
 
 export default function ChatPage() {
   const { user, accessToken, loading, logout } = useRequireAuth();
@@ -37,16 +38,42 @@ export default function ChatPage() {
   const searching = query.trim() !== '';
 
   const typing = useTyping();
-  const { sendEvent } = useChatSocket(accessToken, (e) => {
+  const { isOnline, onPresence, reset } = usePresence();
+
+  const watchIds = [
+    ...new Set([
+      ...(conversations.items ?? []).map((i) => i.conversation.otherUserId),
+      ...(active ? [active.user.id] : []),
+    ]),
+  ].slice(0, 100);
+  const watchKey = watchIds.join(','); // a string: the same ids = the same key
+
+  const { sendEvent, connected } = useChatSocket(accessToken, (e) => {
     if (e.type === 'message.new') {
       receive(e.message);
       onMessage(e.message);
       typing.clear(e.message.authorId);
     }
+
     if (e.type === 'typing') {
       typing.onTyping(e.fromUserId);
     }
+
+    if (e.type === 'presence') {
+      onPresence(e.userId, e.online);
+    }
   });
+
+  useEffect(() => {
+    if (!connected) {
+      reset(); // no socket = no reliable statuses
+      return;
+    }
+    sendEvent({
+      type: 'presence.subscribe',
+      userIds: watchKey ? watchKey.split(',') : [],
+    });
+  }, [connected, watchKey, sendEvent, reset]);
 
   if (loading) return <Spinner />;
   if (!user || !accessToken) return null;
@@ -72,6 +99,7 @@ export default function ChatPage() {
                 {...conversations}
                 activeId={active?.conversation?.id}
                 onSelect={selectUser}
+                isOnline={isOnline}
               />
             </div>
           )}
@@ -84,6 +112,7 @@ export default function ChatPage() {
             <ChatHeader
               user={active.user}
               typing={typing.isTyping(active.user.id)}
+              online={isOnline(active.user.id)}
             />
             <MessageList
               messages={messages}
