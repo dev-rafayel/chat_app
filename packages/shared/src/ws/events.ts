@@ -20,6 +20,13 @@ export type TypingEvent = {
   fromUserId: string;
 };
 
+// "userId is online / offline" (to sockets that watch userId)
+export type PresenceEvent = {
+  type: 'presence';
+  userId: string;
+  online: boolean;
+};
+
 export type ServerErrorCode = 'INVALID_EVENT';
 
 export type ServerErrorEvent = {
@@ -29,4 +36,8 @@ export type ServerErrorEvent = {
 };
 
 export type ServerEvent =
-  NewMessageEvent | MessageUpdatedEvent | TypingEvent | ServerErrorEvent;
+  | NewMessageEvent
+  | MessageUpdatedEvent
+  | TypingEvent
+  | PresenceEvent
+  | ServerErrorEvent;

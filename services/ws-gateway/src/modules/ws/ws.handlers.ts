@@ -2,6 +2,7 @@ import type { RawData, WebSocket } from 'ws';
 import { clientEventSchema, type ClientEvent } from '@chat/shared';
 import { logger } from '../../utils/logger.js';
 import { sendError } from './connections.js';
+import { handlePresenceSubscribe } from './ws.presenceWatch.js';
 import { handleTyping } from './ws.typing.js';
 
 // Every frame a client sends: check it, then hand it to its handler.
@@ -23,6 +24,11 @@ export function handleMessage(
     case 'typing':
       handleTyping(ws, userId, event);
       break;
+    case 'presence.subscribe':
+      void handlePresenceSubscribe(ws, event); // catches its own errors
+      break;
+    default:
+      event satisfies never; // a client event without a case → compile error
   }
 }
 
