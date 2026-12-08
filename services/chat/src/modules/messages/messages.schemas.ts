@@ -18,6 +18,12 @@ export const editMessageRequestSchema = z.object({
   body: editMessageSchema,
 });
 
+export const deleteMessageRequestSchema = z.object({
+  params: z.object({
+    messageId: ulidSchema,
+  }),
+});
+
 // GET /conversations/:conversationId/messages?before=&limit=
 export const historyRequestSchema = z.object({
   params: z.object({

@@ -6,8 +6,8 @@ import type {
 } from '@chat/shared';
 import { AppError } from '@chat/shared/http';
 import { db } from '../../db/client.js';
-import { conversationParticipants, messages } from '../../db/schema.js';
-import { publishToUser } from '../../utils/deliver.js';
+import { messages } from '../../db/schema.js';
+import { publishToParticipants } from '../../utils/deliver.js';
 import { MESSAGE_NOT_FOUND } from './messages.constants.js';
 import { toChatMessage } from './messages.mapper.js';
 
@@ -48,27 +48,7 @@ async function saveEdit(
 }
 
 // To both people in the chat: the other one, and the author's other tabs.
-// Only logged if it fails: the edit is saved and shows in the history.
 async function deliverMessageUpdated(message: ChatMessage): Promise<void> {
   const event: MessageUpdatedEvent = { type: 'message.updated', message };
-
-  try {
-    const participants = await db
-      .select({ userId: conversationParticipants.userId })
-      .from(conversationParticipants)
-      .where(
-        eq(conversationParticipants.conversationId, message.conversationId),
-      );
-
-    const results = await Promise.allSettled(
-      participants.map(({ userId }) => publishToUser(userId, event)),
-    );
-    for (const result of results) {
-      if (result.status === 'rejected') {
-        console.error('message.updated publish failed:', result.reason);
-      }
-    }
-  } catch (err) {
-    console.error('message.updated delivery failed:', err);
-  }
+  await publishToParticipants(message.conversationId, event);
 }
