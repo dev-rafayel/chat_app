@@ -5,17 +5,8 @@ import {
   conversationParticipants,
   conversations,
   messages,
-  type Conversation,
 } from '../../db/schema.js';
-
-type ConversationRow = Pick<
-  Conversation,
-  'id' | 'userAId' | 'userBId' | 'lastMessageAt' | 'createdAt'
-> & {
-  // only the list query fills these
-  lastBody?: string | null;
-  lastAuthorId?: string | null;
-};
+import type { ConversationRow } from './conversations.types.js';
 
 function toConversationView(row: ConversationRow, myId: string) {
   return {
