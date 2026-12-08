@@ -43,10 +43,17 @@ export type ServerErrorEvent = {
   message: string;
 };
 
+export type ConversationReadEvent = {
+  type: 'conversation.read';
+  conversationId: string;
+  messageId: string;
+};
+
 export type ServerEvent =
   | NewMessageEvent
   | MessageUpdatedEvent
   | MessageDeletedEvent
   | TypingEvent
   | PresenceEvent
-  | ServerErrorEvent;
+  | ServerErrorEvent
+  | ConversationReadEvent;
