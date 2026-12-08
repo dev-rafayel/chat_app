@@ -16,6 +16,7 @@ export function ConversationList({
   error,
   activeId,
   onSelect,
+  isOnline,
 }: ConversationListProps) {
   if (loading) {
     return <p className="px-1 text-sm text-zinc-500">Loading chats…</p>;
@@ -49,8 +50,16 @@ export function ConversationList({
               <span className="flex min-w-0 flex-1 flex-col">
                 {user ? (
                   // only the name here: the preview line takes the @username's place
-                  <span className="truncate text-sm font-semibold">
-                    {user.displayName}
+                  <span className="flex items-center gap-1.5">
+                    <span className="truncate text-sm font-semibold">
+                      {user.displayName}
+                    </span>
+                    {isOnline(user.id) && (
+                      <span
+                        aria-label="online"
+                        className="h-2 w-2 shrink-0 rounded-full bg-green-500"
+                      />
+                    )}
                   </span>
                 ) : (
                   <span className="text-sm text-zinc-500 italic">

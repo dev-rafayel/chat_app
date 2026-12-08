@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ClientEvent, ServerEvent } from '@chat/shared';
 import { getWsTicket } from '../api';
 import { WS_URL } from '../config';
@@ -10,6 +10,7 @@ export function useChatSocket(
   token: string | null,
   onEvent: (event: ServerEvent) => void,
 ) {
+  const [connected, setConnected] = useState(false);
   // the newest onEvent, read when an event arrives
   const onEventRef = useRef(onEvent);
   useEffect(() => {
@@ -52,6 +53,7 @@ export function useChatSocket(
 
       ws.onopen = () => {
         retryDelay = FIRST_RETRY_MS;
+        setConnected(true);
       };
 
       ws.onmessage = (e) => {
@@ -64,7 +66,10 @@ export function useChatSocket(
 
       ws.onclose = () => {
         // only if it's still this socket: a newer one may have replaced it
-        if (wsRef.current === ws) wsRef.current = null;
+        if (wsRef.current === ws) {
+          wsRef.current = null;
+          setConnected(false);
+        }
         scheduleReconnect();
       };
     }
@@ -76,6 +81,7 @@ export function useChatSocket(
       clearTimeout(retryTimer); // a reconnect may be waiting
       wsRef.current?.close();
       wsRef.current = null;
+      setConnected(false);
     };
   }, [token]);
 
@@ -89,5 +95,5 @@ export function useChatSocket(
     }
   }, []);
 
-  return { sendEvent };
+  return { sendEvent, connected };
 }
