@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import { validate } from '@chat/shared/http';
 import { authenticate } from '../../middleware/authenticate.js';
+import { deleteMessage } from './delete.service.js';
 import { editMessage } from './edit.service.js';
 import { getHistory } from './history.service.js';
 import {
   editMessageRequestSchema,
+  deleteMessageRequestSchema,
   historyRequestSchema,
   sendMessageRequestSchema,
 } from './messages.schemas.js';
@@ -42,6 +44,20 @@ messagesRouter.patch(
 
     const message = await editMessage(authorId, messageId, req.body);
     res.json({ message });
+  },
+);
+
+// DELETE /messages/:messageId: only the author can delete (else 404)
+messagesRouter.delete(
+  '/:messageId',
+  authenticate,
+  validate(deleteMessageRequestSchema),
+  async (req, res) => {
+    const authorId = req.user!.userId;
+    const { messageId } = req.params as MessageParams;
+
+    await deleteMessage(authorId, messageId);
+    res.status(204).end(); // done, nothing to send back
   },
 );
 

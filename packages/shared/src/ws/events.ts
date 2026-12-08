@@ -14,6 +14,14 @@ export type MessageUpdatedEvent = {
   message: ChatMessage;
 };
 
+// a message was deleted: remove it from the screen (and from the chat list
+// preview if it was the last one)
+export type MessageDeletedEvent = {
+  type: 'message.deleted';
+  conversationId: string;
+  messageId: string;
+};
+
 // "fromUserId is typing to you" (not saved anywhere)
 export type TypingEvent = {
   type: 'typing';
@@ -38,6 +46,7 @@ export type ServerErrorEvent = {
 export type ServerEvent =
   | NewMessageEvent
   | MessageUpdatedEvent
+  | MessageDeletedEvent
   | TypingEvent
   | PresenceEvent
   | ServerErrorEvent;
