@@ -1,9 +1,11 @@
-import { useEffect, useRef } from 'react';
-import type { ServerEvent } from '@chat/shared';
+import { useCallback, useEffect, useRef } from 'react';
+import type { ClientEvent, ServerEvent } from '@chat/shared';
 import { getWsTicket } from '../api';
 import { WS_URL } from '../config';
 import { FIRST_RETRY_MS, MAX_RETRY_MS } from '@/constants';
 
+// One live WebSocket to ws-gateway while logged in: receives events
+// (onEvent) and can send them (the returned `send`).
 export function useChatSocket(
   token: string | null,
   onEvent: (event: ServerEvent) => void,
@@ -14,11 +16,14 @@ export function useChatSocket(
     onEventRef.current = onEvent;
   });
 
+  // the open socket, or null while (re)connecting. A ref, so `send` below
+  // (outside the effect) can reach it; changing it doesn't re-render.
+  const wsRef = useRef<WebSocket | null>(null);
+
   useEffect(() => {
     if (!token) return;
     const accessToken = token;
 
-    let ws: WebSocket | null = null;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     let retryDelay = FIRST_RETRY_MS;
     let stopped = false; // set by the cleanup: logout, leaving the page, token change
@@ -40,7 +45,10 @@ export function useChatSocket(
       }
       if (stopped) return; // unmounted while waiting for the ticket
 
-      ws = new WebSocket(`${WS_URL}?ticket=${encodeURIComponent(ticket)}`);
+      const ws = new WebSocket(
+        `${WS_URL}?ticket=${encodeURIComponent(ticket)}`,
+      );
+      wsRef.current = ws;
 
       ws.onopen = () => {
         retryDelay = FIRST_RETRY_MS;
@@ -55,7 +63,8 @@ export function useChatSocket(
       };
 
       ws.onclose = () => {
-        ws = null;
+        // only if it's still this socket: a newer one may have replaced it
+        if (wsRef.current === ws) wsRef.current = null;
         scheduleReconnect();
       };
     }
@@ -65,7 +74,20 @@ export function useChatSocket(
     return () => {
       stopped = true;
       clearTimeout(retryTimer); // a reconnect may be waiting
-      ws?.close();
+      wsRef.current?.close();
+      wsRef.current = null;
     };
   }, [token]);
+
+  // Sends an event if the socket is open. While connecting or reconnecting
+  // it's skipped: fine for "typing", the next one comes a few seconds later.
+  // useCallback: the same function every render, safe in effect dependencies.
+  const sendEvent = useCallback((event: ClientEvent) => {
+    const ws = wsRef.current;
+    if (ws?.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(event));
+    }
+  }, []);
+
+  return { sendEvent };
 }

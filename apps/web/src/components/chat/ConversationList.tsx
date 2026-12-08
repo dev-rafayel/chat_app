@@ -1,4 +1,3 @@
-import { UserLabel } from './UserLabel';
 import type { ConversationListProps } from './types';
 
 // today: "14:05"; earlier: "Dec 3"
@@ -49,7 +48,10 @@ export function ConversationList({
                   cut with "…" instead of pushing the time out of the row */}
               <span className="flex min-w-0 flex-1 flex-col">
                 {user ? (
-                  <UserLabel user={user} />
+                  // only the name here: the preview line takes the @username's place
+                  <span className="truncate text-sm font-semibold">
+                    {user.displayName}
+                  </span>
                 ) : (
                   <span className="text-sm text-zinc-500 italic">
                     Deleted user
