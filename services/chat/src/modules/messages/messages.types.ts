@@ -7,6 +7,9 @@ import type { historyRequestSchema } from './messages.schemas.js';
 export type ConversationParams = { conversationId: string };
 export type HistoryQuery = z.infer<typeof historyRequestSchema>['query'];
 
+// PATCH /messages/:messageId
+export type MessageParams = { messageId: string };
+
 // saveMessage(): the row, and whether it's new (false = a retry)
 export type SaveMessageResult = { message: Message; created: boolean };
 

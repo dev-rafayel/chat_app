@@ -1,13 +1,19 @@
 import { Router } from 'express';
 import { validate } from '@chat/shared/http';
 import { authenticate } from '../../middleware/authenticate.js';
+import { editMessage } from './edit.service.js';
 import { getHistory } from './history.service.js';
 import {
+  editMessageRequestSchema,
   historyRequestSchema,
   sendMessageRequestSchema,
 } from './messages.schemas.js';
 import { sendMessage } from './messages.service.js';
-import type { ConversationParams, HistoryQuery } from './messages.types.js';
+import type {
+  ConversationParams,
+  HistoryQuery,
+  MessageParams,
+} from './messages.types.js';
 
 const messagesRouter = Router();
 
@@ -22,6 +28,20 @@ messagesRouter.post(
 
     const { message, created } = await sendMessage(authorId, req.body);
     res.status(created ? 201 : 200).json({ message });
+  },
+);
+
+// PATCH /messages/:messageId { body }: only the author can edit (else 404)
+messagesRouter.patch(
+  '/:messageId',
+  authenticate,
+  validate(editMessageRequestSchema),
+  async (req, res) => {
+    const authorId = req.user!.userId;
+    const { messageId } = req.params as MessageParams;
+
+    const message = await editMessage(authorId, messageId, req.body);
+    res.json({ message });
   },
 );
 
