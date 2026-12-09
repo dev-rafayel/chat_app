@@ -7,6 +7,8 @@ import {
   messages,
 } from '../../db/schema.js';
 import type { ConversationRow } from './conversations.types.js';
+import type { ConversationReadEvent } from '@chat/shared';
+import { publishToUser } from '../../utils/deliver.js';
 
 function toConversationView(row: ConversationRow, myId: string) {
   return {
@@ -177,9 +179,20 @@ export async function markRead(
         eq(conversationParticipants.userId, userId),
       ),
     )
-    .returning({ conversationId: conversationParticipants.conversationId });
+    .returning({
+      conversationId: conversationParticipants.conversationId,
+      lastReadMessageId: conversationParticipants.lastReadMessageId,
+    });
 
   if (!row) {
     throw new AppError('Conversation not found', 404);
   }
+
+  const event: ConversationReadEvent = {
+    type: 'conversation.read',
+    conversationId: conversationId,
+    messageId: row.lastReadMessageId!,
+  };
+
+  await publishToUser(userId, event);
 }
