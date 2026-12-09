@@ -115,7 +115,14 @@ export function useConversations(token: string | null) {
   }
 
   // the server saved my read pointer for this chat: badge back to 0
-  function onRead(conversationId: string) {
+  function onRead(conversationId: string, upToId?: string) {
+    const last = items?.find((i) => i.conversation.id === conversationId)
+      ?.conversation.lastMessage;
+    if (upToId && last && upToId < last.id) {
+      setReloadKey((k) => k + 1);
+      return;
+    }
+    
     setItems((prev) => {
       const item = prev?.find((i) => i.conversation.id === conversationId);
       if (!prev || !item || item.conversation.unreadCount === 0) return prev;

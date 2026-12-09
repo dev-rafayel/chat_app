@@ -103,6 +103,10 @@ export default function ChatPage() {
     if (e.type === 'presence') {
       onPresence(e.userId, e.online);
     }
+
+    if (e.type === 'conversation.read') {
+      onRead(e.conversationId, e.messageId);
+    }
   });
 
   useEffect(() => {
