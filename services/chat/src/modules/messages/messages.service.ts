@@ -13,6 +13,7 @@ import { findOrCreateConversation } from '../conversations/conversations.service
 import { CLIENT_MSG_ID_REUSED } from './messages.constants.js';
 import { toChatMessage } from './messages.mapper.js';
 import type { SaveMessageResult, SendMessageResult } from './messages.types.js';
+import { logger } from '../../utils/logger.js';
 
 // monotonic: ids made in the same ms still sort in the order they were made
 const ulid = monotonicFactory();
@@ -117,7 +118,10 @@ async function deliverNewMessage(
 
   for (const result of results) {
     if (result.status === 'rejected') {
-      console.error('message.new publish failed:', result.reason);
+      logger.error(
+        { err: result.reason, messageId: message.id },
+        'message.new publish failed',
+      );
     }
   }
 }

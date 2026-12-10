@@ -42,7 +42,20 @@ authRouter.post('/register', validate(registerSchema), async (req, res) => {
 });
 
 authRouter.post('/login', validate(loginSchema), async (req, res) => {
-  const { user, accessToken, hashedToken } = await loginUser(req.body);
+  const { username } = req.body; // never log the password
+  let session;
+  try {
+    session = await loginUser(req.body);
+  } catch (err) {
+    // many of these in a row for one username = someone guessing passwords
+    if (err instanceof AppError && err.statusCode === 401) {
+      req.log.warn({ username }, 'login failed');
+    }
+    throw err;
+  }
+
+  const { user, accessToken, hashedToken } = session;
+  req.log.info({ userId: user.id, username: user.username }, 'login');
 
   setRefreshCookie(res, hashedToken);
   res.json({ user, accessToken });
@@ -63,7 +76,9 @@ authRouter.post('/refresh', async (req, res) => {
 authRouter.post('/logout', async (req, res) => {
   const rawToken = req.cookies.refreshToken;
 
-  if (rawToken) await logout(rawToken);
+  const userId = rawToken ? await logout(rawToken) : null;
+  // null: no cookie, or a session that had already ended (still a 204)
+  req.log.info({ userId }, 'logout');
 
   res.clearCookie('refreshToken', { path: '/auth' });
   res.status(204).end();
@@ -71,6 +86,7 @@ authRouter.post('/logout', async (req, res) => {
 
 authRouter.get('/me', authenticate, async (req, res) => {
   const user = await getUserById(req.user!.userId);
+  req.log.info({ userId: user.id }, 'me');
   res.json({ user });
 });
 

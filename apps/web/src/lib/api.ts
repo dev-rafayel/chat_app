@@ -8,6 +8,7 @@ import type {
   Conversation,
 } from './types';
 import { ApiError } from './apiError';
+import { logger } from './logger';
 import { getAccessToken, refreshSession } from './session';
 import type {
   ChatMessage,
@@ -32,7 +33,23 @@ export async function api<T>(
   path: string,
   options: RequestOptions = {},
 ): Promise<T> {
-  let res = await send(path, options, options.token);
+  const method = options.method ?? 'GET';
+  // the request never got an answer (offline, Next dev server down):
+  // the backend never saw it, so only the browser can report it
+  const sendLogged = async (token?: string) => {
+    try {
+      return await send(path, options, token);
+    } catch (err) {
+      logger.error('network error', {
+        method,
+        path,
+        message: err instanceof Error ? err.message : String(err),
+      });
+      throw err;
+    }
+  };
+
+  let res = await sendLogged(options.token);
 
   // The access token expired (15 min): renew it once and retry once.
   // Only for requests that sent a token, so login/refresh themselves never loop.
@@ -46,7 +63,13 @@ export async function api<T>(
 
     // no token = the session is over; the 401 below ends up in the caller,
     // and AuthProvider has already switched to "logged out"
-    if (token) res = await send(path, options, token);
+    if (token) res = await sendLogged(token);
+  }
+
+  // 5xx: a server bug, or the proxy couldn't reach a service (e.g. auth not
+  // running). 4xx are normal app flow (401 → refresh, 404 → empty chat).
+  if (res.status >= 500) {
+    logger.error('api error', { method, path, status: res.status });
   }
 
   if (res.status === 204) return undefined as T; // e.g. logout: success, no body

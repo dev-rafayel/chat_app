@@ -2,6 +2,7 @@ import { listConversations, getUsersByIds } from '../api';
 import { useState, useEffect } from 'react';
 import type { ConversationItem } from '../types';
 import type { ChatMessage } from '@chat/shared';
+import { errorContext, logger } from '../logger';
 
 export function useConversations(token: string | null) {
   const [items, setItems] = useState<ConversationItem[] | null>(null); // null = not loaded yet
@@ -35,7 +36,8 @@ export function useConversations(token: string | null) {
             user: byId.get(c.otherUserId) ?? null,
           })),
         );
-      } catch {
+      } catch (err) {
+        logger.warn('chat list load failed', errorContext(err));
         if (!cancelled) setError(`Couldn't load chats`);
       }
     }

@@ -29,6 +29,17 @@ messagesRouter.post(
     const authorId = req.user!.userId;
 
     const { message, created } = await sendMessage(authorId, req.body);
+    // ids only, never the text: message bodies are private
+    req.log.info(
+      {
+        messageId: message.id,
+        conversationId: message.conversationId,
+        authorId,
+        toUserId: req.body.toUserId,
+      },
+      // a retry returns the saved message and announces nothing again
+      created ? 'message sent' : 'message send retried (already saved)',
+    );
     res.status(created ? 201 : 200).json({ message });
   },
 );
@@ -43,6 +54,10 @@ messagesRouter.patch(
     const { messageId } = req.params as MessageParams;
 
     const message = await editMessage(authorId, messageId, req.body);
+    req.log.info(
+      { messageId, conversationId: message.conversationId, authorId },
+      'message edited',
+    );
     res.json({ message });
   },
 );
@@ -57,6 +72,7 @@ messagesRouter.delete(
     const { messageId } = req.params as MessageParams;
 
     await deleteMessage(authorId, messageId);
+    req.log.info({ messageId, authorId }, 'message deleted');
     res.status(204).end(); // done, nothing to send back
   },
 );
@@ -75,6 +91,17 @@ conversationMessagesRouter.get(
     const query = req.query as unknown as HistoryQuery; // parsed by validate()
 
     const page = await getHistory(userId, conversationId, query);
+    // debug: happens on every chat open and scroll-up
+    req.log.debug(
+      {
+        conversationId,
+        userId,
+        before: query.before,
+        count: page.messages.length,
+        hasMore: page.nextCursor !== null,
+      },
+      'history loaded',
+    );
     res.json(page);
   },
 );
