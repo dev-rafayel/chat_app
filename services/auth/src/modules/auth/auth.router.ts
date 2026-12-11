@@ -36,9 +36,15 @@ function setRefreshCookie(res: Response, token: string) {
   });
 }
 
+// 201: the account exists but isn't activated. No tokens: the user signs in
+// by opening the link we emailed (POST /auth/activate, step 3).
 authRouter.post('/register', validate(registerSchema), async (req, res) => {
   const user = await registerUser(req.body);
-  res.status(201).json({ user });
+  req.log.info(
+    { userId: user.id, username: user.username },
+    'registered, activation email sent',
+  );
+  res.status(201).json({ user, activationRequired: true });
 });
 
 authRouter.post('/login', validate(loginSchema), async (req, res) => {

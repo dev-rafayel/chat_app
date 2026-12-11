@@ -1,10 +1,11 @@
 import nodemailer from 'nodemailer';
 import { env } from '../../../config/env.js';
 import type { Email } from './types.js';
-import { RESET_CODE_TTL_MS } from '../constants.js';
+import { ACTIVATION_TTL_MS, RESET_CODE_TTL_MS } from '../constants.js';
 import { logger } from '../../../utils/logger.js';
 
 const TTL_MINUTES = RESET_CODE_TTL_MS / 60_000;
+const ACTIVATION_TTL_HOURS = ACTIVATION_TTL_MS / 3_600_000;
 
 // Only build a transporter (the SMTP connection settings) if SMTP is configured.
 const smtpConfigured = Boolean(env.SMTP_USER && env.SMTP_PASS);
@@ -73,6 +74,30 @@ function resetCodeHtml(code: string) {
   </div>
 </body>
 </html>`;
+}
+
+function activationHtml(link: string) {
+  return `
+<!DOCTYPE html>
+<html lang="en">
+<body style="margin:0;padding:40px 16px;background:#fafaf9;font-family:sans-serif;">
+  <div style="max-width:440px;margin:0 auto;background:#fff;border:1px solid #e4e4e7;border-radius:12px;padding:32px;">
+    <h1 style="margin:0 0 8px;font-size:20px;color:#18181b;">Activate your account</h1>
+    <p style="margin:0 0 24px;font-size:14px;color:#52525b;">Click the button to activate your account and sign in. The link works once and expires in ${ACTIVATION_TTL_HOURS} hours.</p>
+    <a href="${link}" style="display:inline-block;margin:0 0 24px;padding:12px 20px;background:#18181b;color:#fff;border-radius:8px;font-size:14px;font-weight:600;text-decoration:none;">Activate account</a>
+    <p style="margin:0;font-size:12px;color:#a1a1aa;">If you didn't create an account, ignore this email: it will be removed automatically.</p>
+  </div>
+</body>
+</html>`;
+}
+
+export function sendActivationEmail(to: string, link: string) {
+  return sendEmail({
+    to,
+    subject: 'Activate your account',
+    text: `Activate your account: ${link}\nThe link works once and expires in ${ACTIVATION_TTL_HOURS} hours.`,
+    html: activationHtml(link),
+  });
 }
 
 export function sendPasswordResetEmail(to: string, code: string) {

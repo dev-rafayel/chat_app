@@ -7,6 +7,9 @@ import { hashToken } from './tokens.js';
 import { and, eq, ilike, isNull, ne, sql, inArray } from 'drizzle-orm';
 import { issueTokens } from './tokens.js';
 import { publicUserFields, searchUserFields } from './constants.js';
+import { createActivationLink } from './activation/activation.service.js';
+import { sendActivationEmail } from './password/email.js';
+import { logger } from '../../utils/logger.js';
 
 // helper functions
 // checks whether i am trying to insert already existed data
@@ -21,37 +24,68 @@ function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, '\\$&');
 }
 
+// which unique rule a duplicate broke (the index name says it) -> the message
+const DUPLICATE_MESSAGES: Record<string, string> = {
+  users_email_lower_idx: 'Email already registered',
+  users_phone_idx: 'Phone number already registered',
+  users_username_lower_idx: 'Username already taken',
+};
+
+// Creates the account NOT activated, and emails an activation link.
+// No tokens are issued: the user signs in by opening the link.
 export async function registerUser(input: RegisterInput) {
   const passwordHash = await bcrypt.hash(input.password, 12);
 
+  let user;
+  let link: string;
   try {
-    const [user] = await db
-      .insert(users)
-      .values({
-        username: input.username,
-        displayName: input.displayName,
-        email: input.email,
-        passwordHash,
-      })
-      .returning(publicUserFields);
-    return user;
+    // user + token together: never a user without a way to activate
+    ({ user, link } = await db.transaction(async (tx) => {
+      const [user] = await tx
+        .insert(users)
+        .values({
+          username: input.username,
+          displayName: input.displayName,
+          email: input.email,
+          phone: input.phone, // already E.164 (auth.schemas.ts)
+          passwordHash,
+          // emailVerifiedAt stays NULL until the link is opened
+        })
+        .returning(publicUserFields);
+
+      const link = await createActivationLink(tx, user!.id);
+      return { user: user!, link };
+    }));
   } catch (error) {
     if (isUniqueViolation(error)) {
-      // the index name tells us which unique rule failed
       const err = error as {
         constraint?: string;
         cause?: { constraint?: string };
       };
-      const constraint = err.constraint ?? err.cause?.constraint;
+      const constraint = err.constraint ?? err.cause?.constraint ?? '';
       throw new AppError(
-        constraint === 'users_email_lower_idx'
-          ? 'Email already registered'
-          : 'Username already taken',
+        DUPLICATE_MESSAGES[constraint] ?? 'Account already exists',
         409,
       );
     }
     throw error;
   }
+
+  // after the commit: an email must never point at a rolled-back account
+  try {
+    await sendActivationEmail(user.email, link);
+  } catch (err) {
+    // the user never got the link: remove the account (its token goes with
+    // it, cascade), so registering again with the same details works
+    logger.error({ err, userId: user.id }, 'activation email failed');
+    await db.delete(users).where(eq(users.id, user.id));
+    throw new AppError(
+      'Could not send the activation email, try again later',
+      502,
+    );
+  }
+
+  return user;
 }
 
 export async function loginUser(input: LoginInput) {
