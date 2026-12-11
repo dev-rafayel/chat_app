@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { markRead } from '../api';
+import { errorContext, logger } from '../logger';
 
 export function useMarkRead(
   token: string | null,
@@ -34,8 +35,9 @@ export function useMarkRead(
         }
         onReadRef.current(conversationId);
       })
-      .catch(() => {
-        // ignore: the badge just stays until the next successful report
+      .catch((err) => {
+        logger.warn('mark read failed', { conversationId, ...errorContext(err) });
+        // otherwise ignored: the badge just stays until the next successful report
       });
   }, [token, conversationId, newestId, visible]);
 }

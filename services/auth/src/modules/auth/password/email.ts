@@ -2,6 +2,7 @@ import nodemailer from 'nodemailer';
 import { env } from '../../../config/env.js';
 import type { Email } from './types.js';
 import { RESET_CODE_TTL_MS } from '../constants.js';
+import { logger } from '../../../utils/logger.js';
 
 const TTL_MINUTES = RESET_CODE_TTL_MS / 60_000;
 
@@ -21,23 +22,24 @@ const transporter = smtpConfigured
 // up immediately, not on the first "forgot password" click.
 export async function checkEmailConfig() {
   if (!transporter) {
-    console.warn(
-      '[email] SMTP not configured (SMTP_USER / SMTP_PASS): reset codes will be printed here instead of emailed.',
+    logger.warn(
+      'SMTP not configured (SMTP_USER / SMTP_PASS): reset codes will be logged instead of emailed',
     );
     return;
   }
 
   if (env.SMTP_HOST.includes('gmail') && env.SMTP_PASS!.length !== 16) {
-    console.warn(
-      `[email] SMTP_PASS has ${env.SMTP_PASS!.length} characters, but Google App Passwords have exactly 16. Use an App Password, not your Gmail password.`,
+    logger.warn(
+      { length: env.SMTP_PASS!.length },
+      'SMTP_PASS is not 16 characters: Google needs an App Password, not your Gmail password',
     );
   }
 
   try {
     await transporter.verify();
-    console.info(`[email] SMTP ready (${env.SMTP_HOST} as ${env.SMTP_USER})`);
+    logger.info({ host: env.SMTP_HOST, user: env.SMTP_USER }, 'SMTP ready');
   } catch (err) {
-    console.error('[email] SMTP login failed:', (err as Error).message);
+    logger.error({ err }, 'SMTP login failed');
   }
 }
 
@@ -45,7 +47,7 @@ export async function checkEmailConfig() {
 async function sendEmail({ to, subject, text, html }: Email) {
   // dev mode: no SMTP -> print instead of sending
   if (!transporter) {
-    console.info(`[email] (SMTP not configured) to=${to} | ${text}`);
+    logger.info({ to, text }, 'email not sent (SMTP not configured)');
     return;
   }
 

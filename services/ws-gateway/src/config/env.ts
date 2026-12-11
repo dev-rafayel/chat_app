@@ -11,6 +11,10 @@ const envSchema = z.object({
   LOG_LEVEL: z
     .enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal'])
     .default('info'),
+  // Better Stack log shipping: both set = on, either missing = off
+  BETTER_STACK_SOURCE_TOKEN: z.string().optional(),
+  // shown next to the token, e.g. s123456.eu-nbg-2.betterstackdata.com
+  BETTER_STACK_INGESTING_HOST: z.string().optional(),
 });
 
 const result = envSchema.safeParse(process.env);

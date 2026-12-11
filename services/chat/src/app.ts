@@ -1,5 +1,10 @@
 import express from 'express';
-import { errorHandler, notFoundHandler } from '@chat/shared/http';
+import {
+  createErrorHandler,
+  createRequestLogger,
+  notFoundHandler,
+} from '@chat/shared/http';
+import { logger } from './utils/logger.js';
 import { conversationRouter } from './modules/conversations/conversations.router.js';
 import {
   conversationMessagesRouter,
@@ -8,6 +13,7 @@ import {
 
 export function createApp() {
   const app = express();
+  app.use(createRequestLogger(logger)); // first: logs every request
   app.use(express.json());
 
   // quick "is it alive?" check, no auth needed
@@ -25,7 +31,7 @@ export function createApp() {
   app.use('/messages', messagesRouter);
 
   app.use(notFoundHandler);
-  app.use(errorHandler);
+  app.use(createErrorHandler(logger));
 
   return app;
 }

@@ -137,10 +137,11 @@ export async function getUserById(userId: string) {
   return user;
 }
 
-export async function logout(rawToken: string) {
+// returns whose session ended, or null if the token was unknown or already revoked
+export async function logout(rawToken: string): Promise<string | null> {
   const hashedToken = hashToken(rawToken);
 
-  await db
+  const [row] = await db
     .update(refreshTokens)
     .set({ revokedAt: new Date() })
     .where(
@@ -148,7 +149,10 @@ export async function logout(rawToken: string) {
         eq(refreshTokens.tokenHash, hashedToken),
         isNull(refreshTokens.revokedAt),
       ),
-    );
+    )
+    .returning({ userId: refreshTokens.userId });
+
+  return row?.userId ?? null;
 }
 
 // returns the active user with this email, or undefined

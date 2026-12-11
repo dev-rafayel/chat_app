@@ -5,6 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm --parallel --filter \"./services/*\" dev",
+    "dev:auth": "pnpm --filter @chat/auth dev",
+    "dev:chat": "pnpm --filter @chat/chat dev",
+    "dev:ws": "pnpm --filter @chat/ws-gateway dev",
+    "dev:web": "pnpm --filter @chat/web dev",
     "typecheck": "pnpm -r typecheck"
   },
   "devEngines": {

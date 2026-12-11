@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ClientEvent, ServerEvent } from '@chat/shared';
 import { getWsTicket } from '../api';
 import { WS_URL } from '../config';
+import { logger } from '../logger';
 import { FIRST_RETRY_MS, MAX_RETRY_MS } from '@/constants';
 
 // One live WebSocket to ws-gateway while logged in: receives events
@@ -64,7 +65,15 @@ export function useChatSocket(
         }
       };
 
-      ws.onclose = () => {
+      let opened = false;
+      ws.addEventListener('open', () => (opened = true));
+
+      ws.onclose = (e) => {
+        // a live connection dropped (not our own cleanup, not a failed retry)
+        if (opened && !stopped) {
+          logger.warn('socket closed', { code: e.code, reason: e.reason });
+        }
+
         // only if it's still this socket: a newer one may have replaced it
         if (wsRef.current === ws) {
           wsRef.current = null;

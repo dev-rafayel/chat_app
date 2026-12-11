@@ -16,6 +16,7 @@ import { useTyping } from '@/lib/hooks/useTyping';
 import { usePresence } from '@/lib/hooks/usePresence';
 import { useVisible } from '@/lib/hooks/useVisible';
 import { useMarkRead } from '@/lib/hooks/useMarkRead';
+import { logger } from '@/lib/logger';
 
 export default function ChatPage() {
   const { user, accessToken, loading, logout } = useRequireAuth();
@@ -77,6 +78,9 @@ export default function ChatPage() {
   const watchKey = watchIds.join(','); // a string: the same ids = the same key
 
   const { sendEvent, connected } = useChatSocket(accessToken, (e) => {
+    // debug: every live event (typing is skipped: one every few seconds)
+    if (e.type !== 'typing') logger.debug('socket event', { type: e.type });
+
     if (e.type === 'message.new') {
       receive(e.message);
 

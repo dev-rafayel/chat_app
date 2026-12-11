@@ -8,6 +8,7 @@ import {
   sendMessage,
 } from '@/lib/api';
 import { ApiError } from '@/lib/apiError';
+import { errorContext, logger } from '@/lib/logger';
 import { toUiMessage } from '@/lib/messages';
 import type { ActiveChat, SearchUser, UiMessage } from '@/lib/types';
 
@@ -64,6 +65,7 @@ export function useChat(myId: string | undefined, token: string | null) {
         setActive({ conversation: null, user: other });
         return; // nothing saved yet, so no history to load
       }
+      logger.warn('open chat failed', { otherUserId: other.id, ...errorContext(error) });
       setActive(null);
       setOpenError(`Couldn't open a chat with ${other.displayName}`);
       return;
@@ -85,8 +87,9 @@ export function useChat(myId: string | undefined, token: string | null) {
         ];
       });
       setNextCursor(page.nextCursor);
-    } catch {
+    } catch (err) {
       if (seq !== openSeq.current) return;
+      logger.warn('history load failed', { conversationId, ...errorContext(err) });
       setOpenError(`Couldn't load messages with ${other.displayName}`);
     }
   }
@@ -106,7 +109,8 @@ export function useChat(myId: string | undefined, token: string | null) {
       if (seq !== openSeq.current) return;
       setMessages((prev) => [...onlyNew(page.messages, prev), ...prev]);
       setNextCursor(page.nextCursor);
-    } catch {
+    } catch (err) {
+      logger.warn('older messages failed', { conversationId, ...errorContext(err) });
       // keep the cursor: scrolling up again retries
     } finally {
       if (seq === openSeq.current) {
@@ -131,6 +135,7 @@ export function useChat(myId: string | undefined, token: string | null) {
   // so the server returns the saved copy instead of storing a duplicate.
   async function deliver(toUserId: string, clientMsgId: string, body: string) {
     if (!token) return;
+    const startedAt = performance.now();
     try {
       const { message } = await sendMessage(token, {
         toUserId,
@@ -138,6 +143,12 @@ export function useChat(myId: string | undefined, token: string | null) {
         body,
       });
       updateMessage(clientMsgId, () => toUiMessage(message));
+      // ids only, never the text. ms = how long the user saw "sending"
+      logger.info('message sent', {
+        messageId: message.id,
+        conversationId: message.conversationId,
+        ms: Math.round(performance.now() - startedAt),
+      });
 
       // the first message creates the conversation: remember it, but only if
       // this is still the open chat (the user may have switched meanwhile)
@@ -160,8 +171,9 @@ export function useChat(myId: string | undefined, token: string | null) {
             }
           : prev,
       );
-    } catch {
+    } catch (err) {
       updateMessage(clientMsgId, (m) => ({ ...m, status: 'failed' }));
+      logger.warn('message send failed', { clientMsgId, ...errorContext(err) });
     }
   }
 
@@ -190,6 +202,7 @@ export function useChat(myId: string | undefined, token: string | null) {
     if (!active || !failed) return;
 
     updateMessage(clientMsgId, (m) => ({ ...m, status: 'sending' }));
+    logger.info('message retry', { clientMsgId });
     deliver(active.user.id, clientMsgId, failed.body);
   }
 
@@ -207,7 +220,9 @@ export function useChat(myId: string | undefined, token: string | null) {
     try {
       const { message } = await editMessage(token, messageId, body);
       applyEdit(message);
-    } catch {
+      logger.info('message edited', { messageId });
+    } catch (err) {
+      logger.warn('message edit failed', { messageId, ...errorContext(err) });
       setOpenError("Couldn't edit the message");
     }
   }
@@ -221,11 +236,14 @@ export function useChat(myId: string | undefined, token: string | null) {
     try {
       await deleteMessage(token, messageId);
       applyDelete(messageId);
+      logger.info('message deleted', { messageId });
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
-        applyDelete(messageId);
+        applyDelete(messageId); // already gone (deleted in another tab?)
+        logger.info('message delete: already gone', { messageId });
         return;
       }
+      logger.warn('message delete failed', { messageId, ...errorContext(error) });
       setOpenError("Couldn't delete the message");
     }
   }
@@ -239,6 +257,13 @@ export function useChat(myId: string | undefined, token: string | null) {
       : message.authorId === active.user.id;
 
     if (!isOpenChat) return;
+
+    // debug: one per incoming message (and per echo of my own)
+    logger.debug('message received', {
+      messageId: message.id,
+      conversationId: message.conversationId,
+      mine: message.authorId === myId,
+    });
 
     setMessages(
       (prev) =>
