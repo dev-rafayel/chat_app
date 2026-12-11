@@ -8,5 +8,4 @@
   },
   "Prettier-SQL.SQLFlavourOverride": "postgresql",
   "Prettier-SQL.keywordCase": "upper",
-  "python.terminal.useEnvFile": true
 }
