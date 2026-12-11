@@ -9,6 +9,11 @@ const envSchema = z.object({
   CHAT_PORT: z.coerce.number().int().positive().default(4002),
   // used to publish new messages to the ws-gateways
   REDIS_URL: z.url().default('redis://localhost:6379'),
+  // the outbox relay sends events here; "host:port,host:port" -> a list
+  KAFKA_BROKERS: z
+    .string()
+    .default('localhost:9092')
+    .transform((s) => s.split(',').map((b) => b.trim())),
 });
 
 const result = envSchema.safeParse(process.env);

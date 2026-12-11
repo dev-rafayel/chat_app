@@ -7,6 +7,8 @@ import {
   text,
   primaryKey,
   index,
+  bigint,
+  jsonb,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
@@ -79,3 +81,31 @@ export const messages = chatSchema.table(
 
 export type Message = typeof messages.$inferSelect;
 export type NewMessage = typeof messages.$inferInsert;
+
+// Events waiting to be sent to Kafka. Written in the same transaction as the
+// change they describe; the relay sends rows with sent_at NULL, oldest first.
+export const outbox = chatSchema.table(
+  'outbox',
+  {
+    // increasing number: the relay sends in this order
+    id: bigint('id', { mode: 'number' })
+      .primaryKey()
+      .generatedAlwaysAsIdentity(),
+    topic: text('topic').notNull(), // e.g. 'chat.messages'
+    key: text('key').notNull(), // Kafka key: picks the partition
+    payload: jsonb('payload').notNull(), // the event itself
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    sentAt: timestamp('sent_at', { withTimezone: true }), // NULL = not sent yet
+  },
+  (t) => [
+    // relay: "unsent rows by id" reads only the unsent ones
+    index('outbox_unsent_idx')
+      .on(t.id)
+      .where(sql`${t.sentAt} IS NULL`),
+  ],
+);
+
+export type OutboxRow = typeof outbox.$inferSelect;
+export type NewOutboxRow = typeof outbox.$inferInsert;

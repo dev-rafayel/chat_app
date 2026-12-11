@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+ import { and, eq } from 'drizzle-orm';
 import { monotonicFactory } from 'ulid';
 import type {
   ChatMessage,
@@ -10,7 +10,9 @@ import { db, type Tx } from '../../db/client.js';
 import { conversations, messages, type Message } from '../../db/schema.js';
 import { publishToUser } from '../../utils/deliver.js';
 import { findOrCreateConversation } from '../conversations/conversations.service.js';
+import { addToOutbox } from '../outbox/outbox.service.js';
 import { CLIENT_MSG_ID_REUSED } from './messages.constants.js';
+import { messageCreatedEvent } from './messages.events.js';
 import { toChatMessage } from './messages.mapper.js';
 import type { SaveMessageResult, SendMessageResult } from './messages.types.js';
 
@@ -55,6 +57,9 @@ export async function saveMessage(
       .update(conversations)
       .set({ lastMessageAt: inserted.createdAt })
       .where(eq(conversations.id, conversation.id));
+
+    // only for a new message: a retry's event was saved the first time
+    await addToOutbox(tx, messageCreatedEvent(inserted, input.toUserId));
 
     return { message: inserted, created: true };
   });
