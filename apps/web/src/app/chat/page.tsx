@@ -16,9 +16,24 @@ import { useTyping } from '@/lib/hooks/useTyping';
 import { usePresence } from '@/lib/hooks/usePresence';
 import { useVisible } from '@/lib/hooks/useVisible';
 import { useMarkRead } from '@/lib/hooks/useMarkRead';
+import { logger } from '@/lib/logger';
+import { WelcomeName } from '@/components/chat/WelcomeName';
 
 export default function ChatPage() {
   const { user, accessToken, loading, logout } = useRequireAuth();
+
+  // The welcome screen opens when the user has no display name yet. It stays
+  // open after the name is saved (user.displayName is set) until its leave
+  // animation ends, so it can't simply be `displayName === null`.
+  // (Adjusting state while rendering when a value changes: React's pattern
+  // for this, instead of an effect.)
+  const needsName = !!user && user.displayName === null;
+  const [welcomeOpen, setWelcomeOpen] = useState(needsName);
+  const [prevNeedsName, setPrevNeedsName] = useState(needsName);
+  if (needsName !== prevNeedsName) {
+    setPrevNeedsName(needsName);
+    if (needsName) setWelcomeOpen(true);
+  }
   const {
     active,
     messages,
@@ -77,6 +92,9 @@ export default function ChatPage() {
   const watchKey = watchIds.join(','); // a string: the same ids = the same key
 
   const { sendEvent, connected } = useChatSocket(accessToken, (e) => {
+    // debug: every live event (typing is skipped: one every few seconds)
+    if (e.type !== 'typing') logger.debug('socket event', { type: e.type });
+
     if (e.type === 'message.new') {
       receive(e.message);
 
@@ -125,6 +143,12 @@ export default function ChatPage() {
 
   return (
     <div className="flex h-screen">
+      {welcomeOpen && (
+        <WelcomeName
+          username={user.username}
+          onClosed={() => setWelcomeOpen(false)}
+        />
+      )}
       <aside className="flex w-80 shrink-0 flex-col border-r border-zinc-200 bg-white">
         <SidebarHeader user={user} onLogout={logout} />
         <div className="flex-1 overflow-y-auto p-3">

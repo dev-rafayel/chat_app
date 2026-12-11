@@ -9,8 +9,18 @@ import {
 } from 'react';
 import type { User } from '@/lib/types';
 import type { AuthState } from './types';
-import { login as loginRequest, logout as logoutRequest } from '@/lib/api';
-import { refreshSession, setSession, subscribe } from '@/lib/session';
+import {
+  activate as activateRequest,
+  login as loginRequest,
+  logout as logoutRequest,
+  updateMe,
+} from '@/lib/api';
+import {
+  refreshSession,
+  setSession,
+  subscribe,
+  updateSessionUser,
+} from '@/lib/session';
 
 const AuthContext = createContext<AuthState | null>(null);
 
@@ -42,6 +52,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(await loginRequest(username, password));
   }
 
+  async function activate(token: string) {
+    setSession(await activateRequest(token));
+  }
+
+  async function setDisplayName(displayName: string) {
+    if (!accessToken) return;
+    const { user } = await updateMe(accessToken, displayName);
+    updateSessionUser(user);
+  }
+
   async function logout() {
     try {
       await logoutRequest();
@@ -51,7 +71,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, accessToken, loading, login, logout }}>
+    <AuthContext.Provider value={{
+        user,
+        accessToken,
+        loading,
+        login,
+        activate,
+        setDisplayName,
+        logout,
+      }}>
       {children}
     </AuthContext.Provider>
   );

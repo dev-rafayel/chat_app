@@ -7,5 +7,5 @@
     "editor.defaultFormatter": "inferrinizzard.prettier-sql-vscode"
   },
   "Prettier-SQL.SQLFlavourOverride": "postgresql",
-  "Prettier-SQL.keywordCase": "upper"
+  "Prettier-SQL.keywordCase": "upper",
 }

@@ -16,6 +16,7 @@ import {
 import { sendPasswordResetEmail } from './email.js';
 import { generateCode, hashCode, hashesEqual, hashPassword } from './utils.js';
 import type { ResetPasswordInput } from './password-reset.schema.js';
+import { logger } from '../../../utils/logger.js';
 
 // requests a code
 export async function requestPasswordResetCode(email: string) {
@@ -58,7 +59,7 @@ export async function requestPasswordResetCode(email: string) {
   try {
     await sendPasswordResetEmail(user.email, code);
   } catch (err) {
-    console.error(err);
+    logger.error({ err, userId: user.id }, 'password reset email failed');
     // the user never got this code, so don't keep it
     await db
       .delete(passwordResetCodes)

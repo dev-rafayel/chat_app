@@ -16,6 +16,9 @@ export const styles = {
   footer: 'text-center text-sm text-zinc-600',
   link: 'font-medium text-indigo-700 hover:text-indigo-900',
   hint: 'text-xs text-zinc-500',
+  // country picker next to the phone input
+  select:
+    'h-11 w-36 shrink-0 rounded-lg border border-zinc-300 bg-white px-2 text-sm outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100',
   fieldError: 'text-xs font-medium text-red-700',
   subtitle: 'mt-2 text-sm text-zinc-600',
   success:

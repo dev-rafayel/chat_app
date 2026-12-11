@@ -31,7 +31,16 @@ export async function startDelivery(): Promise<void> {
       return;
     }
 
-    sendEventToUser(message.to, message.event);
+    const tabs = sendEventToUser(message.to, message.event);
+    // every gateway hears every event: only the one holding the user's
+    // sockets logs it. typing comes every few seconds while typing: debug.
+    if (tabs > 0) {
+      const level = message.event.type === 'typing' ? 'debug' : 'info';
+      logger[level](
+        { event: message.event.type, to: message.to, tabs },
+        'event delivered',
+      );
+    }
   });
 
   await redisSubscriber.subscribe(DELIVER_CHANNEL);

@@ -59,6 +59,7 @@ conversationRouter.post(
     const { messageId } = req.body;
 
     await markRead(myId, conversationId, messageId);
+    req.log.info({ conversationId, userId: myId, messageId }, 'conversation read');
     res.status(204).end();
   },
 );

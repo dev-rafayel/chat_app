@@ -45,13 +45,15 @@ export function sendError(
   sendEvent(ws, { type: 'error', code, message });
 }
 
-export function sendEventToUser(userId: string, event: ServerEvent): void {
+// returns how many of the user's sockets (tabs) on THIS gateway got it
+export function sendEventToUser(userId: string, event: ServerEvent): number {
   const sockets = connections.get(userId);
   if (!sockets) {
-    return;
+    return 0;
   }
 
   for (const socket of sockets) {
     sendEvent(socket, event);
   }
+  return sockets.size;
 }

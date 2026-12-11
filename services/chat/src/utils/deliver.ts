@@ -7,6 +7,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { conversationParticipants } from '../db/schema.js';
 import { redis } from './redis.js';
+import { logger } from './logger.js';
 
 // Hands an event to the ws-gateways: every gateway hears it,
 // the one holding `to`'s sockets sends it to that user's tabs.
@@ -15,7 +16,9 @@ export async function publishToUser(
   event: ServerEvent,
 ): Promise<void> {
   const message: DeliverMessage = { to, event };
-  await redis.publish(DELIVER_CHANNEL, JSON.stringify(message));
+  // how many gateways heard it (0 = none running: nobody gets it live)
+  const gateways = await redis.publish(DELIVER_CHANNEL, JSON.stringify(message));
+  logger.debug({ event: event.type, to, gateways }, 'event published');
 }
 
 // To everyone in the conversation (the other person, and the actor's other
@@ -35,10 +38,16 @@ export async function publishToParticipants(
     );
     for (const result of results) {
       if (result.status === 'rejected') {
-        console.error(`${event.type} publish failed:`, result.reason);
+        logger.error(
+          { err: result.reason, event: event.type, conversationId },
+          'publish failed',
+        );
       }
     }
   } catch (err) {
-    console.error(`${event.type} delivery failed:`, err);
+    logger.error(
+      { err, event: event.type, conversationId },
+      'delivery failed',
+    );
   }
 }

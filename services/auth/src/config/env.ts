@@ -1,6 +1,14 @@
 import { z } from 'zod';
 
 const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'production']).default('development'),
+  LOG_LEVEL: z
+    .enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal'])
+    .default('info'),
+  // Better Stack log shipping: both set = on, either missing = off
+  BETTER_STACK_SOURCE_TOKEN: z.string().optional(),
+  // shown next to the token, e.g. s123456.eu-nbg-2.betterstackdata.com
+  BETTER_STACK_INGESTING_HOST: z.string().optional(),
   DATABASE_URL: z.url(),
   JWT_ACCESS_SECRET: z
     .string()
@@ -8,6 +16,8 @@ const envSchema = z.object({
   JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
   REFRESH_TOKEN_EXPIRES_IN_DAYS: z.coerce.number().int().positive().default(7),
   AUTH_PORT: z.coerce.number().int().positive().default(4001),
+  // the web app's address: links in emails (e.g. account activation) point here
+  APP_URL: z.url().default('http://localhost:3000'),
 
   // password reset
   RESET_CODE_SECRET: z

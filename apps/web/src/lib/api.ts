@@ -8,6 +8,7 @@ import type {
   Conversation,
 } from './types';
 import { ApiError } from './apiError';
+import { logger } from './logger';
 import { getAccessToken, refreshSession } from './session';
 import type {
   ChatMessage,
@@ -32,7 +33,23 @@ export async function api<T>(
   path: string,
   options: RequestOptions = {},
 ): Promise<T> {
-  let res = await send(path, options, options.token);
+  const method = options.method ?? 'GET';
+  // the request never got an answer (offline, Next dev server down):
+  // the backend never saw it, so only the browser can report it
+  const sendLogged = async (token?: string) => {
+    try {
+      return await send(path, options, token);
+    } catch (err) {
+      logger.error('network error', {
+        method,
+        path,
+        message: err instanceof Error ? err.message : String(err),
+      });
+      throw err;
+    }
+  };
+
+  let res = await sendLogged(options.token);
 
   // The access token expired (15 min): renew it once and retry once.
   // Only for requests that sent a token, so login/refresh themselves never loop.
@@ -46,7 +63,13 @@ export async function api<T>(
 
     // no token = the session is over; the 401 below ends up in the caller,
     // and AuthProvider has already switched to "logged out"
-    if (token) res = await send(path, options, token);
+    if (token) res = await sendLogged(token);
+  }
+
+  // 5xx: a server bug, or the proxy couldn't reach a service (e.g. auth not
+  // running). 4xx are normal app flow (401 → refresh, 404 → empty chat).
+  if (res.status >= 500) {
+    logger.error('api error', { method, path, status: res.status });
   }
 
   if (res.status === 204) return undefined as T; // e.g. logout: success, no body
@@ -67,20 +90,42 @@ export async function api<T>(
 
 // auth endpoints
 
-export function register(
-  username: string,
-  displayName: string,
-  email: string,
-  password: string,
-) {
-  return api<{ user: User }>('/auth/register', {
+// creates the account NOT activated: no session, an activation link is emailed
+export function register(input: {
+  username: string;
+  email: string;
+  password: string;
+  phone: string; // as typed
+  country: string; // ISO code picked in the form ("AM"), for local numbers
+}) {
+  return api<{ user: User; activationRequired: true }>('/auth/register', {
     method: 'POST',
-    body: {
-      username,
-      displayName,
-      email,
-      password,
-    },
+    body: input,
+  });
+}
+
+// your own profile; for now only the display name (the welcome screen)
+export function updateMe(token: string, displayName: string) {
+  return api<{ user: User }>('/auth/me', {
+    method: 'PATCH',
+    token,
+    body: { displayName },
+  });
+}
+
+// the token from the emailed link -> activated AND signed in (like login)
+export function activate(token: string) {
+  return api<AuthResponse>('/auth/activate', {
+    method: 'POST',
+    body: { token },
+  });
+}
+
+// always the same answer, whether the account exists or not
+export function resendActivation(email: string) {
+  return api<MessageResponse>('/auth/resend-activation', {
+    method: 'POST',
+    body: { email },
   });
 }
 

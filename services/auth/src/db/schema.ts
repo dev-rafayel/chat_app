@@ -18,9 +18,13 @@ export const users = authSchema.table(
     id: uuid('id').primaryKey().defaultRandom(),
     username: text('username').notNull(),
     passwordHash: text('password_hash').notNull(),
+    phone: text('phone'),
     email: text('email').notNull(),
+    emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
     avatarUrl: text('avatar_url'),
-    displayName: text('display_name').notNull(),
+    // NULL until the user picks one (the welcome screen after the first
+    // sign-in); until then the app shows the username
+    displayName: text('display_name'),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -39,6 +43,10 @@ export const users = authSchema.table(
     uniqueIndex('users_email_lower_idx')
       .on(sql`lower(${t.email})`)
       .where(sql`${t.deletedAt} IS NULL`),
+    uniqueIndex('users_phone_idx')
+      .on(t.phone)
+      .where(sql`${t.deletedAt} IS NULL`),
+    check('users_phone_e164', sql`${t.phone} ~ '^\\+[1-9][0-9]{6,14}$'`),
     check('users_username_format', sql`${t.username} ~ '^[A-Za-z0-9_]{3,32}$'`),
     check(
       'users_display_name_length',
@@ -90,3 +98,23 @@ export const passwordResetCodes = authSchema.table(
 );
 
 export type PasswordResetCode = typeof passwordResetCodes.$inferSelect;
+
+export const emailVerifications = authSchema.table(
+  'email_verifications',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull().unique(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index('email_verifications_user_idx').on(t.userId)],
+);
+
+export type EmailVerification = typeof emailVerifications.$inferSelect;
+export type NewEmailVerification = typeof emailVerifications.$inferInsert;

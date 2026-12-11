@@ -1,9 +1,14 @@
-import { pino } from 'pino';
+import { createLogger } from '@chat/shared/logger';
 import { env } from '../config/env.js';
 
-export const logger = pino({
-  base: { service: 'ws-gateway' },
+export const logger = createLogger('ws-gateway', {
   level: env.LOG_LEVEL,
-  transport:
-    env.NODE_ENV === 'development' ? { target: 'pino-pretty' } : undefined,
+  pretty: env.NODE_ENV === 'development',
+  betterStack:
+    env.BETTER_STACK_SOURCE_TOKEN && env.BETTER_STACK_INGESTING_HOST
+      ? {
+          sourceToken: env.BETTER_STACK_SOURCE_TOKEN,
+          endpoint: `https://${env.BETTER_STACK_INGESTING_HOST}`,
+        }
+      : undefined,
 });

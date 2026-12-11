@@ -2,11 +2,24 @@ import bcrypt from 'bcrypt';
 import { db } from '../../db/client.js';
 import { refreshTokens, users } from '../../db/schema.js';
 import { AppError } from '@chat/shared/http';
-import type { RegisterInput, LoginInput } from './auth.schemas.js';
+import type {
+  RegisterInput,
+  LoginInput,
+  UpdateMeInput,
+} from './auth.schemas.js';
 import { hashToken } from './tokens.js';
 import { and, eq, ilike, isNull, ne, sql, inArray } from 'drizzle-orm';
 import { issueTokens } from './tokens.js';
-import { publicUserFields, searchUserFields } from './constants.js';
+import {
+  ACCOUNT_NOT_ACTIVATED,
+  ACCOUNT_NOT_ACTIVATED_CODE,
+  DUPLICATE_MESSAGES,
+  publicUserFields,
+  searchUserFields,
+} from './constants.js';
+import { createActivationLink } from './activation/activation.service.js';
+import { sendActivationEmail } from './password/email.js';
+import { logger } from '../../utils/logger.js';
 
 // helper functions
 // checks whether i am trying to insert already existed data
@@ -21,37 +34,60 @@ function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, '\\$&');
 }
 
+// Creates the account NOT activated, and emails an activation link.
+// No tokens are issued: the user signs in by opening the link.
 export async function registerUser(input: RegisterInput) {
   const passwordHash = await bcrypt.hash(input.password, 12);
 
+  let user;
+  let link: string;
   try {
-    const [user] = await db
-      .insert(users)
-      .values({
-        username: input.username,
-        displayName: input.displayName,
-        email: input.email,
-        passwordHash,
-      })
-      .returning(publicUserFields);
-    return user;
+    // user + token together: never a user without a way to activate
+    ({ user, link } = await db.transaction(async (tx) => {
+      const [user] = await tx
+        .insert(users)
+        .values({
+          username: input.username,
+          email: input.email,
+          phone: input.phone, // already E.164 (auth.schemas.ts)
+          passwordHash,
+          // emailVerifiedAt stays NULL until the link is opened
+        })
+        .returning(publicUserFields);
+
+      const link = await createActivationLink(tx, user!.id);
+      return { user: user!, link };
+    }));
   } catch (error) {
     if (isUniqueViolation(error)) {
-      // the index name tells us which unique rule failed
       const err = error as {
         constraint?: string;
         cause?: { constraint?: string };
       };
-      const constraint = err.constraint ?? err.cause?.constraint;
+      const constraint = err.constraint ?? err.cause?.constraint ?? '';
       throw new AppError(
-        constraint === 'users_email_lower_idx'
-          ? 'Email already registered'
-          : 'Username already taken',
+        DUPLICATE_MESSAGES[constraint] ?? 'Account already exists',
         409,
       );
     }
     throw error;
   }
+
+  // after the commit: an email must never point at a rolled-back account
+  try {
+    await sendActivationEmail(user.email, link);
+  } catch (err) {
+    // the user never got the link: remove the account (its token goes with
+    // it, cascade), so registering again with the same details works
+    logger.error({ err, userId: user.id }, 'activation email failed');
+    await db.delete(users).where(eq(users.id, user.id));
+    throw new AppError(
+      'Could not send the activation email, try again later',
+      502,
+    );
+  }
+
+  return user;
 }
 
 export async function loginUser(input: LoginInput) {
@@ -66,6 +102,15 @@ export async function loginUser(input: LoginInput) {
   const ok = user && (await bcrypt.compare(input.password, user.passwordHash));
   if (!ok) {
     throw new AppError('Invalid username or password', 401);
+  }
+
+  // checked AFTER the password: otherwise anyone could find out which
+  // usernames exist by trying them. The code lets the web app offer "resend".
+  if (!user.emailVerifiedAt) {
+    throw new AppError(ACCOUNT_NOT_ACTIVATED, 403, {
+      code: ACCOUNT_NOT_ACTIVATED_CODE,
+      email: user.email, // they proved the password: tell them where we sent it
+    });
   }
 
   return issueTokens(user);
@@ -137,10 +182,25 @@ export async function getUserById(userId: string) {
   return user;
 }
 
-export async function logout(rawToken: string) {
+// returns whose session ended, or null if the token was unknown or already revoked
+// PATCH /auth/me: changes your own profile (for now only the display name)
+export async function updateMe(userId: string, input: UpdateMeInput) {
+  const [user] = await db
+    .update(users)
+    .set({ displayName: input.displayName, updatedAt: new Date() })
+    .where(and(eq(users.id, userId), isNull(users.deletedAt)))
+    .returning(publicUserFields);
+
+  if (!user) {
+    throw new AppError('User not found', 404);
+  }
+  return user;
+}
+
+export async function logout(rawToken: string): Promise<string | null> {
   const hashedToken = hashToken(rawToken);
 
-  await db
+  const [row] = await db
     .update(refreshTokens)
     .set({ revokedAt: new Date() })
     .where(
@@ -148,7 +208,10 @@ export async function logout(rawToken: string) {
         eq(refreshTokens.tokenHash, hashedToken),
         isNull(refreshTokens.revokedAt),
       ),
-    );
+    )
+    .returning({ userId: refreshTokens.userId });
+
+  return row?.userId ?? null;
 }
 
 // returns the active user with this email, or undefined
