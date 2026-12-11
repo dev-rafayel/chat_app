@@ -1,9 +1,8 @@
 import type { ConversationItem, SearchUser, UiMessage } from '@/lib/types';
 
-export type UserSearchProps = {
+export type ChatSearchProps = {
   query: string;
   onQueryChange: (q: string) => void;
-  onSelect: (user: SearchUser) => void;
 };
 
 export type MessageComposerProps = {
@@ -50,10 +49,19 @@ export type ConversationListProps = {
   activeId?: string; // the open conversation, highlighted; none when no chat is open
   onSelect: (user: SearchUser) => void;
   isOnline: (userId: string) => boolean; // green dot next to the name
+  filtered?: boolean; // a search is active: "no match" instead of "no chats"
 };
 
 
 export type WelcomeNameProps = {
   username: string;
   onClosed: () => void; // the card finished its leave animation
+};
+
+// what the sidebar shows: the chat list, or settings (not built yet)
+export type SidebarTab = 'chats' | 'settings';
+
+export type SidebarTabsProps = {
+  active: SidebarTab;
+  onChange: (tab: SidebarTab) => void;
 };

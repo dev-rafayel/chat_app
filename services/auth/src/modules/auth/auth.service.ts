@@ -8,7 +8,7 @@ import type {
   UpdateMeInput,
 } from './auth.schemas.js';
 import { hashToken } from './tokens.js';
-import { and, eq, ilike, isNull, ne, sql, inArray } from 'drizzle-orm';
+import { and, eq, isNull, sql, inArray } from 'drizzle-orm';
 import { issueTokens } from './tokens.js';
 import {
   ACCOUNT_NOT_ACTIVATED,
@@ -26,12 +26,6 @@ import { logger } from '../../utils/logger.js';
 function isUniqueViolation(error: unknown): boolean {
   const err = error as { code?: string; cause?: { code?: string } };
   return err?.code === '23505' || err?.cause?.code === '23505';
-}
-
-// escapes LIKE/ILIKE wildcards so user input is matched literally
-// (backslash is Postgres's default LIKE escape character)
-function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, '\\$&');
 }
 
 // Creates the account NOT activated, and emails an activation link.
@@ -227,25 +221,6 @@ export async function getUserByEmail(email: string) {
     );
 
   return user;
-}
-
-// Users whose username STARTS WITH `search` (case-insensitive), A→Z, max 20.
-// Excludes yourself and deleted accounts; never returns email.
-export async function searchUsers(myId: string, search: string) {
-  const found = await db
-    .select(searchUserFields)
-    .from(users)
-    .where(
-      and(
-        ilike(users.username, `${escapeLike(search)}%`),
-        ne(users.id, myId), // not equal to myself
-        isNull(users.deletedAt),
-      ),
-    )
-    .orderBy(users.username)
-    .limit(20);
-
-  return found;
 }
 
 export async function getUsersByIds(ids: string[]) {

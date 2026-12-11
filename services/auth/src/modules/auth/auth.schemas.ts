@@ -70,12 +70,6 @@ export type RegisterInput = z.infer<typeof registerSchema>['body'];
 export type UpdateMeInput = z.infer<typeof updateMeSchema>['body'];
 export type LoginInput = z.infer<typeof loginSchema>['body'];
 
-export const searchUsersSchema = z.object({
-  query: z.object({
-    search: z.string().trim().min(1).max(32),
-  }),
-});
-
 export const usersByIdsSchema = z.object({
   query: z.object({
     ids: z

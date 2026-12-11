@@ -176,15 +176,6 @@ export function resetPassword(
   });
 }
 
-export function searchUsers(token: string, search: string) {
-  return api<{ users: SearchUser[] }>(
-    '/auth/users?search=' + encodeURIComponent(search),
-    {
-      token,
-    },
-  );
-}
-
 export function listConversations(token: string) {
   return api<{
     conversations: Conversation[];

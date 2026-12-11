@@ -7,7 +7,6 @@ import {
   loginUser,
   refreshSession,
   registerUser,
-  searchUsers,
 } from './auth.service.js';
 import {
   activateSchema,
@@ -15,7 +14,6 @@ import {
   resendActivationSchema,
   updateMeSchema,
   registerSchema,
-  searchUsersSchema,
   usersByIdsSchema,
   type UsersByIdsQuery,
 } from './auth.schemas.js';
@@ -140,19 +138,6 @@ authRouter.patch(
     const user = await updateMe(req.user!.userId, req.body);
     req.log.info({ userId: user.id }, 'display name set');
     res.json({ user });
-  },
-);
-
-// GET /auth/users?search=bo  (router is mounted at /auth already)
-authRouter.get(
-  '/users',
-  authenticate,
-  validate(searchUsersSchema),
-  async (req, res) => {
-    const search = req.query.search as string;
-
-    const users = await searchUsers(req.user!.userId, search);
-    res.json({ users });
   },
 );
 
