@@ -3,7 +3,9 @@
 import { useState, useEffect } from 'react';
 import { Spinner } from '@/components/ui/Spinner';
 import { SidebarHeader } from '@/components/chat/SidebarHeader';
-import { UserSearch } from '@/components/chat/UserSearch';
+import { ChatSearch } from '@/components/chat/ChatSearch';
+import { NewChatPanel } from '@/components/chat/NewChatPanel';
+import { matchesSearch } from '@/lib/users';
 import { ChatHeader } from '@/components/chat/ChatHeader';
 import { MessageList } from '@/components/chat/MessageList';
 import { MessageComposer } from '@/components/chat/MessageComposer';
@@ -18,6 +20,8 @@ import { useVisible } from '@/lib/hooks/useVisible';
 import { useMarkRead } from '@/lib/hooks/useMarkRead';
 import { logger } from '@/lib/logger';
 import { WelcomeName } from '@/components/chat/WelcomeName';
+import { SidebarTabs } from '@/components/chat/SidebarTabs';
+import type { SidebarTab } from '@/components/chat/types';
 
 export default function ChatPage() {
   const { user, accessToken, loading, logout } = useRequireAuth();
@@ -71,10 +75,18 @@ export default function ChatPage() {
     applyDelete(messageId);
   }
 
-  // the search box text lives here, not in UserSearch: the sidebar shows
-  // either the search results or the chat list, never both
+  // the chat search text: filters the loaded chat list, nothing is fetched
   const [query, setQuery] = useState('');
+  const [tab, setTab] = useState<SidebarTab>('chats');
+  // the "New chat" panel (find by phone) replaces the chat list while open
+  const [newChatOpen, setNewChatOpen] = useState(false);
   const searching = query.trim() !== '';
+  // a chat whose user didn't load can't match a name: hidden while searching
+  const shownItems = searching
+    ? (conversations.items?.filter(
+        (i) => i.user && matchesSearch(i.user, query),
+      ) ?? null)
+    : conversations.items;
 
   const visible = useVisible();
   const newestId = messages.findLast((m) => m.id)?.id;
@@ -151,28 +163,46 @@ export default function ChatPage() {
       )}
       <aside className="flex w-80 shrink-0 flex-col border-r border-zinc-200 bg-white">
         <SidebarHeader user={user} onLogout={logout} />
-        <div className="flex-1 overflow-y-auto p-3">
-          <UserSearch
-            query={query}
-            onQueryChange={setQuery}
-            onSelect={selectUser}
-          />
-          {openError && (
-            <p className="mt-2 px-1 text-sm text-red-600">{openError}</p>
-          )}
-          {/* only the list is hidden while searching: its data comes from
-              useConversations above, which keeps live-updating */}
-          {!searching && (
+        {tab === 'settings' ? (
+          <div className="flex flex-1 items-center justify-center p-6 text-sm text-zinc-500">
+            Settings are coming soon
+          </div>
+        ) : newChatOpen ? (
+          <div className="flex-1 overflow-y-auto p-3">
+            <NewChatPanel
+              myId={user.id}
+              onSelect={(found) => {
+                setNewChatOpen(false);
+                selectUser(found);
+              }}
+              onClose={() => setNewChatOpen(false)}
+            />
+          </div>
+        ) : (
+          <div className="flex-1 overflow-y-auto p-3">
+            <ChatSearch
+              query={query}
+              onQueryChange={setQuery}
+              onNewChat={() => setNewChatOpen(true)}
+            />
+            {openError && (
+              <p className="mt-2 px-1 text-sm text-red-600">{openError}</p>
+            )}
+            {/* the full list keeps live-updating (useConversations) even
+                while a search shows only part of it */}
             <div className="mt-3">
               <ConversationList
                 {...conversations}
+                items={shownItems}
+                filtered={searching}
                 activeId={active?.conversation?.id}
                 onSelect={selectUser}
                 isOnline={isOnline}
               />
             </div>
-          )}
-        </div>
+          </div>
+        )}
+        <SidebarTabs active={tab} onChange={setTab} />
       </aside>
 
       <main className="flex flex-1 flex-col">

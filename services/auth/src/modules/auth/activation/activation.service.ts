@@ -97,7 +97,12 @@ export async function resendActivation(email: string): Promise<void> {
         isNull(users.emailVerifiedAt),
       ),
     );
-  if (!user) return;
+  if (!user) {
+    // unknown email or already activated: nothing to send (and the answer
+    // stays the same, so this is only visible here)
+    logger.debug('activation resend: no unactivated account');
+    return;
+  }
 
   // at most one email per cooldown per account (stops mailbox flooding)
   const [latest] = await db
@@ -110,6 +115,7 @@ export async function resendActivation(email: string): Promise<void> {
     latest &&
     Date.now() - latest.createdAt.getTime() < ACTIVATION_RESEND_COOLDOWN_MS
   ) {
+    logger.info({ userId: user.id }, 'activation resend skipped: cooldown');
     return;
   }
 
@@ -123,6 +129,7 @@ export async function resendActivation(email: string): Promise<void> {
 
   try {
     await sendActivationEmail(user.email, link);
+    logger.info({ userId: user.id }, 'activation email resent');
   } catch (err) {
     // logged, not reported: the answer must not depend on the account
     logger.error({ err, userId: user.id }, 'activation email resend failed');

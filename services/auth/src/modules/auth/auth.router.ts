@@ -1,21 +1,21 @@
 import { Router, type Response } from 'express';
 import { AppError, validate } from '@chat/shared/http';
 import {
+  findUserByPhone,
   getUserById,
   updateMe,
   getUsersByIds,
   loginUser,
   refreshSession,
   registerUser,
-  searchUsers,
 } from './auth.service.js';
 import {
   activateSchema,
+  findByPhoneSchema,
   loginSchema,
   resendActivationSchema,
   updateMeSchema,
   registerSchema,
-  searchUsersSchema,
   usersByIdsSchema,
   type UsersByIdsQuery,
 } from './auth.schemas.js';
@@ -92,6 +92,10 @@ authRouter.post('/login', validate(loginSchema), async (req, res) => {
     if (err instanceof AppError && err.statusCode === 401) {
       req.log.warn({ username }, 'login failed');
     }
+    // right password, account not activated yet
+    if (err instanceof AppError && err.statusCode === 403) {
+      req.log.info({ username }, 'login blocked: not activated');
+    }
     throw err;
   }
 
@@ -143,19 +147,6 @@ authRouter.patch(
   },
 );
 
-// GET /auth/users?search=bo  (router is mounted at /auth already)
-authRouter.get(
-  '/users',
-  authenticate,
-  validate(searchUsersSchema),
-  async (req, res) => {
-    const search = req.query.search as string;
-
-    const users = await searchUsers(req.user!.userId, search);
-    res.json({ users });
-  },
-);
-
 authRouter.get(
   '/users/by-ids',
   authenticate,
@@ -165,5 +156,28 @@ authRouter.get(
 
     const users = await getUsersByIds(ids);
     res.json({ users });
+  },
+);
+
+// POST /auth/users/find-by-phone { phone, country } -> { user } or 404.
+// For the "New chat" panel: new people are found only by their exact number.
+authRouter.post(
+  '/users/find-by-phone',
+  authenticate,
+  validate(findByPhoneSchema),
+  async (req, res) => {
+    let user;
+    try {
+      user = await findUserByPhone(req.body.phone);
+    } catch (err) {
+      // no phone number in the log: only whether it was found
+      if (err instanceof AppError && err.statusCode === 404) {
+        req.log.info({ found: false }, 'phone lookup');
+      }
+      throw err;
+    }
+
+    req.log.info({ found: true, userId: user.id }, 'phone lookup');
+    res.json({ user });
   },
 );

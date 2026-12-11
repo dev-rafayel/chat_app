@@ -14,11 +14,12 @@ export type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
   error?: string; // red message; shown instead of the hint
 };
 export type PhoneFieldProps = {
-  country: string; // ISO code, e.g. "AM"
-  onCountryChange: (country: string) => void;
-  phone: string; // as typed
+  id?: string; // default "phone"; must be unique on the page
+  phone: string; // starting value only ("" or "+374 91 234567"); read at mount
   onPhoneChange: (phone: string) => void;
+  hint?: string; // grey text under it (register: "Others can find you…")
   error?: string;
+  autoFocus?: boolean;
 };
 
 export type ResendActivationProps = {

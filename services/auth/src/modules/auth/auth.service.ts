@@ -8,12 +8,13 @@ import type {
   UpdateMeInput,
 } from './auth.schemas.js';
 import { hashToken } from './tokens.js';
-import { and, eq, ilike, isNull, ne, sql, inArray } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, sql, inArray } from 'drizzle-orm';
 import { issueTokens } from './tokens.js';
 import {
   ACCOUNT_NOT_ACTIVATED,
   ACCOUNT_NOT_ACTIVATED_CODE,
   DUPLICATE_MESSAGES,
+  PHONE_NOT_FOUND,
   publicUserFields,
   searchUserFields,
 } from './constants.js';
@@ -26,12 +27,6 @@ import { logger } from '../../utils/logger.js';
 function isUniqueViolation(error: unknown): boolean {
   const err = error as { code?: string; cause?: { code?: string } };
   return err?.code === '23505' || err?.cause?.code === '23505';
-}
-
-// escapes LIKE/ILIKE wildcards so user input is matched literally
-// (backslash is Postgres's default LIKE escape character)
-function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, '\\$&');
 }
 
 // Creates the account NOT activated, and emails an activation link.
@@ -229,23 +224,27 @@ export async function getUserByEmail(email: string) {
   return user;
 }
 
-// Users whose username STARTS WITH `search` (case-insensitive), A→Z, max 20.
-// Excludes yourself and deleted accounts; never returns email.
-export async function searchUsers(myId: string, search: string) {
-  const found = await db
+// POST /auth/users/find-by-phone: the one user with exactly this number
+// (already E.164). Exact match only: a "starts with" search would let anyone
+// list every user of a country code. Unactivated accounts are never found:
+// they may hold a number that isn't theirs. Your own number IS found: the
+// web app compares the id and shows "That's you".
+export async function findUserByPhone(phone: string) {
+  const [user] = await db
     .select(searchUserFields)
     .from(users)
     .where(
       and(
-        ilike(users.username, `${escapeLike(search)}%`),
-        ne(users.id, myId), // not equal to myself
+        eq(users.phone, phone),
         isNull(users.deletedAt),
+        isNotNull(users.emailVerifiedAt),
       ),
-    )
-    .orderBy(users.username)
-    .limit(20);
+    );
 
-  return found;
+  if (!user) {
+    throw new AppError(PHONE_NOT_FOUND, 404);
+  }
+  return user;
 }
 
 export async function getUsersByIds(ids: string[]) {
