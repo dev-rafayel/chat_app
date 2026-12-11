@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { Spinner } from '@/components/ui/Spinner';
 import { SidebarHeader } from '@/components/chat/SidebarHeader';
 import { ChatSearch } from '@/components/chat/ChatSearch';
+import { NewChatPanel } from '@/components/chat/NewChatPanel';
 import { matchesSearch } from '@/lib/users';
 import { ChatHeader } from '@/components/chat/ChatHeader';
 import { MessageList } from '@/components/chat/MessageList';
@@ -77,6 +78,8 @@ export default function ChatPage() {
   // the chat search text: filters the loaded chat list, nothing is fetched
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<SidebarTab>('chats');
+  // the "New chat" panel (find by phone) replaces the chat list while open
+  const [newChatOpen, setNewChatOpen] = useState(false);
   const searching = query.trim() !== '';
   // a chat whose user didn't load can't match a name: hidden while searching
   const shownItems = searching
@@ -164,9 +167,24 @@ export default function ChatPage() {
           <div className="flex flex-1 items-center justify-center p-6 text-sm text-zinc-500">
             Settings are coming soon
           </div>
+        ) : newChatOpen ? (
+          <div className="flex-1 overflow-y-auto p-3">
+            <NewChatPanel
+              myId={user.id}
+              onSelect={(found) => {
+                setNewChatOpen(false);
+                selectUser(found);
+              }}
+              onClose={() => setNewChatOpen(false)}
+            />
+          </div>
         ) : (
           <div className="flex-1 overflow-y-auto p-3">
-            <ChatSearch query={query} onQueryChange={setQuery} />
+            <ChatSearch
+              query={query}
+              onQueryChange={setQuery}
+              onNewChat={() => setNewChatOpen(true)}
+            />
             {openError && (
               <p className="mt-2 px-1 text-sm text-red-600">{openError}</p>
             )}

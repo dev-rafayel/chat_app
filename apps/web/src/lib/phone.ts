@@ -58,6 +58,24 @@ export function formatPhone(phone: string, country: string): string {
   return digits(formatted) === digits(phone) ? formatted : phone;
 }
 
+// Every country calling code: "1", "7", "44", "374"…
+const CALLING_CODES = new Set(getCountries().map((c) => getCountryCallingCode(c)));
+
+// Calling codes are "prefix-free": no code is the start of another (there's
+// "1" so there's no "12…"; there's "374" so no "37" or "3"). So reading digits
+// left to right, the first prefix that is a code IS the code, no guessing:
+// "37491234567" -> { code: "374", rest: "91234567" }; "37" -> null (not yet).
+export function splitCallingCode(
+  value: string,
+): { code: string; rest: string } | null {
+  const all = digits(value);
+  for (let len = 1; len <= 3 && len <= all.length; len++) {
+    const code = all.slice(0, len);
+    if (CALLING_CODES.has(code)) return { code, rest: all.slice(len) };
+  }
+  return null;
+}
+
 function digits(value: string): string {
   return value.replace(/\D/g, '');
 }

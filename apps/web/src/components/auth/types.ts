@@ -15,9 +15,7 @@ export type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
 };
 export type PhoneFieldProps = {
   id?: string; // default "phone"; must be unique on the page
-  country: string; // ISO code, e.g. "AM"
-  onCountryChange: (country: string) => void;
-  phone: string; // as typed
+  phone: string; // starting value only ("" or "+374 91 234567"); read at mount
   onPhoneChange: (phone: string) => void;
   hint?: string; // grey text under it (register: "Others can find you…")
   error?: string;

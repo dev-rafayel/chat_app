@@ -3,6 +3,13 @@ import type { ConversationItem, SearchUser, UiMessage } from '@/lib/types';
 export type ChatSearchProps = {
   query: string;
   onQueryChange: (q: string) => void;
+  onNewChat: () => void; // the contact+ button: opens the "New chat" panel
+};
+
+export type NewChatPanelProps = {
+  myId: string; // your own number finds you: shown as "That's you"
+  onSelect: (user: SearchUser) => void; // open the chat with them
+  onClose: () => void; // ← back to the chat list
 };
 
 export type MessageComposerProps = {
@@ -65,3 +72,8 @@ export type SidebarTabsProps = {
   active: SidebarTab;
   onChange: (tab: SidebarTab) => void;
 };
+
+export type Result =
+  | { kind: 'found'; user: SearchUser }
+  | { kind: 'not-found' }
+  | { kind: 'error'; message: string };
