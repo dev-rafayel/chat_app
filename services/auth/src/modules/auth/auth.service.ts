@@ -8,12 +8,13 @@ import type {
   UpdateMeInput,
 } from './auth.schemas.js';
 import { hashToken } from './tokens.js';
-import { and, eq, isNull, sql, inArray } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, sql, inArray } from 'drizzle-orm';
 import { issueTokens } from './tokens.js';
 import {
   ACCOUNT_NOT_ACTIVATED,
   ACCOUNT_NOT_ACTIVATED_CODE,
   DUPLICATE_MESSAGES,
+  PHONE_NOT_FOUND,
   publicUserFields,
   searchUserFields,
 } from './constants.js';
@@ -220,6 +221,29 @@ export async function getUserByEmail(email: string) {
       ),
     );
 
+  return user;
+}
+
+// POST /auth/users/find-by-phone: the one user with exactly this number
+// (already E.164). Exact match only: a "starts with" search would let anyone
+// list every user of a country code. Unactivated accounts are never found:
+// they may hold a number that isn't theirs. Your own number IS found: the
+// web app compares the id and shows "That's you".
+export async function findUserByPhone(phone: string) {
+  const [user] = await db
+    .select(searchUserFields)
+    .from(users)
+    .where(
+      and(
+        eq(users.phone, phone),
+        isNull(users.deletedAt),
+        isNotNull(users.emailVerifiedAt),
+      ),
+    );
+
+  if (!user) {
+    throw new AppError(PHONE_NOT_FOUND, 404);
+  }
   return user;
 }
 

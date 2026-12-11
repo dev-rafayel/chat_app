@@ -1,5 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { getCountries, getCountryCallingCode } from 'libphonenumber-js';
+import { detectCountry, formatPhone } from '@/lib/phone';
 import { styles } from './styles';
 import type { PhoneFieldProps } from './types';
 
@@ -32,21 +33,31 @@ function useCountryOptions(selected: string) {
 }
 
 // Country + number. The number can be local ("091 23 45 67", read with the
-// picked country) or international ("+1 415 555 2671", the country is then
-// ignored). The server turns either into one form, e.g. +37491234567.
+// picked country) or international ("+1 415 555 2671"): then the country is
+// picked from the code as you type, and the server ignores it anyway.
+// The server turns either into one form, e.g. +37491234567.
 export function PhoneField({
+  id = 'phone',
   country,
   onCountryChange,
   phone,
   onPhoneChange,
+  hint = 'Others can find you by this number',
   error,
+  autoFocus,
 }: PhoneFieldProps) {
   const countries = useCountryOptions(country);
-  const message = error ?? 'Others can find you by this number';
+  const message = error ?? hint;
+
+  function handlePhoneChange(value: string) {
+    onPhoneChange(value);
+    const detected = detectCountry(value, country);
+    if (detected && detected !== country) onCountryChange(detected);
+  }
 
   return (
     <div className={styles.field}>
-      <label htmlFor="phone" className={styles.label}>
+      <label htmlFor={id} className={styles.label}>
         Phone number
       </label>
       <div className="flex gap-2">
@@ -63,19 +74,22 @@ export function PhoneField({
           ))}
         </select>
         <input
-          id="phone"
+          id={id}
           type="tel"
           autoComplete="tel"
           required
+          autoFocus={autoFocus}
           maxLength={32}
           value={phone}
-          onChange={(e) => onPhoneChange(e.target.value)}
-          aria-describedby="phone-msg"
+          onChange={(e) => handlePhoneChange(e.target.value)}
+          // tidy it once typing is done ("091234567" -> "091 234567")
+          onBlur={() => phone.trim() && onPhoneChange(formatPhone(phone, country))}
+          aria-describedby={`${id}-msg`}
           aria-invalid={error ? true : undefined}
           className={`${styles.input} min-w-0 flex-1`}
         />
       </div>
-      <p id="phone-msg" className={error ? styles.fieldError : styles.hint}>
+      <p id={`${id}-msg`} className={error ? styles.fieldError : styles.hint}>
         {message}
       </p>
     </div>

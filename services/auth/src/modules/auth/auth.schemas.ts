@@ -1,5 +1,36 @@
 import { z } from 'zod';
-import { parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js';
+import { toE164 } from './phone.js';
+
+// A phone number as the forms send it (register, "New chat"): the number as
+// typed ("091 23 45 67" or "+374 91 234567") and the picked country's ISO
+// code ("AM"), needed for a local number, ignored when it starts with +.
+const phoneFields = {
+  phone: z
+    .string({ error: 'Phone number is required' })
+    .trim()
+    .min(1, 'Phone number is required')
+    .max(32),
+  country: z.string().trim().toUpperCase().length(2).optional(),
+};
+
+// For .transform(): { phone, country, ...rest } -> { ...rest, phone } with
+// phone in the stored form (E.164, "+37491234567"), or a "phone" error.
+// Shared by register and find-by-phone, so a registered number is found.
+function normalizePhone<T extends { phone: string; country?: string }>(
+  { phone, country, ...rest }: T,
+  ctx: z.RefinementCtx,
+) {
+  const e164 = toE164(phone, country);
+  if (!e164) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['phone'],
+      message: 'Invalid phone number',
+    });
+    return z.NEVER;
+  }
+  return { ...rest, phone: e164 };
+}
 
 export const registerSchema = z.object({
   body: z
@@ -9,30 +40,9 @@ export const registerSchema = z.object({
         .regex(/^[A-Za-z0-9_]{3,32}$/, '3-32 letters, digits or _'),
       password: z.string().min(8).max(50),
       email: z.string().trim().toLowerCase().pipe(z.email()),
-      // as typed: "091 23 45 67" (with country) or "+374 91 234567"
-      phone: z
-        .string({ error: 'Phone number is required' })
-        .trim()
-        .min(1, 'Phone number is required')
-        .max(32),
-      // ISO code of the country picked in the form ("AM", "US"); needed
-      // for a local number, ignored when the number starts with +
-      country: z.string().trim().toUpperCase().length(2).optional(),
+      ...phoneFields,
     })
-    // one stored form per number (E.164: "+37491234567"), whatever was typed,
-    // so the same number can't be registered twice and search can find it
-    .transform(({ country, phone, ...rest }, ctx) => {
-      const parsed = parsePhoneNumberFromString(phone, country as CountryCode);
-      if (!parsed?.isValid()) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['phone'],
-          message: 'Invalid phone number',
-        });
-        return z.NEVER;
-      }
-      return { ...rest, phone: parsed.number };
-    }),
+    .transform(normalizePhone),
 });
 
 // PATCH /auth/me: what the user chose on the welcome screen
@@ -88,3 +98,12 @@ export const usersByIdsSchema = z.object({
 });
 
 export type UsersByIdsQuery = z.infer<typeof usersByIdsSchema>['query'];
+
+// POST /auth/users/find-by-phone { phone, country }: a POST, not a GET with
+// ?phone=..., because URLs are logged (and shipped to Better Stack)
+export const findByPhoneSchema = z.object({
+  body: z.object(phoneFields).transform(normalizePhone),
+});
+
+export type FindByPhoneInput = z.infer<typeof findByPhoneSchema>['body'];
+

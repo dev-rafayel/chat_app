@@ -19,6 +19,9 @@ export const ACCOUNT_NOT_ACTIVATED_CODE = 'ACCOUNT_NOT_ACTIVATED';
 export const RESEND_ACTIVATION_MESSAGE =
   'If that account exists and is not activated yet, we sent a new activation email';
 
+// find-by-phone: no activated account has this number
+export const PHONE_NOT_FOUND = 'No one with this number uses the app';
+
 // register: which unique rule a duplicate broke (the index name) -> the message
 export const DUPLICATE_MESSAGES: Record<string, string> = {
   users_email_lower_idx: 'Email already registered',
