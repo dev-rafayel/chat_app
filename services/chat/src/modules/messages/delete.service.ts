@@ -4,7 +4,9 @@ import { AppError } from '@chat/shared/http';
 import { db } from '../../db/client.js';
 import { conversations, messages } from '../../db/schema.js';
 import { publishToParticipants } from '../../utils/deliver.js';
+import { addToOutbox } from '../outbox/outbox.service.js';
 import { MESSAGE_NOT_FOUND } from './messages.constants.js';
+import { messageDeletedEvent } from './messages.events.js';
 
 // DELETE /messages/:messageId: remove it, then tell both people live
 export async function deleteMessage(
@@ -53,6 +55,11 @@ async function removeMessage(
         )`,
       })
       .where(eq(conversations.id, deleted.conversationId));
+
+    await addToOutbox(
+      tx,
+      messageDeletedEvent(deleted.conversationId, messageId),
+    );
 
     return deleted.conversationId;
   });
