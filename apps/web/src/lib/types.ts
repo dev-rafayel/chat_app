@@ -8,7 +8,7 @@ export type User = {
   id: string;
   username: string;
   email?: string; // returned by register
-  displayName: string;
+  displayName: string | null; // null = not chosen yet (shows the username)
   avatarUrl: string | null;
 };
 
@@ -28,7 +28,7 @@ export type ResetCodeResponse = MessageResponse & {
 export type SearchUser = {
   id: string;
   username: string;
-  displayName: string;
+  displayName: string | null; // null = not chosen yet (shows the username)
   avatarUrl: string | null;
   onSelect: (user: SearchUser) => void;
 };

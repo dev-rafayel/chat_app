@@ -29,16 +29,16 @@ export type MessageListProps = {
 
 // anything with a name to show: the logged-in User or a SearchUser
 export type UserLabelProps = {
-  user: { displayName: string; username: string };
+  user: { displayName: string | null; username: string };
 };
 
 export type SidebarHeaderProps = {
-  user: { displayName: string; username: string };
+  user: { displayName: string | null; username: string };
   onLogout: () => void;
 };
 
 export type ChatHeaderProps = {
-  user: { displayName: string; username: string };
+  user: { displayName: string | null; username: string };
   typing?: boolean;
   online?: boolean;
 };
@@ -52,3 +52,8 @@ export type ConversationListProps = {
   isOnline: (userId: string) => boolean; // green dot next to the name
 };
 
+
+export type WelcomeNameProps = {
+  username: string;
+  onClosed: () => void; // the card finished its leave animation
+};

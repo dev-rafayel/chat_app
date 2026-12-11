@@ -1,0 +1,391 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5b3ce8ca-ff0d-4c02-acc9-f84ce403e2b9",
+  "prevIds": [
+    "f3aa7a2e-cef4-464e-8611-8e89dc6813ea"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "auth",
+        "email_verifications"
+      ],
+      "writes": [
+        "s|tbl|auth.email_verifications",
+        "n|tbl|auth.email_verifications",
+        "e|tbl|auth.email_verifications",
+        "n|rel|auth.email_verifications",
+        "n|type|auth.email_verifications",
+        "n|rel|auth.email_verifications_pkey",
+        "n|rel|auth.email_verifications_token_hash_key"
+      ],
+      "reads": [
+        "n|sch|auth"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "auth",
+        "users",
+        "phone"
+      ],
+      "writes": [
+        "s|col|auth.users.phone",
+        "n|col|auth.users.phone",
+        "e|col|auth.users.phone"
+      ],
+      "reads": [
+        "n|tbl|auth.users",
+        "n|sch|auth"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "auth",
+        "users",
+        "email_verified_at"
+      ],
+      "writes": [
+        "s|col|auth.users.email_verified_at",
+        "n|col|auth.users.email_verified_at",
+        "e|col|auth.users.email_verified_at"
+      ],
+      "reads": [
+        "n|tbl|auth.users",
+        "n|sch|auth"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "auth",
+        "email_verifications",
+        "email_verifications_user_idx"
+      ],
+      "writes": [
+        "s|idx|auth.email_verifications_user_idx",
+        "n|idx|auth.email_verifications_user_idx",
+        "e|idx|auth.email_verifications_user_idx",
+        "n|rel|auth.email_verifications_user_idx"
+      ],
+      "reads": [
+        "n|tbl|auth.email_verifications",
+        "n|sch|auth",
+        "n|col|auth.email_verifications.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "auth",
+        "users",
+        "users_phone_idx"
+      ],
+      "writes": [
+        "s|idx|auth.users_phone_idx",
+        "n|idx|auth.users_phone_idx",
+        "e|idx|auth.users_phone_idx",
+        "n|rel|auth.users_phone_idx"
+      ],
+      "reads": [
+        "n|tbl|auth.users",
+        "n|sch|auth",
+        "n|col|auth.users.phone"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "auth",
+        "email_verifications"
+      ],
+      "writes": [
+        "s|fk|auth.email_verifications.email_verifications_user_id_users_id_fkey",
+        "n|fk|auth.email_verifications.email_verifications_user_id_users_id_fkey",
+        "e|fk|auth.email_verifications.email_verifications_user_id_users_id_fkey",
+        "n|con|auth.email_verifications.email_verifications_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|auth.email_verifications",
+        "n|sch|auth",
+        "n|tbl|auth.users",
+        "n|sch|auth",
+        "n|col|auth.email_verifications.user_id",
+        "n|col|auth.users.id",
+        "e|uniqueness|auth.users.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "auth",
+        "users"
+      ],
+      "writes": [
+        "s|ck|auth.users.users_phone_e164",
+        "n|ck|auth.users.users_phone_e164",
+        "e|ck|auth.users.users_phone_e164",
+        "n|con|auth.users.users_phone_e164"
+      ],
+      "reads": [
+        "n|tbl|auth.users",
+        "n|sch|auth",
+        "n|col|auth.users.phone"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "name": "email_verifications",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "email_verifications",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "email_verifications",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "email_verifications",
+        "name": "token_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "email_verifications",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "email_verifications",
+        "name": "used_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "email_verifications",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "users",
+        "name": "phone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "users",
+        "name": "email_verified_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "email_verifications",
+        "name": "email_verifications_user_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "users",
+        "name": "users_phone_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "phone",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"deleted_at\" IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "email_verifications",
+        "name": "email_verifications_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "auth",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "email_verifications",
+        "name": "email_verifications_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "email_verifications",
+        "name": "email_verifications_token_hash_key",
+        "nameExplicit": false,
+        "columns": [
+          "token_hash"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "users",
+        "name": "users_phone_e164",
+        "value": "\"phone\" ~ '^\\+[1-9][0-9]{6,14}$'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

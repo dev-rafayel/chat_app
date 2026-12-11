@@ -19,6 +19,12 @@ export function setSession(session: Session | null) {
   listeners.forEach((listener) => listener(session));
 }
 
+// the logged-in user changed (e.g. picked a display name): same tokens,
+// new user, and everyone subscribed re-renders with it
+export function updateSessionUser(user: Session['user']) {
+  if (current) setSession({ ...current, user });
+}
+
 export function subscribe(listener: (session: Session | null) => void) {
   listeners.add(listener);
   return () => {

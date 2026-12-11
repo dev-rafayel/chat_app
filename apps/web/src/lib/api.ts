@@ -90,20 +90,42 @@ export async function api<T>(
 
 // auth endpoints
 
-export function register(
-  username: string,
-  displayName: string,
-  email: string,
-  password: string,
-) {
-  return api<{ user: User }>('/auth/register', {
+// creates the account NOT activated: no session, an activation link is emailed
+export function register(input: {
+  username: string;
+  email: string;
+  password: string;
+  phone: string; // as typed
+  country: string; // ISO code picked in the form ("AM"), for local numbers
+}) {
+  return api<{ user: User; activationRequired: true }>('/auth/register', {
     method: 'POST',
-    body: {
-      username,
-      displayName,
-      email,
-      password,
-    },
+    body: input,
+  });
+}
+
+// your own profile; for now only the display name (the welcome screen)
+export function updateMe(token: string, displayName: string) {
+  return api<{ user: User }>('/auth/me', {
+    method: 'PATCH',
+    token,
+    body: { displayName },
+  });
+}
+
+// the token from the emailed link -> activated AND signed in (like login)
+export function activate(token: string) {
+  return api<AuthResponse>('/auth/activate', {
+    method: 'POST',
+    body: { token },
+  });
+}
+
+// always the same answer, whether the account exists or not
+export function resendActivation(email: string) {
+  return api<MessageResponse>('/auth/resend-activation', {
+    method: 'POST',
+    body: { email },
   });
 }
 

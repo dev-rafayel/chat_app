@@ -16,6 +16,8 @@ const envSchema = z.object({
   JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
   REFRESH_TOKEN_EXPIRES_IN_DAYS: z.coerce.number().int().positive().default(7),
   AUTH_PORT: z.coerce.number().int().positive().default(4001),
+  // the web app's address: links in emails (e.g. account activation) point here
+  APP_URL: z.url().default('http://localhost:3000'),
 
   // password reset
   RESET_CODE_SECRET: z

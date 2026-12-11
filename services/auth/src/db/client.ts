@@ -11,3 +11,6 @@ const relations = defineRelations(schema);
 const db = drizzle({ client: pool, relations });
 
 export { db };
+
+// the `tx` a db.transaction() callback receives, for helpers that run inside one
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];

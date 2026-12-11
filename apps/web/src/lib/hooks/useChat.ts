@@ -11,6 +11,7 @@ import { ApiError } from '@/lib/apiError';
 import { errorContext, logger } from '@/lib/logger';
 import { toUiMessage } from '@/lib/messages';
 import type { ActiveChat, SearchUser, UiMessage } from '@/lib/types';
+import { nameOf } from '@/lib/users';
 
 // server messages not already in `known` (matched by clientMsgId, which is
 // how a pending bubble and its saved copy are recognised as the same message)
@@ -67,7 +68,7 @@ export function useChat(myId: string | undefined, token: string | null) {
       }
       logger.warn('open chat failed', { otherUserId: other.id, ...errorContext(error) });
       setActive(null);
-      setOpenError(`Couldn't open a chat with ${other.displayName}`);
+      setOpenError(`Couldn't open a chat with ${nameOf(other)}`);
       return;
     }
 
@@ -90,7 +91,7 @@ export function useChat(myId: string | undefined, token: string | null) {
     } catch (err) {
       if (seq !== openSeq.current) return;
       logger.warn('history load failed', { conversationId, ...errorContext(err) });
-      setOpenError(`Couldn't load messages with ${other.displayName}`);
+      setOpenError(`Couldn't load messages with ${nameOf(other)}`);
     }
   }
 

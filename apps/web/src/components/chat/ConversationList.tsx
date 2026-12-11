@@ -1,4 +1,5 @@
 import type { ConversationListProps } from './types';
+import { nameOf } from '@/lib/users';
 
 // today: "14:05"; earlier: "Dec 3"
 function formatWhen(iso: string) {
@@ -55,7 +56,7 @@ export function ConversationList({
                     <span
                       className={`truncate text-sm ${unread > 0 ? 'font-bold' : 'font-semibold'}`}
                     >
-                      {user.displayName}
+                      {nameOf(user)}
                     </span>
                     {isOnline(user.id) && (
                       <span

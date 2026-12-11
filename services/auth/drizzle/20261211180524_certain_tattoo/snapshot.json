@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8d22a6b3-0e4d-44eb-9b68-6e063cf7ce9b",
+  "prevIds": [
+    "5b3ce8ca-ff0d-4c02-acc9-f84ce403e2b9"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "auth",
+        "users",
+        "display_name"
+      ],
+      "writes": [
+        "s|colprop|auth.users.display_name.notNull"
+      ],
+      "reads": [
+        "n|tbl|auth.users",
+        "n|sch|auth",
+        "n|col|auth.users.display_name"
+      ],
+      "sqlHash": "719a183f459f7b23"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"auth\",\"users\",\"display_name\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

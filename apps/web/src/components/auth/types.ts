@@ -13,3 +13,15 @@ export type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
   hint?: string; // grey help text under the input
   error?: string; // red message; shown instead of the hint
 };
+export type PhoneFieldProps = {
+  country: string; // ISO code, e.g. "AM"
+  onCountryChange: (country: string) => void;
+  phone: string; // as typed
+  onPhoneChange: (phone: string) => void;
+  error?: string;
+};
+
+export type ResendActivationProps = {
+  email: string;
+  justSent?: boolean; // an email went out a moment ago: start the cooldown
+};

@@ -1,0 +1,1 @@
+ALTER TABLE "auth"."users" ALTER COLUMN "display_name" DROP NOT NULL;
