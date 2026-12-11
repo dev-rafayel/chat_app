@@ -2,6 +2,7 @@ import { Router, type Response } from 'express';
 import { AppError, validate } from '@chat/shared/http';
 import {
   getUserById,
+  updateMe,
   getUsersByIds,
   loginUser,
   refreshSession,
@@ -9,7 +10,10 @@ import {
   searchUsers,
 } from './auth.service.js';
 import {
+  activateSchema,
   loginSchema,
+  resendActivationSchema,
+  updateMeSchema,
   registerSchema,
   searchUsersSchema,
   usersByIdsSchema,
@@ -20,6 +24,11 @@ import { env } from '../../config/env.js';
 import { authenticate } from '../../middleware/authenticate.js';
 import { logout } from './auth.service.js';
 import { passwordResetRouter } from './password/password-reset.router.js';
+import {
+  activateAccount,
+  resendActivation,
+} from './activation/activation.service.js';
+import { RESEND_ACTIVATION_MESSAGE } from './constants.js';
 
 export const authRouter = Router();
 
@@ -46,6 +55,32 @@ authRouter.post('/register', validate(registerSchema), async (req, res) => {
   );
   res.status(201).json({ user, activationRequired: true });
 });
+
+// POST /auth/activate { token }: sent by the web app's /activate page (the
+// emailed link). Activates the account AND signs in, the same answer as login.
+authRouter.post('/activate', validate(activateSchema), async (req, res) => {
+  const { user, accessToken, hashedToken } = await activateAccount(
+    req.body.token,
+  );
+  req.log.info(
+    { userId: user.id, username: user.username },
+    'account activated',
+  );
+
+  setRefreshCookie(res, hashedToken);
+  res.json({ user, accessToken });
+});
+
+// POST /auth/resend-activation { email }: always the same 200, whether the
+// email exists or not, so it can't be used to find out who is registered
+authRouter.post(
+  '/resend-activation',
+  validate(resendActivationSchema),
+  async (req, res) => {
+    await resendActivation(req.body.email);
+    res.json({ message: RESEND_ACTIVATION_MESSAGE });
+  },
+);
 
 authRouter.post('/login', validate(loginSchema), async (req, res) => {
   const { username } = req.body; // never log the password
@@ -95,6 +130,18 @@ authRouter.get('/me', authenticate, async (req, res) => {
   req.log.info({ userId: user.id }, 'me');
   res.json({ user });
 });
+
+// PATCH /auth/me { displayName }: e.g. the name chosen on the welcome screen
+authRouter.patch(
+  '/me',
+  authenticate,
+  validate(updateMeSchema),
+  async (req, res) => {
+    const user = await updateMe(req.user!.userId, req.body);
+    req.log.info({ userId: user.id }, 'display name set');
+    res.json({ user });
+  },
+);
 
 // GET /auth/users?search=bo  (router is mounted at /auth already)
 authRouter.get(

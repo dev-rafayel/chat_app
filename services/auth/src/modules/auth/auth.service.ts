@@ -2,11 +2,21 @@ import bcrypt from 'bcrypt';
 import { db } from '../../db/client.js';
 import { refreshTokens, users } from '../../db/schema.js';
 import { AppError } from '@chat/shared/http';
-import type { RegisterInput, LoginInput } from './auth.schemas.js';
+import type {
+  RegisterInput,
+  LoginInput,
+  UpdateMeInput,
+} from './auth.schemas.js';
 import { hashToken } from './tokens.js';
 import { and, eq, ilike, isNull, ne, sql, inArray } from 'drizzle-orm';
 import { issueTokens } from './tokens.js';
-import { publicUserFields, searchUserFields } from './constants.js';
+import {
+  ACCOUNT_NOT_ACTIVATED,
+  ACCOUNT_NOT_ACTIVATED_CODE,
+  DUPLICATE_MESSAGES,
+  publicUserFields,
+  searchUserFields,
+} from './constants.js';
 import { createActivationLink } from './activation/activation.service.js';
 import { sendActivationEmail } from './password/email.js';
 import { logger } from '../../utils/logger.js';
@@ -24,13 +34,6 @@ function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, '\\$&');
 }
 
-// which unique rule a duplicate broke (the index name says it) -> the message
-const DUPLICATE_MESSAGES: Record<string, string> = {
-  users_email_lower_idx: 'Email already registered',
-  users_phone_idx: 'Phone number already registered',
-  users_username_lower_idx: 'Username already taken',
-};
-
 // Creates the account NOT activated, and emails an activation link.
 // No tokens are issued: the user signs in by opening the link.
 export async function registerUser(input: RegisterInput) {
@@ -45,7 +48,6 @@ export async function registerUser(input: RegisterInput) {
         .insert(users)
         .values({
           username: input.username,
-          displayName: input.displayName,
           email: input.email,
           phone: input.phone, // already E.164 (auth.schemas.ts)
           passwordHash,
@@ -100,6 +102,15 @@ export async function loginUser(input: LoginInput) {
   const ok = user && (await bcrypt.compare(input.password, user.passwordHash));
   if (!ok) {
     throw new AppError('Invalid username or password', 401);
+  }
+
+  // checked AFTER the password: otherwise anyone could find out which
+  // usernames exist by trying them. The code lets the web app offer "resend".
+  if (!user.emailVerifiedAt) {
+    throw new AppError(ACCOUNT_NOT_ACTIVATED, 403, {
+      code: ACCOUNT_NOT_ACTIVATED_CODE,
+      email: user.email, // they proved the password: tell them where we sent it
+    });
   }
 
   return issueTokens(user);
@@ -172,6 +183,20 @@ export async function getUserById(userId: string) {
 }
 
 // returns whose session ended, or null if the token was unknown or already revoked
+// PATCH /auth/me: changes your own profile (for now only the display name)
+export async function updateMe(userId: string, input: UpdateMeInput) {
+  const [user] = await db
+    .update(users)
+    .set({ displayName: input.displayName, updatedAt: new Date() })
+    .where(and(eq(users.id, userId), isNull(users.deletedAt)))
+    .returning(publicUserFields);
+
+  if (!user) {
+    throw new AppError('User not found', 404);
+  }
+  return user;
+}
+
 export async function logout(rawToken: string): Promise<string | null> {
   const hashedToken = hashToken(rawToken);
 

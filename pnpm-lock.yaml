@@ -203,6 +203,9 @@ importers:
       '@logtail/browser':
         specifier: ^0.6.1
         version: 0.6.1
+      libphonenumber-js:
+        specifier: ^1.13.18
+        version: 1.13.18
       next:
         specifier: 16.5.0
         version: 16.5.0(@babel/core@7.29.17)(@types/node@20.19.43)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

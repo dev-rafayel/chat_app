@@ -1,11 +1,11 @@
 import nodemailer from 'nodemailer';
 import { env } from '../../../config/env.js';
 import type { Email } from './types.js';
-import { ACTIVATION_TTL_MS, RESET_CODE_TTL_MS } from '../constants.js';
+import {
+  ACTIVATION_TTL_HOURS,
+  RESET_CODE_TTL_MINUTES,
+} from '../constants.js';
 import { logger } from '../../../utils/logger.js';
-
-const TTL_MINUTES = RESET_CODE_TTL_MS / 60_000;
-const ACTIVATION_TTL_HOURS = ACTIVATION_TTL_MS / 3_600_000;
 
 // Only build a transporter (the SMTP connection settings) if SMTP is configured.
 const smtpConfigured = Boolean(env.SMTP_USER && env.SMTP_PASS);
@@ -68,7 +68,7 @@ function resetCodeHtml(code: string) {
 <body style="margin:0;padding:40px 16px;background:#fafaf9;font-family:sans-serif;">
   <div style="max-width:440px;margin:0 auto;background:#fff;border:1px solid #e4e4e7;border-radius:12px;padding:32px;">
     <h1 style="margin:0 0 8px;font-size:20px;color:#18181b;">Password reset</h1>
-    <p style="margin:0 0 24px;font-size:14px;color:#52525b;">Enter this code in the app. It expires in ${TTL_MINUTES} minutes.</p>
+    <p style="margin:0 0 24px;font-size:14px;color:#52525b;">Enter this code in the app. It expires in ${RESET_CODE_TTL_MINUTES} minutes.</p>
     <p style="margin:0 0 24px;font-size:32px;font-weight:700;letter-spacing:6px;color:#18181b;">${code}</p>
     <p style="margin:0;font-size:12px;color:#a1a1aa;">If you didn't ask for this, ignore this email.</p>
   </div>
@@ -104,7 +104,7 @@ export function sendPasswordResetEmail(to: string, code: string) {
   return sendEmail({
     to,
     subject: 'Your password reset code',
-    text: `Your password reset code is ${code}. It expires in ${TTL_MINUTES} minutes.`,
+    text: `Your password reset code is ${code}. It expires in ${RESET_CODE_TTL_MINUTES} minutes.`,
     html: resetCodeHtml(code),
   });
 }

@@ -22,7 +22,9 @@ export const users = authSchema.table(
     email: text('email').notNull(),
     emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
     avatarUrl: text('avatar_url'),
-    displayName: text('display_name').notNull(),
+    // NULL until the user picks one (the welcome screen after the first
+    // sign-in); until then the app shows the username
+    displayName: text('display_name'),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),

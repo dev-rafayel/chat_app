@@ -8,7 +8,6 @@ export const registerSchema = z.object({
         .string()
         .regex(/^[A-Za-z0-9_]{3,32}$/, '3-32 letters, digits or _'),
       password: z.string().min(8).max(50),
-      displayName: z.string().trim().min(1).max(32),
       email: z.string().trim().toLowerCase().pipe(z.email()),
       // as typed: "091 23 45 67" (with country) or "+374 91 234567"
       phone: z
@@ -36,6 +35,17 @@ export const registerSchema = z.object({
     }),
 });
 
+// PATCH /auth/me: what the user chose on the welcome screen
+export const updateMeSchema = z.object({
+  body: z.object({
+    displayName: z
+      .string({ error: 'Name is required' })
+      .trim()
+      .min(1, 'Name is required')
+      .max(32, 'At most 32 characters'),
+  }),
+});
+
 export const loginSchema = z.object({
   body: z.object({
     username: z.string().trim().min(1, 'Username is required'),
@@ -43,7 +53,21 @@ export const loginSchema = z.object({
   }),
 });
 
+// the token from the activation link (base64url of 32 random bytes = 43 chars)
+export const activateSchema = z.object({
+  body: z.object({
+    token: z.string().trim().min(1, 'Token is required').max(128),
+  }),
+});
+
+export const resendActivationSchema = z.object({
+  body: z.object({
+    email: z.string().trim().toLowerCase().pipe(z.email()),
+  }),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>['body'];
+export type UpdateMeInput = z.infer<typeof updateMeSchema>['body'];
 export type LoginInput = z.infer<typeof loginSchema>['body'];
 
 export const searchUsersSchema = z.object({
