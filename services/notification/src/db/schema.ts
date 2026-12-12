@@ -16,12 +16,14 @@ export const notifications = notificationsSchema.table(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     userId: uuid('user_id').notNull(),
-    type: text('type').notNull(),
+    // the check below allows only these values in the db
+    type: text('type').$type<'dm_received'>().notNull(),
     actorId: uuid('actor_id').notNull(),
     conversationId: uuid('conversation_id').notNull(),
     messageId: text('message_id').notNull(),
     preview: text('preview').notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true })
+    // milliseconds (like JS Date): the list cursor carries this exact value
+    createdAt: timestamp('created_at', { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow(),
     readAt: timestamp('read_at', { withTimezone: true }),

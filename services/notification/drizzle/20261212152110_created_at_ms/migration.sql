@@ -1,0 +1,1 @@
+ALTER TABLE "notifications"."notifications" ALTER COLUMN "created_at" SET DATA TYPE timestamp(3) with time zone USING "created_at"::timestamp(3) with time zone;

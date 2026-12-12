@@ -10,3 +10,14 @@ export type AppNotification = {
   createdAt: string; // ISO date
   readAt: string | null; // null = unread
 };
+
+// Response of GET /notifications/unread-count
+export type UnreadCountResponse = {
+  count: number;
+};
+
+// Response of GET /notifications?before=&limit=
+export type NotificationsPage = {
+  notifications: AppNotification[]; // newest → oldest
+  nextCursor: string | null; // ?before= for older ones; null = no more
+};

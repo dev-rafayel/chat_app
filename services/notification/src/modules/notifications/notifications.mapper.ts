@@ -5,7 +5,7 @@ import type { Notification } from '../../db/schema.js';
 export function toAppNotification(row: Notification): AppNotification {
   return {
     id: row.id,
-    type: row.type as AppNotification['type'], // the db check allows only these
+    type: row.type,
     actorId: row.actorId,
     conversationId: row.conversationId,
     messageId: row.messageId,
