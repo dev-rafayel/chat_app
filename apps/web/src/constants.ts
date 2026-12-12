@@ -13,4 +13,3 @@ export const TYPING_SHOW_MS = 5_000; // hide "typing…" after this long without
 // ACCOUNT_NOT_ACTIVATED_CODE in services/auth/src/modules/auth/constants.ts
 export const ACTIVATION_RESEND_SECONDS = 60; // wait between "resend email" clicks
 export const ACCOUNT_NOT_ACTIVATED_CODE = 'ACCOUNT_NOT_ACTIVATED';
-export const DEFAULT_PHONE_COUNTRY = 'AM'; // preselected in the register form

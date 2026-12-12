@@ -95,8 +95,7 @@ export function register(input: {
   username: string;
   email: string;
   password: string;
-  phone: string; // as typed
-  country: string; // ISO code picked in the form ("AM"), for local numbers
+  phone: string; // international, "+374 91 234567"
 }) {
   return api<{ user: User; activationRequired: true }>('/auth/register', {
     method: 'POST',
@@ -176,15 +175,6 @@ export function resetPassword(
   });
 }
 
-export function searchUsers(token: string, search: string) {
-  return api<{ users: SearchUser[] }>(
-    '/auth/users?search=' + encodeURIComponent(search),
-    {
-      token,
-    },
-  );
-}
-
 export function listConversations(token: string) {
   return api<{
     conversations: Conversation[];
@@ -225,6 +215,16 @@ export function getWsTicket(token: string) {
   return api<WsTicketResponse>('/ws-ticket', {
     method: 'POST',
     token,
+  });
+}
+
+// "New chat": the one user with exactly this number, or a 404 ApiError.
+// A POST so the number isn't in the URL (URLs end up in logs).
+export function findUserByPhone(token: string, phone: string) {
+  return api<{ user: SearchUser }>('/auth/users/find-by-phone', {
+    method: 'POST',
+    token,
+    body: { phone },
   });
 }
 

@@ -9,13 +9,11 @@ import { FormError } from '@/components/auth/FormError';
 import { PhoneField } from '@/components/auth/PhoneField';
 import { ResendActivation } from '@/components/auth/ResendActivation';
 import { styles } from '@/components/auth/styles';
-import { DEFAULT_PHONE_COUNTRY } from '@/constants';
 import type { RegisterField, RegisterFieldErrors } from './types';
 
 export default function RegisterPage() {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
-  const [country, setCountry] = useState(DEFAULT_PHONE_COUNTRY);
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -44,7 +42,6 @@ export default function RegisterPage() {
         email,
         password,
         phone,
-        country,
       });
       // not signed in yet: the account works once the emailed link is opened
       setSentTo(user.email ?? email);
@@ -110,8 +107,6 @@ export default function RegisterPage() {
         />
 
         <PhoneField
-          country={country}
-          onCountryChange={setCountry}
           phone={phone}
           onPhoneChange={setPhone}
           error={fieldErrors.phone}
