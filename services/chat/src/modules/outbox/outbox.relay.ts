@@ -2,6 +2,7 @@ import { asc, inArray, isNull, lt, sql } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { outbox } from '../../db/schema.js';
 import { producer } from '../../utils/kafka.js';
+import { logger } from '../../utils/logger.js';
 import {
   CLEANUP_INTERVAL_MS,
   KEEP_SENT_MS,
@@ -25,7 +26,7 @@ async function deleteOldSent(): Promise<void> {
     const cutoff = new Date(Date.now() - KEEP_SENT_MS);
     await db.delete(outbox).where(lt(outbox.sentAt, cutoff));
   } catch (err) {
-    console.error('outbox cleanup failed:', (err as Error).message);
+    logger.error({ err }, 'outbox cleanup failed');
   }
 }
 
@@ -33,7 +34,7 @@ async function runRound(): Promise<void> {
   try {
     await sendUnsent();
   } catch (err) {
-    console.error('outbox relay failed:', (err as Error).message);
+    logger.error({ err }, 'outbox relay failed');
   }
   // plan the next round only now: two rounds never run at the same time
   setTimeout(runRound, RELAY_INTERVAL_MS);
@@ -68,4 +69,8 @@ async function sendUnsent(): Promise<void> {
         rows.map((row) => row.id),
       ),
     );
+  logger.info(
+    { count: rows.length, firstId: rows[0]!.id, lastId: rows.at(-1)!.id },
+    'outbox events sent',
+  );
 }

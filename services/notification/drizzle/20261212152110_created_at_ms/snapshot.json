@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0ded3b87-1083-482b-a431-6cf1ed46390f",
+  "prevIds": [
+    "dacc16a7-a597-4a12-92b0-1b8e7a3fae2b"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "notifications",
+        "notifications",
+        "created_at"
+      ],
+      "writes": [
+        "s|colprop|notifications.notifications.created_at.type",
+        "s|colprop|notifications.notifications.created_at.default"
+      ],
+      "reads": [
+        "n|tbl|notifications.notifications",
+        "n|sch|notifications",
+        "n|col|notifications.notifications.created_at"
+      ],
+      "sqlHash": "86defbd664f60754"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"notifications\",\"notifications\",\"created_at\"]",
+      "set": {
+        "type": "timestamp(3) with time zone"
+      }
+    }
+  ]
+}

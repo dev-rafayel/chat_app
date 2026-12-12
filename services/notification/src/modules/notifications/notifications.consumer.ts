@@ -4,7 +4,7 @@ import {
 } from '@chat/shared';
 import type { KafkaMessage } from 'kafkajs';
 import type { Notification } from '../../db/schema.js';
-import { publishToUser } from '../../utils/deliver.js';
+import { publishToUserSafe } from '../../utils/deliver.js';
 import { consumer } from '../../utils/kafka.js';
 import { logger } from '../../utils/logger.js';
 import { RETRY_START_MS } from './notifications.constants.js';
@@ -14,9 +14,34 @@ import {
   removeMessageNotification,
 } from './notifications.service.js';
 
+let stopped = false; // set by stopConsumer(): no more restarts after it
+
+// kafkajs restarts the consumer by itself after errors it can retry
+// (restart: true). After the others it stops for good: log it and start
+// again ourselves. Registered once, here, not in startConsumer (it reruns).
+consumer.on(consumer.events.CRASH, ({ payload }) => {
+  logger.error(
+    { err: payload.error, restart: payload.restart },
+    'consumer crashed',
+  );
+  if (!payload.restart && !stopped) {
+    void consumer
+      .disconnect()
+      .catch(() => {})
+      .then(() => setTimeout(startConsumer, RETRY_START_MS));
+  }
+});
+
+// On shutdown: leave the Kafka group now, and don't start again after it
+export async function stopConsumer(): Promise<void> {
+  stopped = true;
+  await consumer.disconnect();
+}
+
 // Reads chat.messages and turns events into notifications.
 // If Kafka isn't up yet, tries again every RETRY_START_MS.
 export async function startConsumer(): Promise<void> {
+  if (stopped) return; // a retry timer that fired during shutdown
   try {
     await consumer.connect();
     // fromBeginning: the 1st time this group runs, read events sent before
@@ -44,47 +69,57 @@ async function handleMessage(message: KafkaMessage): Promise<void> {
 
   if (event.type === 'message.created') {
     const added = await addMessageNotification(event);
-    logger.debug(
-      { messageId: event.messageId, added: added !== null },
-      'message.created',
+    if (!added) {
+      // the same event a 2nd time: the row already exists
+      logger.debug({ messageId: event.messageId }, 'duplicate event, skipped');
+      return;
+    }
+    logger.info(
+      {
+        notificationId: added.id,
+        userId: added.userId,
+        messageId: added.messageId,
+      },
+      'notification created',
     );
-    if (added) await sendLiveBell(added);
+    await sendLiveBell(added);
   } else {
     const removed = await removeMessageNotification(event);
-    logger.debug(
-      { messageId: event.messageId, removed: removed.length },
-      'message.deleted',
-    );
-    for (const row of removed) await sendBellRemoved(row);
+    if (removed.length === 0) {
+      // no notification for it (or this delete event came twice)
+      logger.debug({ messageId: event.messageId }, 'nothing to remove');
+      return;
+    }
+    for (const row of removed) {
+      logger.info(
+        {
+          notificationId: row.id,
+          userId: row.userId,
+          messageId: row.messageId,
+        },
+        'notification removed',
+      );
+      await sendBellRemoved(row);
+    }
   }
 }
 
-// Tells the recipient's open tabs. Only logged if it fails: the row is
-// saved, so the bell still shows it after a reload. (Throwing would re-read
-// the event, but the 2nd insert does nothing, so it wouldn't be sent anyway.)
-async function sendLiveBell(row: Notification): Promise<void> {
-  try {
-    await publishToUser(row.userId, {
-      type: 'notification.new',
-      notification: toAppNotification(row),
-    });
-  } catch (err) {
-    logger.error({ err, notificationId: row.id }, 'live bell failed');
-  }
+// Live bell updates for the recipient's open tabs (publish failures are only
+// logged: throwing would re-read the event, but the 2nd insert / delete
+// does nothing, so nothing would be sent anyway)
+function sendLiveBell(row: Notification): Promise<void> {
+  return publishToUserSafe(row.userId, {
+    type: 'notification.new',
+    notification: toAppNotification(row),
+  });
 }
 
-// Tells the recipient's open tabs to drop it. Only logged if it fails:
-// the row is gone, so it's not in the bell after a reload either.
-async function sendBellRemoved(row: Notification): Promise<void> {
-  try {
-    await publishToUser(row.userId, {
-      type: 'notification.removed',
-      notificationId: row.id,
-      wasUnread: row.readAt === null,
-    });
-  } catch (err) {
-    logger.error({ err, notificationId: row.id }, 'live bell remove failed');
-  }
+function sendBellRemoved(row: Notification): Promise<void> {
+  return publishToUserSafe(row.userId, {
+    type: 'notification.removed',
+    notificationId: row.id,
+    wasUnread: row.readAt === null,
+  });
 }
 
 // bytes -> JSON -> checked event; null (and a warning) if it's not valid

@@ -64,6 +64,14 @@ export type NotificationRemovedEvent = {
   wasUnread: boolean;
 };
 
+// the bell was opened in one of your tabs: in every tab, mark the ones with
+// createdAt <= upTo as read and set the bell number to unreadCount
+export type NotificationReadEvent = {
+  type: 'notification.read';
+  upTo: string; // ISO date
+  unreadCount: number;
+};
+
 export type ServerEvent =
   | NewMessageEvent
   | MessageUpdatedEvent
@@ -73,4 +81,5 @@ export type ServerEvent =
   | ServerErrorEvent
   | ConversationReadEvent
   | NotificationNewEvent
-  | NotificationRemovedEvent;
+  | NotificationRemovedEvent
+  | NotificationReadEvent;
