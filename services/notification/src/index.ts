@@ -1,1 +1,3 @@
-console.log('notification service: not implemented yet');
+import { startConsumer } from './modules/notifications/notifications.consumer.js';
+
+void startConsumer();

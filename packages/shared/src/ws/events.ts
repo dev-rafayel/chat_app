@@ -1,4 +1,5 @@
 import type { ChatMessage } from '../chat/types.js';
+import type { AppNotification } from '../notifications/types.js';
 
 // Events the server sends to clients. Messages are still sent with
 // POST /messages; the chat service saves them and publishes message.new.
@@ -49,6 +50,20 @@ export type ConversationReadEvent = {
   messageId: string;
 };
 
+// a new notification for you: add it to the bell, unread count + 1
+export type NotificationNewEvent = {
+  type: 'notification.new';
+  notification: AppNotification;
+};
+
+// a notification was removed (its message was deleted): drop it from the
+// bell; if it was unread, unread count - 1
+export type NotificationRemovedEvent = {
+  type: 'notification.removed';
+  notificationId: string;
+  wasUnread: boolean;
+};
+
 export type ServerEvent =
   | NewMessageEvent
   | MessageUpdatedEvent
@@ -56,4 +71,6 @@ export type ServerEvent =
   | TypingEvent
   | PresenceEvent
   | ServerErrorEvent
-  | ConversationReadEvent;
+  | ConversationReadEvent
+  | NotificationNewEvent
+  | NotificationRemovedEvent;

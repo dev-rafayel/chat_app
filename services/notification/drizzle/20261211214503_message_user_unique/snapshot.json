@@ -1,0 +1,89 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "dacc16a7-a597-4a12-92b0-1b8e7a3fae2b",
+  "prevIds": [
+    "6ec899dd-c5b9-490f-9b62-6b99f2d6c1ff"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "notifications",
+        "notifications",
+        "notifications_message_idx"
+      ],
+      "writes": [
+        "s|idx|notifications.notifications_message_idx",
+        "n|idx|notifications.notifications_message_idx",
+        "e|idx|notifications.notifications_message_idx",
+        "n|rel|notifications.notifications_message_idx"
+      ],
+      "reads": [
+        "e|tbl|notifications.notifications",
+        "n|sch|notifications",
+        "e|col|notifications.notifications.message_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "notifications",
+        "notifications",
+        "notifications_message_user_unique"
+      ],
+      "writes": [
+        "s|idx|notifications.notifications_message_user_unique",
+        "n|idx|notifications.notifications_message_user_unique",
+        "e|idx|notifications.notifications_message_user_unique",
+        "n|rel|notifications.notifications_message_user_unique"
+      ],
+      "reads": [
+        "n|tbl|notifications.notifications",
+        "n|sch|notifications",
+        "n|col|notifications.notifications.message_id",
+        "n|col|notifications.notifications.user_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "notifications",
+        "table": "notifications",
+        "name": "notifications_message_user_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "message_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"notifications\",\"notifications_message_idx\"]"
+    }
+  ]
+}

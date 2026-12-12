@@ -1,0 +1,19 @@
+import {
+  DELIVER_CHANNEL,
+  type DeliverMessage,
+  type ServerEvent,
+} from '@chat/shared';
+import { redis } from './redis.js';
+import { logger } from './logger.js';
+
+// Hands an event to the ws-gateways: every gateway hears it,
+// the one holding `to`'s sockets sends it to that user's tabs.
+export async function publishToUser(
+  to: string,
+  event: ServerEvent,
+): Promise<void> {
+  const message: DeliverMessage = { to, event };
+  // how many gateways heard it (0 = none running: nobody gets it live)
+  const gateways = await redis.publish(DELIVER_CHANNEL, JSON.stringify(message));
+  logger.debug({ event: event.type, to, gateways }, 'event published');
+}
