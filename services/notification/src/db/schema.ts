@@ -6,6 +6,7 @@ import {
   timestamp,
   pgSchema,
   index,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 
 export const notificationsSchema = pgSchema('notifications');
@@ -33,8 +34,10 @@ export const notifications = notificationsSchema.table(
     index('notifications_user_unread_idx')
       .on(t.userId)
       .where(sql`${t.readAt} IS NULL`),
-    // remove the notification when its msg is deleted
-    index('notifications_message_idx').on(t.messageId),
+    // one notification per message per user: Kafka can deliver an event
+    // twice, the 2nd insert does nothing. message_id first, so it also finds
+    // the row to remove when its msg is deleted.
+    uniqueIndex('notifications_message_user_unique').on(t.messageId, t.userId),
   ],
 );
 
