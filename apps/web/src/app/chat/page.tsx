@@ -1,11 +1,12 @@
 'use client';
 
+import type { SidebarTab } from '@/components/chat/types';
 import { useState, useEffect } from 'react';
 import { Spinner } from '@/components/ui/Spinner';
 import { SidebarHeader } from '@/components/chat/SidebarHeader';
 import { ChatSearch } from '@/components/chat/ChatSearch';
 import { NewChatPanel } from '@/components/chat/NewChatPanel';
-import { matchesSearch } from '@/lib/users';
+import { matchesSearch, nameOf } from '@/lib/users';
 import { ChatHeader } from '@/components/chat/ChatHeader';
 import { MessageList } from '@/components/chat/MessageList';
 import { MessageComposer } from '@/components/chat/MessageComposer';
@@ -21,7 +22,8 @@ import { useMarkRead } from '@/lib/hooks/useMarkRead';
 import { logger } from '@/lib/logger';
 import { WelcomeName } from '@/components/chat/WelcomeName';
 import { SidebarTabs } from '@/components/chat/SidebarTabs';
-import type { SidebarTab } from '@/components/chat/types';
+import { NotificationBanner } from '@/components/chat/NotificationBanner';
+import { showPopup } from '@/lib/systemNotification';
 
 export default function ChatPage() {
   const { user, accessToken, loading, logout } = useRequireAuth();
@@ -66,8 +68,7 @@ export default function ChatPage() {
     onMessageDeleted,
     onRead,
     ...conversations
-  } =
-    useConversations(accessToken);
+  } = useConversations(accessToken);
 
   // deleting the message that is being edited: leave edit mode first
   function handleDeleted(messageId: string) {
@@ -129,13 +130,33 @@ export default function ChatPage() {
       handleDeleted(e.messageId);
       onMessageDeleted(e.conversationId, e.messageId);
     }
-    
+
     if (e.type === 'presence') {
       onPresence(e.userId, e.online);
     }
 
     if (e.type === 'conversation.read') {
       onRead(e.conversationId, e.messageId);
+    }
+
+    if (e.type === 'notification.new') {
+      if (visible && document.hasFocus()) return;
+
+      const item = conversations.items?.find(
+        (i) => i.user?.id === e.notification.actorId,
+      );
+      showPopup({
+        title: item?.user ? nameOf(item.user) : 'New message',
+        body: e.notification.preview,
+        tag: e.notification.id,
+        onClick: () => {
+          setTab('chats');
+          setNewChatOpen(false);
+          if (item?.user) {
+            selectUser(item.user);
+          }
+        },
+      });
     }
   });
 
@@ -180,6 +201,7 @@ export default function ChatPage() {
           </div>
         ) : (
           <div className="flex-1 overflow-y-auto p-3">
+            <NotificationBanner />
             <ChatSearch
               query={query}
               onQueryChange={setQuery}
