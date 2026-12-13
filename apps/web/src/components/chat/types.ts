@@ -1,4 +1,10 @@
-import type { ConversationItem, SearchUser, UiMessage } from '@/lib/types';
+import type { AVATAR_SIZE_CLASSES } from '@/constants';
+import type {
+  ConversationItem,
+  SearchUser,
+  UiMessage,
+  User,
+} from '@/lib/types';
 import type { AppNotification } from '@chat/shared';
 
 export type ChatSearchProps = {
@@ -70,7 +76,31 @@ export type WelcomeNameProps = {
   onClosed: () => void; // the card finished its leave animation
 };
 
-// what the sidebar shows: the chat list, or settings (not built yet)
+// the Settings tab in the sidebar: one row that opens your profile
+export type SettingsPanelProps = {
+  user: User;
+  profileOpen: boolean; // the row is highlighted while the profile is open
+  onOpenProfile: () => void;
+};
+
+// your profile on the right side
+export type ProfilePanelProps = {
+  user: User; // the logged-in user: avatar and name are shown at once
+  accessToken: string; // to load the rest of your profile (GET /auth/me)
+  onClose: () => void; // the × button
+};
+
+export type AvatarProps = {
+  name: string; // its first letter is shown in the circle
+  size: keyof typeof AVATAR_SIZE_CLASSES; // 'md' | 'lg'
+};
+
+export type ProfileRowProps = {
+  label: string;
+  value: string;
+};
+
+// what the sidebar shows: the chat list, notifications, or settings
 export type SidebarTab = 'chats' | 'activity' | 'settings';
 
 export type SidebarTabsProps = {

@@ -12,6 +12,13 @@ export type User = {
   avatarUrl: string | null;
 };
 
+// GET /auth/me: your own full profile (the Settings tab)
+export type Profile = User & {
+  email: string;
+  phone: string | null;
+  createdAt: string; // ISO date
+};
+
 export type AuthResponse = {
   user: User;
   accessToken: string;

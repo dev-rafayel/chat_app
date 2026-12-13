@@ -40,6 +40,7 @@ export const publicUserFields = {
   id: users.id,
   username: users.username,
   email: users.email,
+  phone: users.phone,
   displayName: users.displayName,
   avatarUrl: users.avatarUrl,
   createdAt: users.createdAt,

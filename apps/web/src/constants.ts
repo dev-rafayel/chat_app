@@ -13,3 +13,19 @@ export const TYPING_SHOW_MS = 5_000; // hide "typing…" after this long without
 // ACCOUNT_NOT_ACTIVATED_CODE in services/auth/src/modules/auth/constants.ts
 export const ACTIVATION_RESEND_SECONDS = 60; // wait between "resend email" clicks
 export const ACCOUNT_NOT_ACTIVATED_CODE = 'ACCOUNT_NOT_ACTIVATED';
+
+// Avatar circle: md = the row in the Settings tab, lg = the profile panel
+export const AVATAR_SIZE_CLASSES = {
+  md: 'h-12 w-12 text-xl',
+  lg: 'h-28 w-28 text-5xl',
+} as const;
+
+// Settings tab
+export const PROFILE_LOADING_TEXT = '…'; // in a row until GET /auth/me answers
+export const NOT_SET_TEXT = 'Not set'; // display name / phone not chosen
+// "Joined": e.g. "December 6, 2026" (in the viewer's language)
+export const JOINED_DATE_FORMAT: Intl.DateTimeFormatOptions = {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+};
