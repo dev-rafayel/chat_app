@@ -5,6 +5,7 @@ import type {
   UiMessage,
   User,
 } from '@/lib/types';
+import type { AppNotification } from '@chat/shared';
 
 export type ChatSearchProps = {
   query: string;
@@ -37,6 +38,10 @@ export type MessageListProps = {
   onStartEdit: (message: { id: string; body: string }) => void;
   editingId?: string; // the message being edited, highlighted
   onDelete: (messageId: string) => void;
+  // scroll to this message and flash it (opened from Activity / a pop-up);
+  // older pages are loaded until it's found
+  focusId?: string | null;
+  onFocused?: () => void; // found (or not there at all): clear focusId
 };
 
 // anything with a name to show: the logged-in User or a SearchUser
@@ -95,12 +100,26 @@ export type ProfileRowProps = {
   value: string;
 };
 
-// what the sidebar shows: the chat list, or settings
-export type SidebarTab = 'chats' | 'settings';
+// what the sidebar shows: the chat list, notifications, or settings
+export type SidebarTab = 'chats' | 'activity' | 'settings';
 
 export type SidebarTabsProps = {
   active: SidebarTab;
   onChange: (tab: SidebarTab) => void;
+  // red badges on the icons; 0 or missing = none.
+  // chats: how many PEOPLE have unread messages (not how many messages),
+  // activity: unread notifications
+  counts: Partial<Record<SidebarTab, number>>;
+};
+
+export type ActivityPanelProps = {
+  items: AppNotification[] | null; // null = still loading
+  freshIds: ReadonlySet<string>; // unread when Activity was opened: highlighted
+  hasMore: boolean; // there's a nextCursor: show "Load more"
+  onLoadMore: () => Promise<void>;
+  // who did it, if we know them (from the chat list); null = unknown
+  actorOf: (actorId: string) => SearchUser | null;
+  onOpen: (notification: AppNotification) => void; // a row was clicked
 };
 
 export type Result =

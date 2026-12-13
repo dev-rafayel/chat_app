@@ -16,6 +16,8 @@ import type {
   MessagesPage,
   SendMessageInput,
   WsTicketResponse,
+  UnreadCountResponse,
+  NotificationsPage,
 } from '@chat/shared';
 
 function send(path: string, options: RequestOptions, token?: string) {
@@ -265,5 +267,25 @@ export function editMessage(token: string, messageId: string, body: string) {
     method: 'PATCH',
     token,
     body: { body },
+  });
+}
+
+export function getUnreadCount(token: string) {
+  return api<UnreadCountResponse>('/notifications/unread-count', {
+    token,
+  });
+}
+
+export function getNotifications(token: string, before?: string) {
+  const params = new URLSearchParams(before ? { before } : {}).toString();
+  const query = params ? `?${params}` : '';
+  return api<NotificationsPage>(`/notifications${query}`, { token });
+}
+
+export function markNotificationsRead(token: string, upTo: string) {
+  return api<{ count: number }>('/notifications/read', {
+    method: 'POST',
+    token,
+    body: { upTo },
   });
 }
