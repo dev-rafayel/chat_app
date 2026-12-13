@@ -22,8 +22,20 @@ export const messageDeletedKafkaEventSchema = z.object({
   messageId: z.ulid(),
 });
 
+// Someone read a chat up to a message. Notification marks that chat's
+// notifications for them as read (up to that message).
+export const conversationReadKafkaEventSchema = z.object({
+  eventId: z.uuid(),
+  type: z.literal('conversation.read'),
+  occurredAt: z.iso.datetime(), // when it was read
+  conversationId: z.uuid(),
+  userId: z.uuid(), // who read it
+  messageId: z.ulid(), // the newest message they saw
+});
+
 // Every event in the chat.messages topic; `type` says which one.
 export const chatMessagesKafkaEventSchema = z.discriminatedUnion('type', [
   messageCreatedKafkaEventSchema,
   messageDeletedKafkaEventSchema,
+  conversationReadKafkaEventSchema,
 ]);
