@@ -39,3 +39,22 @@
     animation-delay: 0ms;
   }
 }
+
+/* a message opened from Activity / a pop-up: a short yellow glow */
+@keyframes message-flash {
+  0%,
+  40% {
+    box-shadow: 0 0 0 3px rgb(250 204 21 / 0.9);
+  }
+  100% {
+    box-shadow: 0 0 0 3px rgb(250 204 21 / 0);
+  }
+}
+.message-flash {
+  animation: message-flash 2s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .message-flash {
+    animation-duration: 0.01s;
+  }
+}

@@ -19,6 +19,8 @@ export function MessageList({
   onStartEdit,
   editingId,
   onDelete,
+  focusId,
+  onFocused,
 }: MessageListProps) {
   const listRef = useRef<HTMLUListElement>(null);
   const bottomRef = useRef<HTMLLIElement>(null);
@@ -65,6 +67,32 @@ export function MessageList({
     }
   }, [messages]);
 
+  // Jump to one message (opened from Activity or a pop-up). Declared after
+  // the effect above, so it runs after it and wins over "scroll to bottom".
+  // Not in the loaded pages yet: load older ones until it is, or until the
+  // start of the chat (then it's gone: just stop).
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!focusId || !list) return; // nothing to do, or still loading the chat
+
+    const target = list.querySelector<HTMLElement>(
+      `[data-message-id="${CSS.escape(focusId)}"]`,
+    );
+    if (target) {
+      target.scrollIntoView({ block: 'center' });
+      // flash it: a CSS animation on the DOM node, no React state needed
+      const bubble = target.firstElementChild;
+      bubble?.classList.remove('message-flash');
+      void (bubble as HTMLElement | null)?.offsetWidth; // restart if repeated
+      bubble?.classList.add('message-flash');
+      onFocused?.();
+    } else if (hasOlder) {
+      if (!loadingOlder) onLoadOlder(); // the next page may have it
+    } else {
+      onFocused?.(); // whole chat loaded and it's not there: give up
+    }
+  }, [messages, focusId, hasOlder, loadingOlder, onLoadOlder, onFocused]);
+
   if (messages.length === 0) {
     return (
       <div className="flex flex-1 items-center justify-center text-sm text-zinc-500">
@@ -107,6 +135,7 @@ export function MessageList({
           // and keeping the same key stops React re-creating it when it's confirmed
           <li
             key={m.clientMsgId}
+            data-message-id={m.id}
             className={`group flex max-w-[70%] flex-col ${mine ? 'items-end self-end' : 'items-start self-start'}`}
           >
             <div

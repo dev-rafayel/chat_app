@@ -1,6 +1,7 @@
 'use client';
 
 import type { SidebarTab } from '@/components/chat/types';
+import type { AppNotification } from '@chat/shared';
 import { useState, useEffect } from 'react';
 import { Spinner } from '@/components/ui/Spinner';
 import { SidebarHeader } from '@/components/chat/SidebarHeader';
@@ -23,7 +24,9 @@ import { logger } from '@/lib/logger';
 import { WelcomeName } from '@/components/chat/WelcomeName';
 import { SidebarTabs } from '@/components/chat/SidebarTabs';
 import { NotificationBanner } from '@/components/chat/NotificationBanner';
+import { ActivityPanel } from '@/components/chat/ActivityPanel';
 import { showPopup } from '@/lib/systemNotification';
+import { useNotifications } from '@/lib/hooks/useNotifications';
 
 export default function ChatPage() {
   const { user, accessToken, loading, logout } = useRequireAuth();
@@ -95,6 +98,39 @@ export default function ChatPage() {
 
   const typing = useTyping();
   const { isOnline, onPresence, reset } = usePresence();
+  const notifications = useNotifications(accessToken);
+  // the badge on the Chats tab: chats (people) with something unread,
+  // counted from the full list, not the search-filtered one
+  const unreadChats =
+    conversations.items?.filter((i) => i.conversation.unreadCount > 0)
+      .length ?? 0;
+
+  // the person behind a notification, if they're in the chat list
+  function actorOf(actorId: string) {
+    return (
+      conversations.items?.find((i) => i.user?.id === actorId)?.user ?? null
+    );
+  }
+
+  // opening Activity (tab or bell) marks what it shows as read, like Slack
+  function changeTab(next: SidebarTab) {
+    setTab(next);
+    if (next === 'activity') void notifications.open();
+  }
+
+  // the message to scroll to and flash once its chat is open
+  const [focusMessageId, setFocusMessageId] = useState<string | null>(null);
+
+  // a notification was clicked (Activity row or pop-up): open that chat
+  // at exactly that message
+  function openNotification(n: AppNotification) {
+    setTab('chats');
+    setNewChatOpen(false);
+    const actor = actorOf(n.actorId);
+    if (!actor) return;
+    setFocusMessageId(n.messageId);
+    selectUser(actor);
+  }
 
   const watchIds = [
     ...new Set([
@@ -139,23 +175,26 @@ export default function ChatPage() {
       onRead(e.conversationId, e.messageId);
     }
 
+    if (e.type === 'notification.read') {
+      notifications.onReadElsewhere(e.upTo, e.unreadCount);
+    }
+
+    if (e.type === 'notification.removed') {
+      notifications.onRemoved(e.notificationId, e.wasUnread);
+    }
+
     if (e.type === 'notification.new') {
+      // the bell always counts it; the pop-up only when you're not looking
+      notifications.onNew(e.notification);
       if (visible && document.hasFocus()) return;
 
-      const item = conversations.items?.find(
-        (i) => i.user?.id === e.notification.actorId,
-      );
+      const n = e.notification;
+      const actor = actorOf(n.actorId);
       showPopup({
-        title: item?.user ? nameOf(item.user) : 'New message',
-        body: e.notification.preview,
-        tag: e.notification.id,
-        onClick: () => {
-          setTab('chats');
-          setNewChatOpen(false);
-          if (item?.user) {
-            selectUser(item.user);
-          }
-        },
+        title: actor ? nameOf(actor) : 'New message',
+        body: n.preview,
+        tag: n.id,
+        onClick: () => openNotification(n),
       });
     }
   });
@@ -187,6 +226,17 @@ export default function ChatPage() {
         {tab === 'settings' ? (
           <div className="flex flex-1 items-center justify-center p-6 text-sm text-zinc-500">
             Settings are coming soon
+          </div>
+        ) : tab === 'activity' ? (
+          <div className="flex-1 overflow-y-auto p-3">
+            <ActivityPanel
+              items={notifications.items}
+              freshIds={notifications.freshIds}
+              hasMore={notifications.nextCursor !== null}
+              onLoadMore={notifications.loadMore}
+              actorOf={actorOf}
+              onOpen={openNotification}
+            />
           </div>
         ) : newChatOpen ? (
           <div className="flex-1 overflow-y-auto p-3">
@@ -224,7 +274,14 @@ export default function ChatPage() {
             </div>
           </div>
         )}
-        <SidebarTabs active={tab} onChange={setTab} />
+        <SidebarTabs
+          active={tab}
+          onChange={changeTab}
+          counts={{
+            chats: unreadChats,
+            activity: notifications.unreadCount,
+          }}
+        />
       </aside>
 
       <main className="flex flex-1 flex-col">
@@ -248,6 +305,8 @@ export default function ChatPage() {
                 if (editing?.id === id) setEditing(null);
                 remove(id);
               }}
+              focusId={focusMessageId}
+              onFocused={() => setFocusMessageId(null)}
             />
             <MessageComposer
               // a new key = a fresh composer whose draft starts from the
