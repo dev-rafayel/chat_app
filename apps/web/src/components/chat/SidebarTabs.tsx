@@ -1,3 +1,4 @@
+import { BellIcon } from './BellIcon';
 import type { SidebarTab, SidebarTabsProps } from './types';
 
 // Two chat bubbles; filled when the tab is active
@@ -40,11 +41,12 @@ function SettingsIcon() {
 
 const tabs: { id: SidebarTab; label: string }[] = [
   { id: 'chats', label: 'Chats' },
+  { id: 'activity', label: 'Activity' },
   { id: 'settings', label: 'Settings' },
 ];
 
 // The bar at the bottom of the sidebar: switches what the sidebar shows
-export function SidebarTabs({ active, onChange }: SidebarTabsProps) {
+export function SidebarTabs({ active, onChange, counts }: SidebarTabsProps) {
   return (
     <nav
       aria-label="Sections"
@@ -52,6 +54,7 @@ export function SidebarTabs({ active, onChange }: SidebarTabsProps) {
     >
       {tabs.map((tab) => {
         const isActive = tab.id === active;
+        const count = counts[tab.id] ?? 0;
         return (
           <button
             key={tab.id}
@@ -62,12 +65,25 @@ export function SidebarTabs({ active, onChange }: SidebarTabsProps) {
               isActive ? 'text-zinc-900' : 'text-zinc-400 hover:text-zinc-600'
             }`}
           >
-            {tab.id === 'chats' ? (
-              <ChatsIcon active={isActive} />
-            ) : (
-              <SettingsIcon />
-            )}
+            <span className="relative">
+              {tab.id === 'chats' && <ChatsIcon active={isActive} />}
+              {tab.id === 'activity' && <BellIcon className="h-6 w-6" />}
+              {tab.id === 'settings' && <SettingsIcon />}
+              {count > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-1 left-3.5 h-[18px] min-w-[18px] rounded-full bg-red-500 px-1 text-center text-[10px] leading-[18px] font-semibold text-white"
+                >
+                  {count > 99 ? '99+' : count}
+                </span>
+              )}
+            </span>
             {tab.label}
+            {count > 0 && (
+              <span className="sr-only">
+                , {count} {tab.id === 'chats' ? 'with unread messages' : 'unread'}
+              </span>
+            )}
           </button>
         );
       })}
