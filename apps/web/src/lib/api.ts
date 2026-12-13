@@ -2,6 +2,7 @@ import type {
   RequestOptions,
   AuthResponse,
   User,
+  Profile,
   MessageResponse,
   ResetCodeResponse,
   SearchUser,
@@ -143,6 +144,11 @@ export function logout() {
 
 export function me(accessToken: string) {
   return api<{ user: User }>('/auth/me', { token: accessToken });
+}
+
+// the same endpoint, typed with everything it returns (email, phone, ...)
+export function getProfile(accessToken: string) {
+  return api<{ user: Profile }>('/auth/me', { token: accessToken });
 }
 
 // password reset

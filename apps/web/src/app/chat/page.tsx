@@ -23,6 +23,8 @@ import { logger } from '@/lib/logger';
 import { WelcomeName } from '@/components/chat/WelcomeName';
 import { SidebarTabs } from '@/components/chat/SidebarTabs';
 import { NotificationBanner } from '@/components/chat/NotificationBanner';
+import { SettingsPanel } from '@/components/chat/SettingsPanel';
+import { ProfilePanel } from '@/components/chat/ProfilePanel';
 import { showPopup } from '@/lib/systemNotification';
 
 export default function ChatPage() {
@@ -81,6 +83,8 @@ export default function ChatPage() {
   const [tab, setTab] = useState<SidebarTab>('chats');
   // the "New chat" panel (find by phone) replaces the chat list while open
   const [newChatOpen, setNewChatOpen] = useState(false);
+  // your profile on the right (opened from the Settings tab)
+  const [profileOpen, setProfileOpen] = useState(false);
   const searching = query.trim() !== '';
   // a chat whose user didn't load can't match a name: hidden while searching
   const shownItems = searching
@@ -90,8 +94,17 @@ export default function ChatPage() {
     : conversations.items;
 
   const visible = useVisible();
+  // your profile replaces the chat on the right: the chat is not on screen
+  const profileShown = tab === 'settings' && profileOpen;
+  const chatOnScreen = visible && !profileShown;
   const newestId = messages.findLast((m) => m.id)?.id;
-  useMarkRead(accessToken, active?.conversation?.id, newestId, visible, onRead);
+  useMarkRead(
+    accessToken,
+    active?.conversation?.id,
+    newestId,
+    chatOnScreen,
+    onRead,
+  );
 
   const typing = useTyping();
   const { isOnline, onPresence, reset } = usePresence();
@@ -112,7 +125,7 @@ export default function ChatPage() {
       receive(e.message);
 
       const lookingAtIt =
-        visible && e.message.conversationId === active?.conversation?.id;
+        chatOnScreen && e.message.conversationId === active?.conversation?.id;
       onMessage(e.message, e.message.authorId !== user?.id && !lookingAtIt);
       typing.clear(e.message.authorId);
     }
@@ -185,9 +198,11 @@ export default function ChatPage() {
       <aside className="flex w-80 shrink-0 flex-col border-r border-zinc-200 bg-white">
         <SidebarHeader user={user} onLogout={logout} />
         {tab === 'settings' ? (
-          <div className="flex flex-1 items-center justify-center p-6 text-sm text-zinc-500">
-            Settings are coming soon
-          </div>
+          <SettingsPanel
+            user={user}
+            profileOpen={profileOpen}
+            onOpenProfile={() => setProfileOpen(true)}
+          />
         ) : newChatOpen ? (
           <div className="flex-1 overflow-y-auto p-3">
             <NewChatPanel
@@ -228,7 +243,14 @@ export default function ChatPage() {
       </aside>
 
       <main className="flex flex-1 flex-col">
-        {active ? (
+        {/* only on the Settings tab: back on Chats, the chat shows again */}
+        {profileShown ? (
+          <ProfilePanel
+            user={user}
+            accessToken={accessToken}
+            onClose={() => setProfileOpen(false)}
+          />
+        ) : active ? (
           <>
             <ChatHeader
               user={active.user}
