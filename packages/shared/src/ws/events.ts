@@ -1,4 +1,4 @@
-import type { ChatMessage } from '../chat/types.js';
+import type { ChatMessage, MessageReaction } from '../chat/types.js';
 import type { AppNotification } from '../notifications/types.js';
 
 // Events the server sends to clients. Messages are still sent with
@@ -21,6 +21,16 @@ export type MessageDeletedEvent = {
   type: 'message.deleted';
   conversationId: string;
   messageId: string;
+};
+
+// a message's reactions changed: replace its whole list with this one.
+// The full list, not "+❤️": if events arrive out of order or one is
+// missed, the next one still leaves the right state
+export type MessageReactionsEvent = {
+  type: 'message.reactions';
+  conversationId: string;
+  messageId: string;
+  reactions: MessageReaction[];
 };
 
 // "fromUserId is typing to you" (not saved anywhere)
@@ -85,6 +95,7 @@ export type ServerEvent =
   | NewMessageEvent
   | MessageUpdatedEvent
   | MessageDeletedEvent
+  | MessageReactionsEvent
   | TypingEvent
   | PresenceEvent
   | ServerErrorEvent

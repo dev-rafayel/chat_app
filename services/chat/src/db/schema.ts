@@ -82,6 +82,33 @@ export const messages = chatSchema.table(
 export type Message = typeof messages.$inferSelect;
 export type NewMessage = typeof messages.$inferInsert;
 
+// One reaction per person per message (the primary key): picking another
+// emoji replaces it (upsert). Soft-deleting a message deletes these in the
+// same transaction; the cascade covers a hard delete.
+export const messageReactions = chatSchema.table(
+  'message_reactions',
+  {
+    messageId: text('message_id')
+      .notNull()
+      .references(() => messages.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull(),
+    emoji: text('emoji').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.messageId, t.userId] }),
+    check(
+      'message_reactions_emoji_length',
+      sql`char_length(${t.emoji}) BETWEEN 1 AND 32`,
+    ),
+  ],
+);
+
+export type MessageReaction = typeof messageReactions.$inferSelect;
+export type NewMessageReaction = typeof messageReactions.$inferInsert;
+
 // Events waiting to be sent to Kafka. Written in the same transaction as the
 // change they describe; the relay sends rows with sent_at NULL, oldest first.
 export const outbox = chatSchema.table(

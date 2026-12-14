@@ -11,6 +11,19 @@ export type ChatMessage = {
   clientMsgId: string;
   createdAt: string; // ISO date, e.g. "2026-12-05T12:00:00.000Z"
   editedAt: string | null; // ISO date of the last edit; null = never edited
+  // Only in history pages. Missing = "not included here", NOT "none":
+  // message.new / message.updated leave it out, and the client keeps what
+  // it has. Reactions change only through message.reactions events.
+  reactions?: MessageReaction[];
+};
+
+export type MessageReaction = {
+  emoji: string;
+  userId: string;
+};
+
+export type ReactionsResponse = {
+  reactions: MessageReaction[];
 };
 
 // Request bodies (shapes from the schemas in messages.ts)
