@@ -138,7 +138,7 @@ export function MessageList({
           <li
             key={m.clientMsgId}
             data-message-id={m.id}
-            className={`group flex max-w-[70%] flex-col ${mine ? 'items-end self-end' : 'items-start self-start'}`}
+            className={`group flex max-w-[80%] flex-col ${mine ? 'items-end self-end' : 'items-start self-start'}`}
           >
             {/* the bubble, with the reaction button beside it (on the inner side) */}
             <div
@@ -150,7 +150,7 @@ export function MessageList({
                 className={`relative min-w-0 ${m.reactions.length > 0 ? 'mb-4' : ''}`}
               >
                 <div
-                  className={`whitespace-pre-wrap wrap-anywhere rounded-2xl px-3 py-2 text-sm ${
+                  className={`max-w-[calc(58ch+1.5rem)] whitespace-pre-wrap wrap-anywhere rounded-2xl px-3 py-2 text-sm ${
                     mine
                       ? 'bg-zinc-900 text-white'
                       : 'bg-white text-zinc-900 ring-1 ring-zinc-200'
