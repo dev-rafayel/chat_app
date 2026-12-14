@@ -18,6 +18,32 @@ export const editMessageRequestSchema = z.object({
   body: editMessageSchema,
 });
 
+const SINGLE_EMOJI = /^\p{RGI_Emoji}$/v;
+
+const emojiSchema = z
+  .string({ error: 'Emoji is required' })
+  .max(32) // the db check allows up to 32
+  .refine((value) => SINGLE_EMOJI.test(value), {
+    error: 'Must be a single emoji',
+  });
+
+// PUT /messages/:messageId/reaction { emoji }: set yours, or replace it
+export const setReactionRequestSchema = z.object({
+  params: z.object({
+    messageId: ulidSchema,
+  }),
+  body: z.object({
+    emoji: emojiSchema,
+  }),
+});
+
+// DELETE /messages/:messageId/reaction: remove yours
+export const removeReactionRequestSchema = z.object({
+  params: z.object({
+    messageId: ulidSchema,
+  }),
+});
+
 export const deleteMessageRequestSchema = z.object({
   params: z.object({
     messageId: ulidSchema,

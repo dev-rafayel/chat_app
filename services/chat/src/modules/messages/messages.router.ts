@@ -4,11 +4,14 @@ import { authenticate } from '../../middleware/authenticate.js';
 import { deleteMessage } from './delete.service.js';
 import { editMessage } from './edit.service.js';
 import { getHistory } from './history.service.js';
+import { removeReaction, setReaction } from './reaction.service.js';
 import {
   editMessageRequestSchema,
   deleteMessageRequestSchema,
   historyRequestSchema,
+  removeReactionRequestSchema,
   sendMessageRequestSchema,
+  setReactionRequestSchema,
 } from './messages.schemas.js';
 import { sendMessage } from './messages.service.js';
 import type {
@@ -74,6 +77,49 @@ messagesRouter.delete(
     await deleteMessage(authorId, messageId);
     req.log.info({ messageId, authorId }, 'message deleted');
     res.status(204).end(); // done, nothing to send back
+  },
+);
+
+// set or replace yours
+messagesRouter.put(
+  '/:messageId/reaction',
+  authenticate,
+  validate(setReactionRequestSchema),
+  async (req, res) => {
+    const userId = req.user!.userId;
+    const { messageId } = req.params as MessageParams;
+
+    const { conversationId, reactions, changed } = await setReaction(
+      userId,
+      messageId,
+      req.body.emoji,
+    );
+    req.log.info(
+      { messageId, conversationId, userId, changed },
+      'reaction set',
+    );
+    res.json({ reactions });
+  },
+);
+
+// DELETE /messages/:messageId/reaction: remove yours
+messagesRouter.delete(
+  '/:messageId/reaction',
+  authenticate,
+  validate(removeReactionRequestSchema),
+  async (req, res) => {
+    const userId = req.user!.userId;
+    const { messageId } = req.params as MessageParams;
+
+    const { conversationId, reactions, changed } = await removeReaction(
+      userId,
+      messageId,
+    );
+    req.log.info(
+      { messageId, conversationId, userId, changed },
+      'reaction removed',
+    );
+    res.json({ reactions });
   },
 );
 

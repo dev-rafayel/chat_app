@@ -35,3 +35,22 @@ export const CHAT_FILTERS = [
   { value: 'all', label: 'All' },
   { value: 'favorites', label: 'Favorites' },
 ] as const;
+
+// the reaction picker's top row: the emoji you used last, newest first
+export const RECENT_EMOJIS_MAX = 12;
+export const RECENT_EMOJIS_KEY = 'recent-emojis'; // localStorage
+// fills the row until you've used 12 of your own
+export const DEFAULT_RECENT_EMOJIS = [
+  '❤️',
+  '😂',
+  '😮',
+  '😢',
+  '😡',
+  '👍',
+  '🔥',
+  '👏',
+  '🙏',
+  '😍',
+  '🎉',
+  '💯',
+];

@@ -10,6 +10,7 @@ import {
 import { CONVERSATION_NOT_FOUND } from './messages.constants.js';
 import { toChatMessage } from './messages.mapper.js';
 import type { HistoryQuery } from './messages.types.js';
+import { getReactions } from './reaction.service.js';
 
 // 404 (not 403): a stranger shouldn't learn that the chat exists
 export async function assertParticipant(
@@ -51,7 +52,14 @@ export async function getHistory(
     .orderBy(desc(messages.id)) // newest first
     .limit(limit + 1); // +1: tells us if there are more
 
-  return toPage(rows, limit);
+  const page = toPage(rows, limit);
+
+  // + their reactions
+  const reactions = await getReactions(page.messages.map((m) => m.id));
+  for (const message of page.messages) {
+    message.reactions = reactions.get(message.id) ?? [];
+  }
+  return page;
 }
 
 // limit + 1 rows (newest first) -> one page (oldest first) + the cursor
