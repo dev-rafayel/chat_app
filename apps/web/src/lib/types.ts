@@ -1,3 +1,5 @@
+import type { MessageReaction } from '@chat/shared';
+
 export type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
@@ -56,6 +58,7 @@ export type UiMessage = {
   createdAt: string;
   editedAt: string | null;
   status: 'sending' | 'sent' | 'failed';
+  reactions: MessageReaction[];
 };
 
 // the chat open on the right: who it's with, and its conversation
@@ -82,4 +85,10 @@ export type PopupOptions = {
   body: string;
   tag: string;
   onClick: () => void;
+};
+
+export type ReactionChip = {
+  emoji: string;
+  count: number; // how many people reacted with it
+  mine: boolean;
 };
