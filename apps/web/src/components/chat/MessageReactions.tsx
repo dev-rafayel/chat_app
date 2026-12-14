@@ -30,7 +30,7 @@ export function ReactionChips({
 
   return (
     <div
-      className={`absolute top-full z-10 -mt-2 flex gap-0.5 ${mine ? 'left-0' : 'right-0'}`}
+      className={`absolute top-full z-10 -mt-2 flex gap-0.5 ${mine ? 'right-0' : 'left-0'}`}
     >
       {chips.map((chip) => (
         <button

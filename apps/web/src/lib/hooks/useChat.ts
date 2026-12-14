@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useReducer, useRef, useState } from 'react';
 import type { ChatMessage, MessageReaction } from '@chat/shared';
 import {
   deleteMessage,
@@ -11,25 +11,20 @@ import {
 } from '@/lib/api';
 import { ApiError } from '@/lib/apiError';
 import { errorContext, logger } from '@/lib/logger';
-import { toUiMessage } from '@/lib/messages';
+import { messagesReducer } from '@/lib/messagesReducer';
 import type { ActiveChat, SearchUser, UiMessage } from '@/lib/types';
 import { nameOf } from '@/lib/users';
 
-// server messages not already in `known` (matched by clientMsgId, which is
-// how a pending bubble and its saved copy are recognised as the same message)
-function onlyNew(page: ChatMessage[], known: UiMessage[]): UiMessage[] {
-  const seen = new Set(known.map((m) => m.clientMsgId));
-  return page.filter((m) => !seen.has(m.clientMsgId)).map(toUiMessage);
-}
-
 // Everything about the open chat: which one it is, its messages, history
 // and sending. The page only lays things out.
+// How the message list changes lives in messagesReducer: this hook does the
+// async work (API calls, errors, logging), then dispatches what happened.
 //
 // myId / token may be missing on the first renders (auth still loading);
 // hooks can't be called conditionally, so the actions just do nothing then.
 export function useChat(myId: string | undefined, token: string | null) {
   const [active, setActive] = useState<ActiveChat | null>(null);
-  const [messages, setMessages] = useState<UiMessage[]>([]);
+  const [messages, dispatch] = useReducer(messagesReducer, []);
   const [openError, setOpenError] = useState<string | null>(null);
 
   // history paging: the cursor for the next older page (null = reached the start)
@@ -52,7 +47,7 @@ export function useChat(myId: string | undefined, token: string | null) {
     const seq = ++openSeq.current;
 
     setOpenError(null);
-    setMessages([]); // a different chat: drop the previous chat's bubbles
+    dispatch({ type: 'cleared' }); // a different chat: drop the previous chat's bubbles
     setNextCursor(null);
     loadingOlderRef.current = false;
     setLoadingOlder(false);
@@ -85,16 +80,7 @@ export function useChat(myId: string | undefined, token: string | null) {
     try {
       const page = await getMessages(token, conversationId);
       if (seq !== openSeq.current) return;
-      // history first, then anything sent while the page was loading
-      // (unless the page already contains it)
-      setMessages((prev) => {
-        const history = page.messages.map(toUiMessage);
-        const inHistory = new Set(history.map((m) => m.clientMsgId));
-        return [
-          ...history,
-          ...prev.filter((m) => !inHistory.has(m.clientMsgId)),
-        ];
-      });
+      dispatch({ type: 'historyLoaded', messages: page.messages });
       setNextCursor(page.nextCursor);
     } catch (err) {
       if (seq !== openSeq.current) return;
@@ -119,7 +105,7 @@ export function useChat(myId: string | undefined, token: string | null) {
     try {
       const page = await getMessages(token, conversationId, nextCursor);
       if (seq !== openSeq.current) return;
-      setMessages((prev) => [...onlyNew(page.messages, prev), ...prev]);
+      dispatch({ type: 'olderLoaded', messages: page.messages });
       setNextCursor(page.nextCursor);
     } catch (err) {
       logger.warn('older messages failed', {
@@ -135,17 +121,6 @@ export function useChat(myId: string | undefined, token: string | null) {
     }
   }
 
-  // replace one bubble, found by clientMsgId. Functional update: the response
-  // arrives later, and `messages` from this render may be out of date by then.
-  function updateMessage(
-    clientMsgId: string,
-    next: (m: UiMessage) => UiMessage,
-  ) {
-    setMessages((prev) =>
-      prev.map((m) => (m.clientMsgId === clientMsgId ? next(m) : m)),
-    );
-  }
-
   // Sends (or re-sends) one message. A retry reuses the same clientMsgId,
   // so the server returns the saved copy instead of storing a duplicate.
   async function deliver(toUserId: string, clientMsgId: string, body: string) {
@@ -157,7 +132,7 @@ export function useChat(myId: string | undefined, token: string | null) {
         clientMsgId,
         body,
       });
-      updateMessage(clientMsgId, () => toUiMessage(message));
+      dispatch({ type: 'sent', clientMsgId, message });
       // ids only, never the text. ms = how long the user saw "sending"
       logger.info('message sent', {
         messageId: message.id,
@@ -187,7 +162,7 @@ export function useChat(myId: string | undefined, token: string | null) {
           : prev,
       );
     } catch (err) {
-      updateMessage(clientMsgId, (m) => ({ ...m, status: 'failed' }));
+      dispatch({ type: 'failed', clientMsgId });
       logger.warn('message send failed', { clientMsgId, ...errorContext(err) });
     }
   }
@@ -197,9 +172,9 @@ export function useChat(myId: string | undefined, token: string | null) {
     const clientMsgId = crypto.randomUUID();
 
     // optimistic: show the bubble right away, before the server answers
-    setMessages((prev) => [
-      ...prev,
-      {
+    dispatch({
+      type: 'sending',
+      message: {
         clientMsgId,
         body,
         authorId: myId,
@@ -208,7 +183,7 @@ export function useChat(myId: string | undefined, token: string | null) {
         status: 'sending',
         reactions: [],
       },
-    ]);
+    });
 
     deliver(active.user.id, clientMsgId, body);
   }
@@ -217,28 +192,18 @@ export function useChat(myId: string | undefined, token: string | null) {
     const failed = messages.find((m) => m.clientMsgId === clientMsgId);
     if (!active || !failed) return;
 
-    updateMessage(clientMsgId, (m) => ({ ...m, status: 'sending' }));
+    dispatch({ type: 'retrying', clientMsgId });
     logger.info('message retry', { clientMsgId });
     deliver(active.user.id, clientMsgId, failed.body);
   }
 
-  // an edited message (from PATCH, or the socket's message.updated): replace
-  // the one with this id. Only replaces, never adds: an edit of a message
-  // that isn't on screen (another chat, not loaded yet) changes nothing.
+  // for the socket events in page.tsx (message.updated / .reactions / .deleted)
   function applyEdit(message: ChatMessage) {
-    setMessages((prev) =>
-      prev.map((m) =>
-        m.id === message.id
-          ? { ...toUiMessage(message), reactions: m.reactions }
-          : m,
-      ),
-    );
+    dispatch({ type: 'edited', message });
   }
 
   function applyReactions(messageId: string, reactions: MessageReaction[]) {
-    setMessages((prev) =>
-      prev.map((m) => (m.id === messageId ? { ...m, reactions } : m)),
-    );
+    dispatch({ type: 'reactionsChanged', messageId, reactions });
   }
 
   async function react(message: UiMessage, emoji: string) {
@@ -270,7 +235,7 @@ export function useChat(myId: string | undefined, token: string | null) {
   }
 
   function applyDelete(messageId: string) {
-    setMessages((prev) => prev.filter((m) => m.id !== messageId));
+    dispatch({ type: 'deleted', messageId });
   }
 
   async function remove(messageId: string) {
@@ -310,14 +275,7 @@ export function useChat(myId: string | undefined, token: string | null) {
       mine: message.authorId === myId,
     });
 
-    setMessages(
-      (prev) =>
-        prev.some((m) => m.clientMsgId === message.clientMsgId)
-          ? prev.map((m) =>
-              m.clientMsgId === message.clientMsgId ? toUiMessage(message) : m,
-            ) // replace
-          : [...prev, toUiMessage(message)], // add
-    );
+    dispatch({ type: 'received', message });
 
     if (!active.conversation) {
       setActive({

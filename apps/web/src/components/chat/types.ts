@@ -164,6 +164,29 @@ export type SidebarTabsProps = {
   counts: Partial<Record<SidebarTab, number>>;
 };
 
+// the left column (components/chat/Sidebar.tsx)
+export type SidebarProps = {
+  user: User;
+  onLogout: () => void;
+  tab: SidebarTab;
+  onTabChange: (tab: SidebarTab) => void;
+  counts: SidebarTabsProps['counts'];
+  settingsView: SettingsView | null; // Settings: that row is highlighted
+  onOpenSettings: (view: SettingsView) => void;
+  favoriteIds: ReadonlySet<string>; // for the Favorites chip
+  favoritesCount: number; // shown on the Settings → Favorites row
+  activity: ActivityPanelProps; // passed straight to the Activity tab
+  newChatOpen: boolean; // "New chat" (find by phone) replaces the chat list
+  onNewChatOpenChange: (open: boolean) => void;
+  // the chat list; filtered by the search box inside the sidebar
+  conversations: Pick<
+    ConversationListProps,
+    'items' | 'loading' | 'error' | 'activeId' | 'isOnline'
+  >;
+  openError: string | null; // a chat failed to open: shown above the list
+  onSelectUser: (user: SearchUser) => void; // open the chat with them
+};
+
 export type ActivityPanelProps = {
   items: AppNotification[] | null; // null = still loading
   freshIds: ReadonlySet<string>; // unread when Activity was opened: highlighted

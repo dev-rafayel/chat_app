@@ -1,20 +1,11 @@
 'use client';
 
-import type {
-  ChatFilter,
-  SettingsView,
-  SidebarTab,
-} from '@/components/chat/types';
+import type { SettingsView, SidebarTab } from '@/components/chat/types';
 import { FavoritesPanel } from '@/components/chat/FavoritesPanel';
-import { ChatFilters } from '@/components/chat/ChatFilters';
 import { useFavorites } from '@/lib/hooks/useFavorites';
 import type { AppNotification } from '@chat/shared';
 import { useState, useEffect } from 'react';
 import { Spinner } from '@/components/ui/Spinner';
-import { SidebarHeader } from '@/components/chat/SidebarHeader';
-import { ChatSearch } from '@/components/chat/ChatSearch';
-import { NewChatPanel } from '@/components/chat/NewChatPanel';
-import { matchesSearch, nameOf } from '@/lib/users';
 import { ChatHeader } from '@/components/chat/ChatHeader';
 import { MessageList } from '@/components/chat/MessageList';
 import { MessageComposer } from '@/components/chat/MessageComposer';
@@ -22,19 +13,14 @@ import { useRequireAuth } from '@/lib/hooks/useRequireAuth';
 import { useChat } from '@/lib/hooks/useChat';
 import { useChatSocket } from '@/lib/hooks/useChatSockets';
 import { useConversations } from '@/lib/hooks/useConversations';
-import { ConversationList } from '@/components/chat/ConversationList';
 import { useTyping } from '@/lib/hooks/useTyping';
 import { usePresence } from '@/lib/hooks/usePresence';
 import { useVisible } from '@/lib/hooks/useVisible';
 import { useMarkRead } from '@/lib/hooks/useMarkRead';
-import { logger } from '@/lib/logger';
+import { handleChatEvent } from '@/lib/chatEvents';
 import { WelcomeName } from '@/components/chat/WelcomeName';
-import { SidebarTabs } from '@/components/chat/SidebarTabs';
-import { NotificationBanner } from '@/components/chat/NotificationBanner';
-import { SettingsPanel } from '@/components/chat/SettingsPanel';
+import { Sidebar } from '@/components/chat/Sidebar';
 import { ProfilePanel } from '@/components/chat/ProfilePanel';
-import { ActivityPanel } from '@/components/chat/ActivityPanel';
-import { showPopup } from '@/lib/systemNotification';
 import { useNotifications } from '@/lib/hooks/useNotifications';
 
 export default function ChatPage() {
@@ -90,26 +76,12 @@ export default function ChatPage() {
     applyDelete(messageId);
   }
 
-  // the chat search text: filters the loaded chat list, nothing is fetched
-  const [query, setQuery] = useState('');
   const [tab, setTab] = useState<SidebarTab>('chats');
   // the "New chat" panel (find by phone) replaces the chat list while open
   const [newChatOpen, setNewChatOpen] = useState(false);
   // your profile or favorites on the right (opened from the Settings tab)
   const [settingsView, setSettingsView] = useState<SettingsView | null>(null);
-  // the All · Favorites chips
-  const [filter, setFilter] = useState<ChatFilter>('all');
   const favorites = useFavorites(accessToken);
-  const searching = query.trim() !== '';
-  // chip first, then the search text. A chat whose user didn't load can't
-  // match a name or be a favorite: hidden then.
-  const shownItems =
-    conversations.items?.filter((i) => {
-      if (filter === 'favorites' && !(i.user && favorites.ids.has(i.user.id)))
-        return false;
-      if (searching && !(i.user && matchesSearch(i.user, query))) return false;
-      return true;
-    }) ?? null;
   // the people behind favorites.ids, for the Favorites panel (names come
   // from the chat list; someone not in it can't be shown)
   const favoritePeople =
@@ -174,79 +146,23 @@ export default function ChatPage() {
   ].slice(0, 100);
   const watchKey = watchIds.join(','); // a string: the same ids = the same key
 
-  const { sendEvent, connected } = useChatSocket(accessToken, (e) => {
-    // debug: every live event (typing is skipped: one every few seconds)
-    if (e.type !== 'typing') logger.debug('socket event', { type: e.type });
-
-    if (e.type === 'message.new') {
-      receive(e.message);
-
-      const lookingAtIt =
-        chatOnScreen && e.message.conversationId === active?.conversation?.id;
-      onMessage(e.message, e.message.authorId !== user?.id && !lookingAtIt);
-      typing.clear(e.message.authorId);
-    }
-
-    if (e.type === 'typing') {
-      typing.onTyping(e.fromUserId);
-    }
-
-    if (e.type === 'message.updated') {
-      applyEdit(e.message);
-      onMessageUpdated(e.message);
-    }
-
-    if (e.type === 'message.deleted') {
-      handleDeleted(e.messageId);
-      onMessageDeleted(e.conversationId, e.messageId);
-    }
-
-    if (e.type === 'presence') {
-      onPresence(e.userId, e.online);
-    }
-
-    if (e.type === 'conversation.read') {
-      onRead(e.conversationId, e.messageId);
-    }
-
-    if (e.type === 'notification.read') {
-      notifications.onReadElsewhere(e.upTo, e.unreadCount);
-    }
-
-    if (e.type === 'notification.chat_read') {
-      notifications.onChatRead(
-        e.conversationId,
-        e.upToMessageId,
-        e.unreadCount,
-      );
-    }
-
-    if (e.type === 'notification.removed') {
-      notifications.onRemoved(e.notificationId, e.wasUnread);
-    }
-
-    if (e.type === 'notification.new') {
-      // the bell always counts it; the pop-up only when you're not looking
-      notifications.onNew(e.notification);
-      if (visible && document.hasFocus()) return;
-
-      const n = e.notification;
-      const actor = actorOf(n.actorId);
-      showPopup({
-        title: actor ? nameOf(actor) : 'New message',
-        body: n.preview,
-        tag: n.id,
-        onClick: () => openNotification(n),
-      });
-    }
-
-    if (e.type === 'message.reactions') {
-      if (e.conversationId === active?.conversation?.id) {
-        applyReactions(e.messageId, e.reactions);
-      }
-      return;
-    }
-  });
+  // every live event goes through handleChatEvent (lib/chatEvents.ts),
+  // with what it needs from this page
+  const { sendEvent, connected } = useChatSocket(accessToken, (e) =>
+    handleChatEvent(e, {
+      myId: user?.id,
+      openConversationId: active?.conversation?.id,
+      chatOnScreen,
+      pageVisible: visible,
+      chat: { receive, applyEdit, applyReactions, onDeleted: handleDeleted },
+      conversations: { onMessage, onMessageUpdated, onMessageDeleted, onRead },
+      typing,
+      presence: { onPresence },
+      notifications,
+      actorOf,
+      openNotification,
+    }),
+  );
 
   useEffect(() => {
     if (!connected) {
@@ -270,72 +186,34 @@ export default function ChatPage() {
           onClosed={() => setWelcomeOpen(false)}
         />
       )}
-      <aside className="flex w-80 shrink-0 flex-col border-r border-zinc-200 bg-white">
-        <SidebarHeader user={user} onLogout={logout} />
-        {tab === 'settings' ? (
-          <SettingsPanel
-            user={user}
-            open={settingsView}
-            onOpen={setSettingsView}
-            favoritesCount={favoritePeople.length}
-          />
-        ) : tab === 'activity' ? (
-          <div className="flex-1 overflow-y-auto p-3">
-            <ActivityPanel
-              items={notifications.items}
-              freshIds={notifications.freshIds}
-              hasMore={notifications.nextCursor !== null}
-              onLoadMore={notifications.loadMore}
-              actorOf={actorOf}
-              onOpen={openNotification}
-            />
-          </div>
-        ) : newChatOpen ? (
-          <div className="flex-1 overflow-y-auto p-3">
-            <NewChatPanel
-              myId={user.id}
-              onSelect={(found) => {
-                setNewChatOpen(false);
-                selectUser(found);
-              }}
-              onClose={() => setNewChatOpen(false)}
-            />
-          </div>
-        ) : (
-          <div className="flex-1 overflow-y-auto p-3">
-            <NotificationBanner />
-            <ChatSearch
-              query={query}
-              onQueryChange={setQuery}
-              onNewChat={() => setNewChatOpen(true)}
-            />
-            <ChatFilters active={filter} onChange={setFilter} />
-            {openError && (
-              <p className="mt-2 px-1 text-sm text-red-600">{openError}</p>
-            )}
-            {/* the full list keeps live-updating (useConversations) even
-                while a search shows only part of it */}
-            <div className="mt-3">
-              <ConversationList
-                {...conversations}
-                items={shownItems}
-                filtered={searching || filter !== 'all'}
-                activeId={active?.conversation?.id}
-                onSelect={selectUser}
-                isOnline={isOnline}
-              />
-            </div>
-          </div>
-        )}
-        <SidebarTabs
-          active={tab}
-          onChange={changeTab}
-          counts={{
-            chats: unreadChats,
-            activity: notifications.unreadCount,
-          }}
-        />
-      </aside>
+      <Sidebar
+        user={user}
+        onLogout={logout}
+        tab={tab}
+        onTabChange={changeTab}
+        counts={{ chats: unreadChats, activity: notifications.unreadCount }}
+        settingsView={settingsView}
+        onOpenSettings={setSettingsView}
+        favoriteIds={favorites.ids}
+        favoritesCount={favoritePeople.length}
+        activity={{
+          items: notifications.items,
+          freshIds: notifications.freshIds,
+          hasMore: notifications.nextCursor !== null,
+          onLoadMore: notifications.loadMore,
+          actorOf,
+          onOpen: openNotification,
+        }}
+        newChatOpen={newChatOpen}
+        onNewChatOpenChange={setNewChatOpen}
+        conversations={{
+          ...conversations,
+          activeId: active?.conversation?.id,
+          isOnline,
+        }}
+        openError={openError}
+        onSelectUser={selectUser}
+      />
 
       <main className="flex min-w-0 flex-1 flex-col">
         {/* only on the Settings tab: back on Chats, the chat shows again */}
