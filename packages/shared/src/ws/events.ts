@@ -72,6 +72,15 @@ export type NotificationReadEvent = {
   unreadCount: number;
 };
 
+// you read a chat: in every tab, mark that chat's notifications with
+// messageId <= upToMessageId as read and set the bell number to unreadCount
+export type NotificationChatReadEvent = {
+  type: 'notification.chat_read';
+  conversationId: string;
+  upToMessageId: string;
+  unreadCount: number;
+};
+
 export type ServerEvent =
   | NewMessageEvent
   | MessageUpdatedEvent
@@ -82,4 +91,5 @@ export type ServerEvent =
   | ConversationReadEvent
   | NotificationNewEvent
   | NotificationRemovedEvent
-  | NotificationReadEvent;
+  | NotificationReadEvent
+  | NotificationChatReadEvent;

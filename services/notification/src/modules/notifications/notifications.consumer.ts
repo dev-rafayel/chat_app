@@ -11,6 +11,8 @@ import { RETRY_START_MS } from './notifications.constants.js';
 import { toAppNotification } from './notifications.mapper.js';
 import {
   addMessageNotification,
+  countUnread,
+  markConversationRead,
   removeMessageNotification,
 } from './notifications.service.js';
 
@@ -83,6 +85,25 @@ async function handleMessage(message: KafkaMessage): Promise<void> {
       'notification created',
     );
     await sendLiveBell(added);
+  } else if (event.type === 'conversation.read') {
+    const marked = await markConversationRead(event);
+    // most chat opens have no unread notification: nothing to send
+    if (marked === 0) return;
+    const unreadCount = await countUnread(event.userId);
+    logger.info(
+      {
+        userId: event.userId,
+        conversationId: event.conversationId,
+        marked,
+      },
+      'notifications read (chat opened)',
+    );
+    await publishToUserSafe(event.userId, {
+      type: 'notification.chat_read',
+      conversationId: event.conversationId,
+      upToMessageId: event.messageId,
+      unreadCount,
+    });
   } else {
     const removed = await removeMessageNotification(event);
     if (removed.length === 0) {

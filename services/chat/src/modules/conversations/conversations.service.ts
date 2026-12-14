@@ -9,6 +9,8 @@ import {
 import type { ConversationRow } from './conversations.types.js';
 import type { ConversationReadEvent } from '@chat/shared';
 import { publishToUser } from '../../utils/deliver.js';
+import { addToOutbox } from '../outbox/outbox.service.js';
+import { conversationReadEvent } from '../messages/messages.events.js';
 
 function toConversationView(row: ConversationRow, myId: string) {
   return {
@@ -168,25 +170,35 @@ export async function markRead(
   conversationId: string,
   messageId: string,
 ) {
-  const [row] = await db
-    .update(conversationParticipants)
-    .set({
-      lastReadMessageId: sql`GREATEST(coalesce(${conversationParticipants.lastReadMessageId}, ''), ${messageId})`,
-    })
-    .where(
-      and(
-        eq(conversationParticipants.conversationId, conversationId),
-        eq(conversationParticipants.userId, userId),
-      ),
-    )
-    .returning({
-      conversationId: conversationParticipants.conversationId,
-      lastReadMessageId: conversationParticipants.lastReadMessageId,
-    });
+  // one transaction: the read and its Kafka event are saved together, or neither
+  const row = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(conversationParticipants)
+      .set({
+        lastReadMessageId: sql`GREATEST(coalesce(${conversationParticipants.lastReadMessageId}, ''), ${messageId})`,
+      })
+      .where(
+        and(
+          eq(conversationParticipants.conversationId, conversationId),
+          eq(conversationParticipants.userId, userId),
+        ),
+      )
+      .returning({
+        conversationId: conversationParticipants.conversationId,
+        lastReadMessageId: conversationParticipants.lastReadMessageId,
+      });
 
-  if (!row) {
-    throw new AppError('Conversation not found', 404);
-  }
+    if (!row) {
+      throw new AppError('Conversation not found', 404);
+    }
+
+    // notification clears this chat's notifications for this user
+    await addToOutbox(
+      tx,
+      conversationReadEvent(userId, conversationId, row.lastReadMessageId!),
+    );
+    return row;
+  });
 
   const event: ConversationReadEvent = {
     type: 'conversation.read',

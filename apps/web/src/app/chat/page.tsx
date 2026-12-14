@@ -192,6 +192,14 @@ export default function ChatPage() {
       notifications.onReadElsewhere(e.upTo, e.unreadCount);
     }
 
+    if (e.type === 'notification.chat_read') {
+      notifications.onChatRead(
+        e.conversationId,
+        e.upToMessageId,
+        e.unreadCount,
+      );
+    }
+
     if (e.type === 'notification.removed') {
       notifications.onRemoved(e.notificationId, e.wasUnread);
     }

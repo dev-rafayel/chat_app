@@ -2,6 +2,7 @@ import { and, count, desc, eq, isNull, lte, sql } from 'drizzle-orm';
 import type {
   MessageCreatedKafkaEvent,
   MessageDeletedKafkaEvent,
+  ConversationReadKafkaEvent,
   NotificationsPage,
 } from '@chat/shared';
 import { db } from '../../db/client.js';
@@ -48,6 +49,27 @@ export async function removeMessageNotification(
     .delete(notifications)
     .where(eq(notifications.messageId, event.messageId))
     .returning();
+}
+
+// conversation.read -> mark the reader's unread notifications from that chat
+// as read, up to the message they saw (a newer one stays unread).
+// ULIDs sort by time, so "up to" is a text <=. Returns how many changed.
+export async function markConversationRead(
+  event: ConversationReadKafkaEvent,
+): Promise<number> {
+  const marked = await db
+    .update(notifications)
+    .set({ readAt: sql`now()` })
+    .where(
+      and(
+        eq(notifications.userId, event.userId),
+        eq(notifications.conversationId, event.conversationId),
+        isNull(notifications.readAt),
+        lte(notifications.messageId, event.messageId),
+      ),
+    )
+    .returning({ id: notifications.id });
+  return marked.length;
 }
 
 // unread = read_at is null (uses the notifications_user_unread_idx index)

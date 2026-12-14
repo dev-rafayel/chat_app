@@ -68,6 +68,28 @@ export function useNotifications(token: string | null) {
     setUnreadCount(count);
   }
 
+  // you read a chat (in any tab): that chat's notifications up to the
+  // message you saw are read. ULIDs sort by time, so a text <= works.
+  function onChatRead(
+    conversationId: string,
+    upToMessageId: string,
+    count: number,
+  ) {
+    setItems((prev) => {
+      if (!prev) return prev;
+      const now = new Date().toISOString();
+      return prev.map((n) =>
+        n.readAt === null &&
+        n.conversationId === conversationId &&
+        n.messageId <= upToMessageId
+          ? { ...n, readAt: now }
+          : n,
+      );
+    });
+
+    setUnreadCount(count);
+  }
+
   // The bell was clicked: load the first page (only the first time), then
   // mark what's shown as read. Up to the NEWEST SHOWN one, not "all": one
   // that arrives meanwhile was never seen, so it stays unread.
@@ -133,5 +155,6 @@ export function useNotifications(token: string | null) {
     onNew,
     onRemoved,
     onReadElsewhere,
+    onChatRead,
   };
 }

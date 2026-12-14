@@ -3,6 +3,7 @@ import {
   EVENT_PREVIEW_MAX,
   type MessageCreatedKafkaEvent,
   type MessageDeletedKafkaEvent,
+  type ConversationReadKafkaEvent,
 } from '@chat/shared';
 import type { Message } from '../../db/schema.js';
 
@@ -33,6 +34,22 @@ export function messageDeletedEvent(
     type: 'message.deleted',
     occurredAt: new Date().toISOString(),
     conversationId,
+    messageId,
+  };
+}
+
+// userId read the chat up to messageId
+export function conversationReadEvent(
+  userId: string,
+  conversationId: string,
+  messageId: string,
+): ConversationReadKafkaEvent {
+  return {
+    eventId: randomUUID(),
+    type: 'conversation.read',
+    occurredAt: new Date().toISOString(),
+    conversationId,
+    userId,
     messageId,
   };
 }
