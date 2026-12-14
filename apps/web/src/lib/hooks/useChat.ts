@@ -44,6 +44,9 @@ export function useChat(myId: string | undefined, token: string | null) {
 
   async function selectUser(other: SearchUser) {
     if (!token) return;
+    // this chat is already open: keep it as it is, no reload and no flicker.
+    // (Unless it failed to load: then clicking again is a retry.)
+    if (active?.user.id === other.id && !openError) return;
     const seq = ++openSeq.current;
 
     setOpenError(null);
