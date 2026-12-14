@@ -31,7 +31,7 @@ export function ConversationList({
   if (!items || items.length === 0) {
     return (
       <p className="px-1 text-sm text-zinc-500">
-        {filtered ? 'No chats match your search' : 'No chats yet'}
+        {filtered ? 'No matching chats' : 'No chats yet'}
       </p>
     );
   }

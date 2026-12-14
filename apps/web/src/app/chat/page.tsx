@@ -1,6 +1,13 @@
 'use client';
 
-import type { SidebarTab } from '@/components/chat/types';
+import type {
+  ChatFilter,
+  SettingsView,
+  SidebarTab,
+} from '@/components/chat/types';
+import { FavoritesPanel } from '@/components/chat/FavoritesPanel';
+import { ChatFilters } from '@/components/chat/ChatFilters';
+import { useFavorites } from '@/lib/hooks/useFavorites';
 import type { AppNotification } from '@chat/shared';
 import { useState, useEffect } from 'react';
 import { Spinner } from '@/components/ui/Spinner';
@@ -86,20 +93,32 @@ export default function ChatPage() {
   const [tab, setTab] = useState<SidebarTab>('chats');
   // the "New chat" panel (find by phone) replaces the chat list while open
   const [newChatOpen, setNewChatOpen] = useState(false);
-  // your profile on the right (opened from the Settings tab)
-  const [profileOpen, setProfileOpen] = useState(false);
+  // your profile or favorites on the right (opened from the Settings tab)
+  const [settingsView, setSettingsView] = useState<SettingsView | null>(null);
+  // the All · Favorites chips
+  const [filter, setFilter] = useState<ChatFilter>('all');
+  const favorites = useFavorites(accessToken);
   const searching = query.trim() !== '';
-  // a chat whose user didn't load can't match a name: hidden while searching
-  const shownItems = searching
-    ? (conversations.items?.filter(
-        (i) => i.user && matchesSearch(i.user, query),
-      ) ?? null)
-    : conversations.items;
+  // chip first, then the search text. A chat whose user didn't load can't
+  // match a name or be a favorite: hidden then.
+  const shownItems =
+    conversations.items?.filter((i) => {
+      if (filter === 'favorites' && !(i.user && favorites.ids.has(i.user.id)))
+        return false;
+      if (searching && !(i.user && matchesSearch(i.user, query))) return false;
+      return true;
+    }) ?? null;
+  // the people behind favorites.ids, for the Favorites panel (names come
+  // from the chat list; someone not in it can't be shown)
+  const favoritePeople =
+    conversations.items?.flatMap((i) =>
+      i.user && favorites.ids.has(i.user.id) ? [i.user] : [],
+    ) ?? [];
 
   const visible = useVisible();
-  // your profile replaces the chat on the right: the chat is not on screen
-  const profileShown = tab === 'settings' && profileOpen;
-  const chatOnScreen = visible && !profileShown;
+  // a settings panel replaces the chat on the right: the chat is not on screen
+  const rightPanel = tab === 'settings' ? settingsView : null;
+  const chatOnScreen = visible && !rightPanel;
   const newestId = messages.findLast((m) => m.id)?.id;
   useMarkRead(
     accessToken,
@@ -247,8 +266,9 @@ export default function ChatPage() {
         {tab === 'settings' ? (
           <SettingsPanel
             user={user}
-            profileOpen={profileOpen}
-            onOpenProfile={() => setProfileOpen(true)}
+            open={settingsView}
+            onOpen={setSettingsView}
+            favoritesCount={favoritePeople.length}
           />
         ) : tab === 'activity' ? (
           <div className="flex-1 overflow-y-auto p-3">
@@ -280,6 +300,7 @@ export default function ChatPage() {
               onQueryChange={setQuery}
               onNewChat={() => setNewChatOpen(true)}
             />
+            <ChatFilters active={filter} onChange={setFilter} />
             {openError && (
               <p className="mt-2 px-1 text-sm text-red-600">{openError}</p>
             )}
@@ -289,7 +310,7 @@ export default function ChatPage() {
               <ConversationList
                 {...conversations}
                 items={shownItems}
-                filtered={searching}
+                filtered={searching || filter !== 'all'}
                 activeId={active?.conversation?.id}
                 onSelect={selectUser}
                 isOnline={isOnline}
@@ -309,11 +330,23 @@ export default function ChatPage() {
 
       <main className="flex flex-1 flex-col">
         {/* only on the Settings tab: back on Chats, the chat shows again */}
-        {profileShown ? (
+        {rightPanel === 'profile' ? (
           <ProfilePanel
             user={user}
             accessToken={accessToken}
-            onClose={() => setProfileOpen(false)}
+            onClose={() => setSettingsView(null)}
+          />
+        ) : rightPanel === 'favorites' ? (
+          <FavoritesPanel
+            people={favoritePeople}
+            onOpenChat={(person) => {
+              setTab('chats');
+              setNewChatOpen(false); // or the sidebar shows it, not the chats
+              setSettingsView(null);
+              selectUser(person);
+            }}
+            onRemove={favorites.remove}
+            onClose={() => setSettingsView(null)}
           />
         ) : active ? (
           <>
@@ -321,6 +354,8 @@ export default function ChatPage() {
               user={active.user}
               typing={typing.isTyping(active.user.id)}
               online={isOnline(active.user.id)}
+              favorite={favorites.ids.has(active.user.id)}
+              onToggleFavorite={() => favorites.toggle(active.user.id)}
             />
             <MessageList
               messages={messages}

@@ -29,3 +29,9 @@ export const JOINED_DATE_FORMAT: Intl.DateTimeFormatOptions = {
   month: 'long',
   day: 'numeric',
 };
+
+// Chips above the chat list, in this order
+export const CHAT_FILTERS = [
+  { value: 'all', label: 'All' },
+  { value: 'favorites', label: 'Favorites' },
+] as const;

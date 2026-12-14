@@ -270,6 +270,19 @@ export function editMessage(token: string, messageId: string, body: string) {
   });
 }
 
+// favorites: user ids, newest first
+export function getFavorites(token: string) {
+  return api<{ userIds: string[] }>('/favorites', { token });
+}
+
+export function addFavorite(token: string, userId: string) {
+  return api<void>(`/favorites/${userId}`, { method: 'PUT', token });
+}
+
+export function removeFavorite(token: string, userId: string) {
+  return api<void>(`/favorites/${userId}`, { method: 'DELETE', token });
+}
+
 export function getUnreadCount(token: string) {
   return api<UnreadCountResponse>('/notifications/unread-count', {
     token,

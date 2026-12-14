@@ -19,6 +19,10 @@ const nextConfig: NextConfig = {
         source: '/messages/:path*',
         destination: 'http://localhost:4002/messages/:path*',
       },
+      {
+        source: '/favorites/:path*',
+        destination: 'http://localhost:4002/favorites/:path*',
+      },
       // ws-gateway: only the ticket request goes through here (its CORS allows :5173, not :3000).
       // The WebSocket itself connects straight to ws://localhost:4003?ticket=...
       { source: '/ws-ticket', destination: 'http://localhost:4003/ws-ticket' },

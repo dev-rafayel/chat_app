@@ -1,34 +1,39 @@
 'use client';
 
-import { nameOf } from '@/lib/users';
-import { Avatar } from './Avatar';
+import { PersonInfo } from './PersonInfo';
+import { StarIcon } from './StarIcon';
 import type { SettingsPanelProps } from './types';
 
-// The Settings tab in the sidebar: one row with your avatar and name.
-// Clicking it opens your profile on the right (ProfilePanel).
+// The Settings tab in the sidebar: your profile row and the Favorites row.
+// Each opens its panel on the right.
 export function SettingsPanel({
   user,
-  profileOpen,
-  onOpenProfile,
+  open,
+  onOpen,
+  favoritesCount,
 }: SettingsPanelProps) {
-  const name = nameOf(user);
-
   return (
     <div className="flex-1 overflow-y-auto p-3">
       <button
         type="button"
-        onClick={onOpenProfile}
-        className={`flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left hover:bg-zinc-50 ${profileOpen ? 'bg-zinc-100' : ''}`}
+        onClick={() => onOpen('profile')}
+        className={`flex w-full rounded-lg px-3 py-3 text-left hover:bg-zinc-50 ${open === 'profile' ? 'bg-zinc-100' : ''}`}
       >
-        <Avatar name={name} size="md" />
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate text-sm font-semibold text-zinc-900">
-            {name}
+        <PersonInfo user={user} />
+      </button>
+
+      <button
+        type="button"
+        onClick={() => onOpen('favorites')}
+        className={`mt-2 flex w-full items-center justify-between rounded-lg px-3 py-3 text-left text-sm text-zinc-900 hover:bg-zinc-50 ${open === 'favorites' ? 'bg-zinc-100' : ''}`}
+      >
+        <span className="flex items-center gap-3">
+          <span className="text-amber-500">
+            <StarIcon filled />
           </span>
-          <span className="truncate text-xs text-zinc-500">
-            @{user.username}
-          </span>
+          Favorites
         </span>
+        <span className="text-xs text-zinc-500">{favoritesCount}</span>
       </button>
     </div>
   );

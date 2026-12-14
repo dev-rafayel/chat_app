@@ -11,11 +11,16 @@ import {
   PROFILE_LOADING_TEXT,
 } from '@/constants';
 import { Avatar } from './Avatar';
+import { PanelHeader } from './PanelHeader';
 import type { ProfilePanelProps, ProfileRowProps } from './types';
 
 // Your profile, on the right side (where a chat is shown).
 // Opened from the row in the Settings tab; × closes it.
-export function ProfilePanel({ user, accessToken, onClose }: ProfilePanelProps) {
+export function ProfilePanel({
+  user,
+  accessToken,
+  onClose,
+}: ProfilePanelProps) {
   const name = nameOf(user);
   // email, phone, join date: the user from login doesn't have them
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -30,17 +35,7 @@ export function ProfilePanel({ user, accessToken, onClose }: ProfilePanelProps) 
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="flex items-center justify-between border-b border-zinc-200 px-4 py-3">
-        <h2 className="text-sm font-semibold text-zinc-900">Profile</h2>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close profile"
-          className="rounded-md px-2 py-1 text-lg leading-none text-zinc-500 hover:bg-zinc-100"
-        >
-          ×
-        </button>
-      </header>
+      <PanelHeader title="Profile" onClose={onClose} />
 
       <div className="flex flex-1 flex-col items-center gap-6 overflow-y-auto p-8">
         <div className="flex flex-col items-center gap-3">
