@@ -1,11 +1,13 @@
 import { useRef, useState } from 'react';
-import type { ChatMessage } from '@chat/shared';
+import type { ChatMessage, MessageReaction } from '@chat/shared';
 import {
   deleteMessage,
   editMessage,
   getConversationWith,
   getMessages,
+  removeReaction,
   sendMessage,
+  setReaction,
 } from '@/lib/api';
 import { ApiError } from '@/lib/apiError';
 import { errorContext, logger } from '@/lib/logger';
@@ -69,7 +71,10 @@ export function useChat(myId: string | undefined, token: string | null) {
         setActive({ conversation: null, user: other });
         return; // nothing saved yet, so no history to load
       }
-      logger.warn('open chat failed', { otherUserId: other.id, ...errorContext(error) });
+      logger.warn('open chat failed', {
+        otherUserId: other.id,
+        ...errorContext(error),
+      });
       setActive(null);
       setOpenError(`Couldn't open a chat with ${nameOf(other)}`);
       return;
@@ -93,7 +98,10 @@ export function useChat(myId: string | undefined, token: string | null) {
       setNextCursor(page.nextCursor);
     } catch (err) {
       if (seq !== openSeq.current) return;
-      logger.warn('history load failed', { conversationId, ...errorContext(err) });
+      logger.warn('history load failed', {
+        conversationId,
+        ...errorContext(err),
+      });
       setOpenError(`Couldn't load messages with ${nameOf(other)}`);
     }
   }
@@ -114,7 +122,10 @@ export function useChat(myId: string | undefined, token: string | null) {
       setMessages((prev) => [...onlyNew(page.messages, prev), ...prev]);
       setNextCursor(page.nextCursor);
     } catch (err) {
-      logger.warn('older messages failed', { conversationId, ...errorContext(err) });
+      logger.warn('older messages failed', {
+        conversationId,
+        ...errorContext(err),
+      });
       // keep the cursor: scrolling up again retries
     } finally {
       if (seq === openSeq.current) {
@@ -195,6 +206,7 @@ export function useChat(myId: string | undefined, token: string | null) {
         createdAt: new Date().toISOString(),
         editedAt: null,
         status: 'sending',
+        reactions: [],
       },
     ]);
 
@@ -215,8 +227,34 @@ export function useChat(myId: string | undefined, token: string | null) {
   // that isn't on screen (another chat, not loaded yet) changes nothing.
   function applyEdit(message: ChatMessage) {
     setMessages((prev) =>
-      prev.map((m) => (m.id === message.id ? toUiMessage(message) : m)),
+      prev.map((m) =>
+        m.id === message.id
+          ? { ...toUiMessage(message), reactions: m.reactions }
+          : m,
+      ),
     );
+  }
+
+  function applyReactions(messageId: string, reactions: MessageReaction[]) {
+    setMessages((prev) =>
+      prev.map((m) => (m.id === messageId ? { ...m, reactions } : m)),
+    );
+  }
+
+  async function react(message: UiMessage, emoji: string) {
+    if (!token || !message.id) return;
+
+    const messageId = message.id;
+    const mine = message.reactions.find((r) => r.userId === myId)?.emoji;
+    try {
+      const { reactions } =
+        mine === emoji
+          ? await removeReaction(token, messageId)
+          : await setReaction(token, messageId, emoji);
+      applyReactions(messageId, reactions);
+    } catch (error) {
+      logger.warn('reaction failed', { messageId, ...errorContext(error) });
+    }
   }
 
   async function edit(messageId: string, body: string) {
@@ -247,7 +285,10 @@ export function useChat(myId: string | undefined, token: string | null) {
         logger.info('message delete: already gone', { messageId });
         return;
       }
-      logger.warn('message delete failed', { messageId, ...errorContext(error) });
+      logger.warn('message delete failed', {
+        messageId,
+        ...errorContext(error),
+      });
       setOpenError("Couldn't delete the message");
     }
   }
@@ -312,5 +353,7 @@ export function useChat(myId: string | undefined, token: string | null) {
     applyEdit,
     remove,
     applyDelete,
+    applyReactions,
+    react,
   };
 }

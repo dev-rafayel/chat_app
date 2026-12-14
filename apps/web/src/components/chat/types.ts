@@ -42,6 +42,22 @@ export type MessageListProps = {
   // older pages are loaded until it's found
   focusId?: string | null;
   onFocused?: () => void; // found (or not there at all): clear focusId
+  onReact: (message: UiMessage, emoji: string) => void;
+};
+
+// the badges on a bubble's bottom corner
+export type ReactionChipsProps = {
+  message: UiMessage;
+  myId: string;
+  mine: boolean; // my bubble: badges sit on its right corner, else its left
+  onReact: (message: UiMessage, emoji: string) => void;
+};
+
+// the smiley button next to a bubble, and its picker
+export type ReactionPickerProps = {
+  message: UiMessage;
+  mine: boolean; // my bubble is on the right, so the picker opens to the left
+  onReact: (message: UiMessage, emoji: string) => void;
 };
 
 // anything with a name to show: the logged-in User or a SearchUser
@@ -69,7 +85,6 @@ export type ConversationListProps = {
   isOnline: (userId: string) => boolean; // green dot next to the name
   filtered?: boolean; // a search is active: "no match" instead of "no chats"
 };
-
 
 export type WelcomeNameProps = {
   username: string;

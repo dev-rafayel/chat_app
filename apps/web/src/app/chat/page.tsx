@@ -60,6 +60,8 @@ export default function ChatPage() {
     applyEdit,
     remove,
     applyDelete,
+    applyReactions,
+    react,
   } = useChat(user?.id, accessToken);
 
   // the message being edited in the composer, or null (writing a new one)
@@ -115,8 +117,8 @@ export default function ChatPage() {
   // the badge on the Chats tab: chats (people) with something unread,
   // counted from the full list, not the search-filtered one
   const unreadChats =
-    conversations.items?.filter((i) => i.conversation.unreadCount > 0)
-      .length ?? 0;
+    conversations.items?.filter((i) => i.conversation.unreadCount > 0).length ??
+    0;
 
   // the person behind a notification, if they're in the chat list
   function actorOf(actorId: string) {
@@ -218,6 +220,13 @@ export default function ChatPage() {
         onClick: () => openNotification(n),
       });
     }
+
+    if (e.type === 'message.reactions') {
+      if (e.conversationId === active?.conversation?.id) {
+        applyReactions(e.messageId, e.reactions);
+      }
+      return;
+    }
   });
 
   useEffect(() => {
@@ -307,7 +316,7 @@ export default function ChatPage() {
         />
       </aside>
 
-      <main className="flex flex-1 flex-col">
+      <main className="flex min-w-0 flex-1 flex-col">
         {/* only on the Settings tab: back on Chats, the chat shows again */}
         {profileShown ? (
           <ProfilePanel
@@ -337,6 +346,7 @@ export default function ChatPage() {
               }}
               focusId={focusMessageId}
               onFocused={() => setFocusMessageId(null)}
+              onReact={react}
             />
             <MessageComposer
               // a new key = a fresh composer whose draft starts from the

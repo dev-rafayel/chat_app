@@ -1,0 +1,172 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "909caf4a-fdf5-4349-90ef-39897df116b2",
+  "prevIds": [
+    "ca860099-a78f-437d-a882-e05696656c68"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "chat",
+        "message_reactions"
+      ],
+      "writes": [
+        "s|tbl|chat.message_reactions",
+        "n|tbl|chat.message_reactions",
+        "e|tbl|chat.message_reactions",
+        "n|rel|chat.message_reactions",
+        "n|type|chat.message_reactions",
+        "n|rel|chat.message_reactions_pkey"
+      ],
+      "reads": [
+        "n|sch|chat"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "chat",
+        "message_reactions"
+      ],
+      "writes": [
+        "s|fk|chat.message_reactions.message_reactions_message_id_messages_id_fkey",
+        "n|fk|chat.message_reactions.message_reactions_message_id_messages_id_fkey",
+        "e|fk|chat.message_reactions.message_reactions_message_id_messages_id_fkey",
+        "n|con|chat.message_reactions.message_reactions_message_id_messages_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|chat.message_reactions",
+        "n|sch|chat",
+        "n|tbl|chat.messages",
+        "n|sch|chat",
+        "n|col|chat.message_reactions.message_id",
+        "n|col|chat.messages.id",
+        "e|uniqueness|chat.messages.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "name": "message_reactions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "message_reactions",
+        "name": "message_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "message_reactions",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "message_reactions",
+        "name": "emoji",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "message_reactions",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "message_reactions",
+        "name": "message_reactions_message_id_messages_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "message_id"
+        ],
+        "schemaTo": "chat",
+        "tableTo": "messages",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "message_reactions",
+        "name": "message_reactions_pkey",
+        "columns": [
+          "message_id",
+          "user_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "message_reactions",
+        "name": "message_reactions_emoji_length",
+        "value": "char_length(\"emoji\") BETWEEN 1 AND 32",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

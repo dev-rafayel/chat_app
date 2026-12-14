@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { MessageListProps } from './types';
+import { ReactionChips, ReactionPicker } from './MessageReactions';
 import { LOAD_OLDER_AT } from '@/constants';
 
 function formatTime(iso: string) {
@@ -21,6 +22,7 @@ export function MessageList({
   onDelete,
   focusId,
   onFocused,
+  onReact,
 }: MessageListProps) {
   const listRef = useRef<HTMLUListElement>(null);
   const bottomRef = useRef<HTMLLIElement>(null);
@@ -136,18 +138,39 @@ export function MessageList({
           <li
             key={m.clientMsgId}
             data-message-id={m.id}
-            className={`group flex max-w-[70%] flex-col ${mine ? 'items-end self-end' : 'items-start self-start'}`}
+            className={`group flex max-w-[80%] flex-col ${mine ? 'items-end self-end' : 'items-start self-start'}`}
           >
+            {/* the bubble, with the reaction button beside it (on the inner side) */}
             <div
-              className={`whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm ${
-                mine
-                  ? 'bg-zinc-900 text-white'
-                  : 'bg-white text-zinc-900 ring-1 ring-zinc-200'
-              } ${m.status === 'sending' ? 'opacity-60' : ''} ${
-                m.id && m.id === editingId ? 'ring-2 ring-blue-400' : ''
-              }`}
+              className={`flex max-w-full items-center gap-1 ${mine ? 'flex-row-reverse' : ''}`}
             >
-              {m.body}
+              {/* relative: the reaction badges hang off this bubble's bottom
+                  edge; the margin makes room for them below */}
+              <div
+                className={`relative min-w-0 ${m.reactions.length > 0 ? 'mb-4' : ''}`}
+              >
+                <div
+                  className={`max-w-[calc(58ch+1.5rem)] whitespace-pre-wrap wrap-anywhere rounded-2xl px-3 py-2 text-sm ${
+                    mine
+                      ? 'bg-zinc-900 text-white'
+                      : 'bg-white text-zinc-900 ring-1 ring-zinc-200'
+                  } ${m.status === 'sending' ? 'opacity-60' : ''} ${
+                    m.id && m.id === editingId ? 'ring-2 ring-blue-400' : ''
+                  }`}
+                >
+                  {m.body}
+                </div>
+                <ReactionChips
+                  message={m}
+                  myId={myId}
+                  mine={mine}
+                  onReact={onReact}
+                />
+              </div>
+              {/* no id = not saved yet (sending / failed): nothing to react to */}
+              {m.id && (
+                <ReactionPicker message={m} mine={mine} onReact={onReact} />
+              )}
             </div>
 
             <span className="mt-0.5 text-xs text-zinc-400">

@@ -18,6 +18,7 @@ import type {
   WsTicketResponse,
   UnreadCountResponse,
   NotificationsPage,
+  ReactionsResponse,
 } from '@chat/shared';
 
 function send(path: string, options: RequestOptions, token?: string) {
@@ -287,5 +288,20 @@ export function markNotificationsRead(token: string, upTo: string) {
     method: 'POST',
     token,
     body: { upTo },
+  });
+}
+
+export function setReaction(token: string, messageId: string, emoji: string) {
+  return api<ReactionsResponse>(`/messages/${messageId}/reaction`, {
+    method: 'PUT',
+    token,
+    body: { emoji },
+  });
+}
+
+export function removeReaction(token: string, messageId: string) {
+  return api<ReactionsResponse>(`/messages/${messageId}/reaction`, {
+    method: 'DELETE',
+    token,
   });
 }
