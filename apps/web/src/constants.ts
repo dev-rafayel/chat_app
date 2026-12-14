@@ -30,6 +30,12 @@ export const JOINED_DATE_FORMAT: Intl.DateTimeFormatOptions = {
   day: 'numeric',
 };
 
+// Chips above the chat list, in this order
+export const CHAT_FILTERS = [
+  { value: 'all', label: 'All' },
+  { value: 'favorites', label: 'Favorites' },
+] as const;
+
 // the reaction picker's top row: the emoji you used last, newest first
 export const RECENT_EMOJIS_MAX = 12;
 export const RECENT_EMOJIS_KEY = 'recent-emojis'; // localStorage

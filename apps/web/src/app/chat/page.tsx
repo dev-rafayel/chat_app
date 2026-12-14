@@ -1,6 +1,8 @@
 'use client';
 
-import type { SidebarTab } from '@/components/chat/types';
+import type { SettingsView, SidebarTab } from '@/components/chat/types';
+import { FavoritesPanel } from '@/components/chat/FavoritesPanel';
+import { useFavorites } from '@/lib/hooks/useFavorites';
 import type { AppNotification } from '@chat/shared';
 import { useState, useEffect } from 'react';
 import { Spinner } from '@/components/ui/Spinner';
@@ -77,13 +79,20 @@ export default function ChatPage() {
   const [tab, setTab] = useState<SidebarTab>('chats');
   // the "New chat" panel (find by phone) replaces the chat list while open
   const [newChatOpen, setNewChatOpen] = useState(false);
-  // your profile on the right (opened from the Settings tab)
-  const [profileOpen, setProfileOpen] = useState(false);
+  // your profile or favorites on the right (opened from the Settings tab)
+  const [settingsView, setSettingsView] = useState<SettingsView | null>(null);
+  const favorites = useFavorites(accessToken);
+  // the people behind favorites.ids, for the Favorites panel (names come
+  // from the chat list; someone not in it can't be shown)
+  const favoritePeople =
+    conversations.items?.flatMap((i) =>
+      i.user && favorites.ids.has(i.user.id) ? [i.user] : [],
+    ) ?? [];
 
   const visible = useVisible();
-  // your profile replaces the chat on the right: the chat is not on screen
-  const profileShown = tab === 'settings' && profileOpen;
-  const chatOnScreen = visible && !profileShown;
+  // a settings panel replaces the chat on the right: the chat is not on screen
+  const rightPanel = tab === 'settings' ? settingsView : null;
+  const chatOnScreen = visible && !rightPanel;
   const newestId = messages.findLast((m) => m.id)?.id;
   useMarkRead(
     accessToken,
@@ -183,8 +192,10 @@ export default function ChatPage() {
         tab={tab}
         onTabChange={changeTab}
         counts={{ chats: unreadChats, activity: notifications.unreadCount }}
-        profileOpen={profileOpen}
-        onOpenProfile={() => setProfileOpen(true)}
+        settingsView={settingsView}
+        onOpenSettings={setSettingsView}
+        favoriteIds={favorites.ids}
+        favoritesCount={favoritePeople.length}
         activity={{
           items: notifications.items,
           freshIds: notifications.freshIds,
@@ -206,11 +217,23 @@ export default function ChatPage() {
 
       <main className="flex min-w-0 flex-1 flex-col">
         {/* only on the Settings tab: back on Chats, the chat shows again */}
-        {profileShown ? (
+        {rightPanel === 'profile' ? (
           <ProfilePanel
             user={user}
             accessToken={accessToken}
-            onClose={() => setProfileOpen(false)}
+            onClose={() => setSettingsView(null)}
+          />
+        ) : rightPanel === 'favorites' ? (
+          <FavoritesPanel
+            people={favoritePeople}
+            onOpenChat={(person) => {
+              setTab('chats');
+              setNewChatOpen(false); // or the sidebar shows it, not the chats
+              setSettingsView(null);
+              selectUser(person);
+            }}
+            onRemove={favorites.remove}
+            onClose={() => setSettingsView(null)}
           />
         ) : active ? (
           <>
@@ -218,6 +241,8 @@ export default function ChatPage() {
               user={active.user}
               typing={typing.isTyping(active.user.id)}
               online={isOnline(active.user.id)}
+              favorite={favorites.ids.has(active.user.id)}
+              onToggleFavorite={() => favorites.toggle(active.user.id)}
             />
             <MessageList
               messages={messages}

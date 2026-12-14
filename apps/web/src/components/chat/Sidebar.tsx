@@ -10,7 +10,8 @@ import { NotificationBanner } from './NotificationBanner';
 import { SettingsPanel } from './SettingsPanel';
 import { SidebarHeader } from './SidebarHeader';
 import { SidebarTabs } from './SidebarTabs';
-import type { SidebarProps } from './types';
+import { ChatFilters } from './ChatFilters';
+import type { ChatFilter, SidebarProps } from './types';
 
 // The left column: header, the current tab's panel, and the tab bar.
 // The search text lives here (nothing else uses it); what the page also
@@ -21,8 +22,10 @@ export function Sidebar({
   tab,
   onTabChange,
   counts,
-  profileOpen,
-  onOpenProfile,
+  settingsView,
+  onOpenSettings,
+  favoriteIds,
+  favoritesCount,
   activity,
   newChatOpen,
   onNewChatOpenChange,
@@ -33,12 +36,17 @@ export function Sidebar({
   // the chat search text: filters the loaded chat list, nothing is fetched
   const [query, setQuery] = useState('');
   const searching = query.trim() !== '';
-  // a chat whose user didn't load can't match a name: hidden while searching
-  const shownItems = searching
-    ? (conversations.items?.filter(
-        (i) => i.user && matchesSearch(i.user, query),
-      ) ?? null)
-    : conversations.items;
+  // the All · Favorites chips (like the search text, only used here)
+  const [filter, setFilter] = useState<ChatFilter>('all');
+  // chip first, then the search text. A chat whose user didn't load can't
+  // match a name or be a favorite: hidden then.
+  const shownItems =
+    conversations.items?.filter((i) => {
+      if (filter === 'favorites' && !(i.user && favoriteIds.has(i.user.id)))
+        return false;
+      if (searching && !(i.user && matchesSearch(i.user, query))) return false;
+      return true;
+    }) ?? null;
 
   return (
     <aside className="flex w-80 shrink-0 flex-col border-r border-zinc-200 bg-white">
@@ -46,8 +54,9 @@ export function Sidebar({
       {tab === 'settings' ? (
         <SettingsPanel
           user={user}
-          profileOpen={profileOpen}
-          onOpenProfile={onOpenProfile}
+          open={settingsView}
+          onOpen={onOpenSettings}
+          favoritesCount={favoritesCount}
         />
       ) : tab === 'activity' ? (
         <div className="flex-1 overflow-y-auto p-3">
@@ -72,6 +81,7 @@ export function Sidebar({
             onQueryChange={setQuery}
             onNewChat={() => onNewChatOpenChange(true)}
           />
+          <ChatFilters active={filter} onChange={setFilter} />
           {openError && (
             <p className="mt-2 px-1 text-sm text-red-600">{openError}</p>
           )}
@@ -81,7 +91,7 @@ export function Sidebar({
             <ConversationList
               {...conversations}
               items={shownItems}
-              filtered={searching}
+              filtered={searching || filter !== 'all'}
               onSelect={onSelectUser}
             />
           </div>

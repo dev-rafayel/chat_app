@@ -74,6 +74,8 @@ export type ChatHeaderProps = {
   user: { displayName: string | null; username: string };
   typing?: boolean;
   online?: boolean;
+  favorite: boolean; // filled star when true
+  onToggleFavorite: () => void;
 };
 
 export type ConversationListProps = {
@@ -92,10 +94,22 @@ export type WelcomeNameProps = {
 };
 
 // the Settings tab in the sidebar: one row that opens your profile
+// what the Settings tab has open on the right (null = nothing)
+export type SettingsView = 'profile' | 'favorites';
+
 export type SettingsPanelProps = {
   user: User;
-  profileOpen: boolean; // the row is highlighted while the profile is open
-  onOpenProfile: () => void;
+  open: SettingsView | null; // that row is highlighted
+  onOpen: (view: SettingsView) => void;
+  favoritesCount: number; // shown on the Favorites row
+};
+
+// your favorites, on the right side
+export type FavoritesPanelProps = {
+  people: SearchUser[]; // favorites that are in your chat list
+  onOpenChat: (user: SearchUser) => void; // a row was clicked
+  onRemove: (userId: string) => void;
+  onClose: () => void; // the × button
 };
 
 // your profile on the right side
@@ -110,9 +124,32 @@ export type AvatarProps = {
   size: keyof typeof AVATAR_SIZE_CLASSES; // 'md' | 'lg'
 };
 
+// the top bar of a panel on the right: a title and ×
+export type PanelHeaderProps = {
+  title: string;
+  onClose: () => void;
+};
+
+// avatar + name + @username (your row in Settings, a row in Favorites)
+export type PersonInfoProps = {
+  user: { displayName: string | null; username: string };
+};
+
+export type StarIconProps = {
+  filled: boolean; // filled star = a favorite
+};
+
 export type ProfileRowProps = {
   label: string;
   value: string;
+};
+
+// the chips above the chat list: which chats to show
+export type ChatFilter = 'all' | 'favorites';
+
+export type ChatFiltersProps = {
+  active: ChatFilter;
+  onChange: (filter: ChatFilter) => void;
 };
 
 // what the sidebar shows: the chat list, notifications, or settings
@@ -134,8 +171,10 @@ export type SidebarProps = {
   tab: SidebarTab;
   onTabChange: (tab: SidebarTab) => void;
   counts: SidebarTabsProps['counts'];
-  profileOpen: boolean; // Settings: the profile row is highlighted
-  onOpenProfile: () => void;
+  settingsView: SettingsView | null; // Settings: that row is highlighted
+  onOpenSettings: (view: SettingsView) => void;
+  favoriteIds: ReadonlySet<string>; // for the Favorites chip
+  favoritesCount: number; // shown on the Settings → Favorites row
   activity: ActivityPanelProps; // passed straight to the Activity tab
   newChatOpen: boolean; // "New chat" (find by phone) replaces the chat list
   onNewChatOpenChange: (open: boolean) => void;

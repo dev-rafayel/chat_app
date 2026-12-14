@@ -109,6 +109,25 @@ export const messageReactions = chatSchema.table(
 export type MessageReaction = typeof messageReactions.$inferSelect;
 export type NewMessageReaction = typeof messageReactions.$inferInsert;
 
+// Your favorite people: a filter on your chat list. Only you see your list.
+export const favorites = chatSchema.table(
+  'favorites',
+  {
+    userId: uuid('user_id').notNull(), // whose list it is
+    favoriteUserId: uuid('favorite_user_id').notNull(), // who is in it
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    // one row per pair; starts with user_id, so it also finds "my favorites"
+    primaryKey({ columns: [t.userId, t.favoriteUserId] }),
+    check('favorites_not_self', sql`${t.userId} <> ${t.favoriteUserId}`),
+  ],
+);
+
+export type Favorite = typeof favorites.$inferSelect;
+
 // Events waiting to be sent to Kafka. Written in the same transaction as the
 // change they describe; the relay sends rows with sent_at NULL, oldest first.
 export const outbox = chatSchema.table(
