@@ -1,0 +1,136 @@
+import type { AppNotification, ServerEvent } from '@chat/shared';
+import type { useChat } from './hooks/useChat';
+import type { useConversations } from './hooks/useConversations';
+import type { useNotifications } from './hooks/useNotifications';
+import type { usePresence } from './hooks/usePresence';
+import type { useTyping } from './hooks/useTyping';
+import { logger } from './logger';
+import { showPopup } from './systemNotification';
+import { nameOf } from './users';
+import type { SearchUser } from './types';
+
+// What the socket handler needs from the page: the current situation, plus
+// the functions of each hook that an event updates. Picked one by one, so
+// it's visible exactly what live events can change.
+export type ChatEventContext = {
+  myId: string | undefined;
+  openConversationId: string | undefined; // the chat on the right, if saved
+  chatOnScreen: boolean; // tab visible and not covered by the profile
+  pageVisible: boolean; // tab visible at all
+  chat: Pick<
+    ReturnType<typeof useChat>,
+    'receive' | 'applyEdit' | 'applyReactions'
+  > & {
+    // a deleted message (the page also leaves edit mode if it was being edited)
+    onDeleted: (messageId: string) => void;
+  };
+  conversations: Pick<
+    ReturnType<typeof useConversations>,
+    'onMessage' | 'onMessageUpdated' | 'onMessageDeleted' | 'onRead'
+  >;
+  typing: Pick<ReturnType<typeof useTyping>, 'onTyping' | 'clear'>;
+  presence: Pick<ReturnType<typeof usePresence>, 'onPresence'>;
+  notifications: Pick<
+    ReturnType<typeof useNotifications>,
+    'onNew' | 'onRemoved' | 'onReadElsewhere' | 'onChatRead'
+  >;
+  actorOf: (actorId: string) => SearchUser | null;
+  openNotification: (n: AppNotification) => void;
+};
+
+// One live event from ws-gateway: route it to every part of the page it
+// affects. A plain function, not a hook: it calls no hooks itself, it only
+// uses the functions the hooks gave the page.
+export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
+  // debug: every live event (typing is skipped: one every few seconds)
+  if (e.type !== 'typing') logger.debug('socket event', { type: e.type });
+
+  switch (e.type) {
+    case 'message.new': {
+      ctx.chat.receive(e.message);
+      const lookingAtIt =
+        ctx.chatOnScreen && e.message.conversationId === ctx.openConversationId;
+      // unread +1 only for someone else's message you're not looking at
+      ctx.conversations.onMessage(
+        e.message,
+        e.message.authorId !== ctx.myId && !lookingAtIt,
+      );
+      ctx.typing.clear(e.message.authorId); // they sent it: stopped typing
+      return;
+    }
+
+    case 'message.updated':
+      ctx.chat.applyEdit(e.message);
+      ctx.conversations.onMessageUpdated(e.message);
+      return;
+
+    case 'message.deleted':
+      ctx.chat.onDeleted(e.messageId);
+      ctx.conversations.onMessageDeleted(e.conversationId, e.messageId);
+      return;
+
+    case 'message.reactions':
+      // only the open chat shows reactions; other chats load them with history
+      if (e.conversationId === ctx.openConversationId) {
+        ctx.chat.applyReactions(e.messageId, e.reactions);
+      }
+      return;
+
+    case 'typing':
+      ctx.typing.onTyping(e.fromUserId);
+      return;
+
+    case 'presence':
+      ctx.presence.onPresence(e.userId, e.online);
+      return;
+
+    case 'conversation.read':
+      ctx.conversations.onRead(e.conversationId, e.messageId);
+      return;
+
+    case 'notification.new': {
+      // the Activity badge always counts it; the pop-up only when you're
+      // not looking at this tab
+      ctx.notifications.onNew(e.notification);
+      if (ctx.pageVisible && document.hasFocus()) return;
+
+      const n = e.notification;
+      const actor = ctx.actorOf(n.actorId);
+      showPopup({
+        title: actor ? nameOf(actor) : 'New message',
+        body: n.preview,
+        tag: n.id,
+        onClick: () => ctx.openNotification(n),
+      });
+      return;
+    }
+
+    case 'notification.removed':
+      ctx.notifications.onRemoved(e.notificationId, e.wasUnread);
+      return;
+
+    case 'notification.read':
+      ctx.notifications.onReadElsewhere(e.upTo, e.unreadCount);
+      return;
+
+    case 'notification.chat_read':
+      ctx.notifications.onChatRead(
+        e.conversationId,
+        e.upToMessageId,
+        e.unreadCount,
+      );
+      return;
+
+    case 'error':
+      // the gateway refused something we sent (e.g. a malformed event)
+      logger.warn('socket error event', { code: e.code });
+      return;
+
+    default: {
+      // a new ServerEvent type in @chat/shared without a case here
+      // stops this line compiling
+      const unhandled: never = e;
+      return unhandled;
+    }
+  }
+}
