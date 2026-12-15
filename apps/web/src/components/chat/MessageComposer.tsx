@@ -1,4 +1,7 @@
-import { useState, type KeyboardEvent, type SubmitEvent } from 'react';
+import { useRef, useState, type KeyboardEvent, type SubmitEvent } from 'react';
+import { usePopover } from '@/lib/hooks/usePopover';
+import { EmojiPickerPanel } from './EmojiPickerPanel';
+import { SmileyIcon } from './SmileyIcon';
 import type { MessageComposerProps } from './types';
 
 export function MessageComposer({
@@ -10,6 +13,13 @@ export function MessageComposer({
   disabled,
 }: MessageComposerProps) {
   const [draft, setDraft] = useState(editing?.body ?? '');
+  const inputRef = useRef<HTMLInputElement>(null);
+  const {
+    open: pickerOpen,
+    setOpen: setPickerOpen,
+    wrapperRef: pickerWrapperRef,
+    buttonRef: pickerButtonRef,
+  } = usePopover();
 
   const body = draft.trim();
 
@@ -29,7 +39,25 @@ export function MessageComposer({
   }
 
   function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'Escape' && editing) onCancelEdit?.();
+    // with the emoji picker open, Escape only closes the picker
+    if (e.key === 'Escape' && editing && !pickerOpen) onCancelEdit?.();
+  }
+
+  // Puts the emoji where the cursor is (replacing selected text), then
+  // moves the cursor after it. The picker stays open: you can add several.
+  function insertEmoji(picked: string) {
+    const input = inputRef.current;
+    const start = input?.selectionStart ?? draft.length;
+    const end = input?.selectionEnd ?? draft.length;
+    setDraft(draft.slice(0, start) + picked + draft.slice(end));
+    if (!editing) onTyping?.();
+
+    // after React has put the new text in the input
+    requestAnimationFrame(() => {
+      const cursor = start + picked.length;
+      input?.focus();
+      input?.setSelectionRange(cursor, cursor);
+    });
   }
 
   return (
@@ -51,19 +79,48 @@ export function MessageComposer({
       )}
 
       <form onSubmit={handleSubmit} className="flex gap-2 px-4 py-3">
-        <input
-          value={draft}
-          onChange={(e) => {
-            setDraft(e.target.value);
-            // "typing…" means a NEW message is coming: not while editing
-            if (!editing && e.target.value.trim()) onTyping?.();
-          }}
-          onKeyDown={handleKeyDown}
-          autoFocus={!!editing}
-          placeholder="Message"
-          aria-label="Message"
-          className="flex-1 rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-900"
-        />
+        {/* the input with the emoji button inside it, at its right edge */}
+        <div ref={pickerWrapperRef} className="relative flex flex-1">
+          <input
+            ref={inputRef}
+            value={draft}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              // "typing…" means a NEW message is coming: not while editing
+              if (!editing && e.target.value.trim()) onTyping?.();
+            }}
+            onKeyDown={handleKeyDown}
+            autoFocus={!!editing}
+            placeholder="Message"
+            aria-label="Message"
+            // pr-11: room for the button, so text never runs under it
+            className="flex-1 rounded-md border border-zinc-300 py-2 pl-3 pr-11 text-sm outline-none focus:border-zinc-900"
+          />
+          <button
+            ref={pickerButtonRef}
+            type="button"
+            onClick={() => setPickerOpen(!pickerOpen)}
+            aria-label="Add emoji"
+            aria-haspopup="dialog"
+            aria-expanded={pickerOpen}
+            className={`absolute inset-y-1 right-1 flex w-8 cursor-pointer items-center justify-center rounded text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-800 ${
+              pickerOpen ? 'bg-zinc-100 text-zinc-800' : ''
+            }`}
+          >
+            <SmileyIcon className="h-5 w-5" />
+          </button>
+
+          {pickerOpen && (
+            <div
+              role="dialog"
+              aria-label="Choose an emoji"
+              className="absolute bottom-full right-0 z-20 mb-2"
+            >
+              <EmojiPickerPanel onPick={insertEmoji} />
+            </div>
+          )}
+        </div>
+
         <button
           type="submit"
           disabled={disabled || !body}
