@@ -14,6 +14,8 @@ import {
   countUnread,
   markConversationRead,
   removeMessageNotification,
+  removeReactionNotification,
+  setReactionNotification,
 } from './notifications.service.js';
 
 let stopped = false; // set by stopConsumer(): no more restarts after it
@@ -104,24 +106,61 @@ async function handleMessage(message: KafkaMessage): Promise<void> {
       upToMessageId: event.messageId,
       unreadCount,
     });
-  } else {
+  } else if (event.type === 'message.deleted') {
     const removed = await removeMessageNotification(event);
     if (removed.length === 0) {
       // no notification for it (or this delete event came twice)
       logger.debug({ messageId: event.messageId }, 'nothing to remove');
       return;
     }
-    for (const row of removed) {
-      logger.info(
-        {
-          notificationId: row.id,
-          userId: row.userId,
-          messageId: row.messageId,
-        },
-        'notification removed',
-      );
-      await sendBellRemoved(row);
+    await sendRemoved(removed);
+  } else if (event.type === 'message.reaction_set') {
+    const { removed, added } = await setReactionNotification(event);
+    if (!added) {
+      logger.debug({ messageId: event.messageId }, 'duplicate event, skipped');
+      return;
     }
+    // the old emoji's notification first, so clients never show both
+    if (removed) await sendRemoved([removed]);
+    logger.info(
+      {
+        notificationId: added.id,
+        userId: added.userId,
+        messageId: added.messageId,
+      },
+      'reaction notification created',
+    );
+    await sendLiveBell(added);
+  } else if (event.type === 'message.reaction_removed') {
+    const removed = await removeReactionNotification(event);
+    if (removed.length === 0) {
+      // no notification for it (or this event came twice)
+      logger.debug({ messageId: event.messageId }, 'nothing to remove');
+      return;
+    }
+    await sendRemoved(removed);
+  } else {
+    // a new event type in the shared union that isn't handled above is a
+    // type error here, instead of falling into another branch by mistake
+    const unhandled: never = event;
+    // only the type: the event may carry message text
+    const { type } = unhandled as { type: string };
+    logger.warn({ type }, 'unknown event type, skipped');
+  }
+}
+
+// logs and tells the owners' open tabs about removed notifications
+async function sendRemoved(rows: Notification[]): Promise<void> {
+  for (const row of rows) {
+    logger.info(
+      {
+        notificationId: row.id,
+        userId: row.userId,
+        messageId: row.messageId,
+      },
+      'notification removed',
+    );
+    await sendBellRemoved(row);
   }
 }
 

@@ -33,9 +33,37 @@ export const conversationReadKafkaEventSchema = z.object({
   messageId: z.ulid(), // the newest message they saw
 });
 
+// Someone reacted to a message, or changed their emoji. Written by chat
+// (not when you react to your own message), read by notification: the
+// author gets a notification, replacing the one for the old emoji.
+export const reactionSetKafkaEventSchema = z.object({
+  eventId: z.uuid(),
+  type: z.literal('message.reaction_set'),
+  occurredAt: z.iso.datetime(), // when the reaction was saved
+  conversationId: z.uuid(),
+  messageId: z.ulid(), // the message reacted to
+  actorId: z.uuid(), // who reacted
+  authorId: z.uuid(), // who wrote the message: gets the notification
+  emoji: z.string().min(1).max(32),
+  preview: z.string().max(EVENT_PREVIEW_MAX), // start of the message's body
+});
+
+// Someone took their reaction back. Notification removes the notification
+// that reaction made.
+export const reactionRemovedKafkaEventSchema = z.object({
+  eventId: z.uuid(),
+  type: z.literal('message.reaction_removed'),
+  occurredAt: z.iso.datetime(), // when it was removed
+  conversationId: z.uuid(),
+  messageId: z.ulid(),
+  actorId: z.uuid(), // who removed their reaction
+});
+
 // Every event in the chat.messages topic; `type` says which one.
 export const chatMessagesKafkaEventSchema = z.discriminatedUnion('type', [
   messageCreatedKafkaEventSchema,
   messageDeletedKafkaEventSchema,
   conversationReadKafkaEventSchema,
+  reactionSetKafkaEventSchema,
+  reactionRemovedKafkaEventSchema,
 ]);

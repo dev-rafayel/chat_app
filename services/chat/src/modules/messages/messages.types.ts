@@ -15,3 +15,10 @@ export type SaveMessageResult = { message: Message; created: boolean };
 
 // sendMessage(): the same, in the API shape
 export type SendMessageResult = { message: ChatMessage; created: boolean };
+
+// The message fields reacting needs: its chat, and for the notification
+// event its author and text (see reactionSetEvent)
+export type ReactableMessage = Pick<
+  Message,
+  'id' | 'conversationId' | 'authorId' | 'body'
+>;

@@ -4,6 +4,8 @@ import {
   type MessageCreatedKafkaEvent,
   type MessageDeletedKafkaEvent,
   type ConversationReadKafkaEvent,
+  type ReactionSetKafkaEvent,
+  type ReactionRemovedKafkaEvent,
 } from '@chat/shared';
 import type { Message } from '../../db/schema.js';
 
@@ -51,6 +53,42 @@ export function conversationReadEvent(
     conversationId,
     userId,
     messageId,
+  };
+}
+
+// actorId reacted to `message` with emoji (or changed their emoji).
+// Only the message fields the event needs, so a small select is enough.
+export function reactionSetEvent(
+  message: Pick<Message, 'id' | 'conversationId' | 'authorId' | 'body'>,
+  actorId: string,
+  emoji: string,
+): ReactionSetKafkaEvent {
+  return {
+    eventId: randomUUID(),
+    type: 'message.reaction_set',
+    occurredAt: new Date().toISOString(),
+    conversationId: message.conversationId,
+    messageId: message.id,
+    actorId,
+    authorId: message.authorId,
+    emoji,
+    preview: toPreview(message.body),
+  };
+}
+
+// actorId took their reaction to messageId back
+export function reactionRemovedEvent(
+  conversationId: string,
+  messageId: string,
+  actorId: string,
+): ReactionRemovedKafkaEvent {
+  return {
+    eventId: randomUUID(),
+    type: 'message.reaction_removed',
+    occurredAt: new Date().toISOString(),
+    conversationId,
+    messageId,
+    actorId,
   };
 }
 
