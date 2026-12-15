@@ -5,10 +5,11 @@ import { PRESENCE_SUBSCRIBE_MAX } from './constants.js';
 // What a client may send over the socket. The gateway checks every
 // incoming event against clientEventSchema before using it.
 
-// "I'm typing to this user" (sent again every few seconds while typing)
+// "I'm typing in this chat" (sent again every few seconds while typing).
+// The gateway sends it to the chat's other members.
 export const typingClientEventSchema = z.object({
   type: z.literal('typing'),
-  toUserId: uuidSchema,
+  conversationId: uuidSchema,
 });
 
 // "Tell me when these users go online/offline" (replaces the previous list;

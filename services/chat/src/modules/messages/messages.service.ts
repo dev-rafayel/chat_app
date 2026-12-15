@@ -130,9 +130,3 @@ async function deliverNewMessage(
     }
   }
 }
-
-export async function reactionSetEvent(message: string, actorId: string, emoji: string) {
-  
-}
-
-export async function reactionRemoveEvent(conversationId: string, messageId: string, actorId: string) {}

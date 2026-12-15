@@ -18,16 +18,29 @@ export const conversations = chatSchema.table(
   'conversations',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    userAId: uuid('user_a_id').notNull(),
-    userBId: uuid('user_b_id').notNull(),
+    // direct chats only: the two people, sorted (null in groups)
+    userAId: uuid('user_a_id'),
+    userBId: uuid('user_b_id'),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
     lastMessageAt: timestamp('last_message_at', { withTimezone: true }),
+    type: text('type').$type<'direct' | 'group'>().notNull().default('direct'),
+    title: text('title'), // groups only
+    createdBy: uuid('created_by'), // groups only: who made it
   },
   (t) => [
+    // NULLs are distinct in a unique index, and a check that gives NULL
+    // passes: so these two only apply to direct chats, not groups
     unique('conversations_pair_unique').on(t.userAId, t.userBId),
     check('conversations_user_order', sql`${t.userAId} < ${t.userBId}`),
+    check('conversations_type_valid', sql`${t.type} IN ('direct', 'group')`),
+    // direct: both people, no title. group: no pair, a title and a creator
+    check(
+      'conversations_shape',
+      sql`(${t.type} = 'direct' AND ${t.userAId} IS NOT NULL AND ${t.userBId} IS NOT NULL AND ${t.title} IS NULL)
+       OR (${t.type} = 'group' AND ${t.userAId} IS NULL AND ${t.userBId} IS NULL AND ${t.title} IS NOT NULL AND ${t.createdBy} IS NOT NULL)`,
+    ),
   ],
 );
 
@@ -42,10 +55,19 @@ export const conversationParticipants = chatSchema.table(
       .references(() => conversations.id, { onDelete: 'cascade' }),
     userId: uuid('user_id').notNull(),
     lastReadMessageId: text('last_read_message_id'),
+    // owner = made the group (can remove people). Direct chats: both member
+    role: text('role').$type<'owner' | 'member'>().notNull().default('member'),
+    joinedAt: timestamp('joined_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (t) => [
     primaryKey({ columns: [t.conversationId, t.userId] }),
     index('conversation_participants_user_idx').on(t.userId),
+    check(
+      'conversation_participants_role_valid',
+      sql`${t.role} IN ('owner', 'member')`,
+    ),
   ],
 );
 

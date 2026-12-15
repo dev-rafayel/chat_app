@@ -1,4 +1,8 @@
-import type { MessageReaction } from '@chat/shared';
+import type { Conversation, LastMessage, MessageReaction } from '@chat/shared';
+
+// moved to shared (the chat service returns them); re-exported so the
+// web's imports from '@/lib/types' keep working
+export type { Conversation, LastMessage };
 
 export type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -41,15 +45,6 @@ export type SearchUser = {
   avatarUrl: string | null;
 };
 
-export type Conversation = {
-  id: string;
-  otherUserId: string;
-  lastMessageAt: string | null;
-  createdAt: string;
-  lastMessage: LastMessage | null; // null until the first message is saved
-  unreadCount: number;
-};
-
 export type UiMessage = {
   id?: string; // the server id
   clientMsgId: string;
@@ -71,13 +66,6 @@ export type ActiveChat = {
 export type ConversationItem = {
   conversation: Conversation;
   user: SearchUser | null; // null = the user was deleted
-};
-
-// the newest message of a conversation, shown as a preview in the chat list
-export type LastMessage = {
-  id: string; // to tell whether an edited message is the chat's last one
-  body: string;
-  authorId: string;
 };
 
 export type PopupOptions = {

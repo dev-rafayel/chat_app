@@ -64,4 +64,5 @@ conversationRouter.post(
   },
 );
 
+conversationRouter.post('/conversations/groups', )
 export { conversationRouter };

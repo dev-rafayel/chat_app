@@ -33,9 +33,11 @@ export type MessageReactionsEvent = {
   reactions: MessageReaction[];
 };
 
-// "fromUserId is typing to you" (not saved anywhere)
+// "fromUserId is typing in conversationId" (not saved anywhere).
+// fromUserId: so a group can show who is typing
 export type TypingEvent = {
   type: 'typing';
+  conversationId: string;
   fromUserId: string;
 };
 
