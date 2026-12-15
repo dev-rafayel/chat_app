@@ -4,6 +4,8 @@ import type {
   MessageDeletedKafkaEvent,
   ConversationReadKafkaEvent,
   NotificationsPage,
+  ReactionRemovedKafkaEvent,
+  ReactionSetKafkaEvent,
 } from '@chat/shared';
 import { db } from '../../db/client.js';
 import { notifications, type Notification } from '../../db/schema.js';
@@ -16,7 +18,7 @@ import type { ListNotificationsQuery } from './notifications.types.js';
 const listPosition = sql`(${notifications.createdAt}, ${notifications.id})`;
 
 // message.created -> a notification for the recipient.
-// The same event can arrive twice: the unique (message_id, user_id) index
+// The same event can arrive twice: the unique (message_id, user_id, type) index
 // makes the 2nd insert do nothing. Returns the new row, or null if it existed.
 export async function addMessageNotification(
   event: MessageCreatedKafkaEvent,
@@ -33,14 +35,19 @@ export async function addMessageNotification(
       createdAt: new Date(event.occurredAt), // when it was sent, not read here
     })
     .onConflictDoNothing({
-      target: [notifications.messageId, notifications.userId],
+      target: [
+        notifications.messageId,
+        notifications.userId,
+        notifications.type,
+      ],
     })
     .returning();
 
   return inserted ?? null;
 }
 
-// message.deleted -> remove its notification. Returns the removed rows
+// message.deleted -> remove its notifications (the message one, and any
+// reaction to it). Returns the removed rows
 // (empty if there was none, e.g. this delete event came twice).
 export async function removeMessageNotification(
   event: MessageDeletedKafkaEvent,
@@ -48,6 +55,82 @@ export async function removeMessageNotification(
   return db
     .delete(notifications)
     .where(eq(notifications.messageId, event.messageId))
+    .returning();
+}
+
+// What a reaction event changed, for the live updates: the notification
+// that was replaced or removed, and the new one. null = nothing there.
+export type ReactionNotificationChange = {
+  removed: Notification | null;
+  added: Notification | null;
+};
+
+export async function setReactionNotification(
+  event: ReactionSetKafkaEvent,
+): Promise<ReactionNotificationChange> {
+  const occurredAt = new Date(event.occurredAt);
+
+  return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.messageId, event.messageId),
+          eq(notifications.userId, event.authorId),
+          eq(notifications.type, 'reaction'),
+        ),
+      );
+
+    // this exact event was already handled (Kafka delivered it twice)
+    if (
+      existing &&
+      existing.emoji === event.emoji &&
+      existing.createdAt.getTime() === occurredAt.getTime()
+    ) {
+      return { removed: null, added: null };
+    }
+
+    let removed: Notification | null = null;
+    if (existing) {
+      [removed = null] = await tx
+        .delete(notifications)
+        .where(eq(notifications.id, existing.id))
+        .returning();
+    }
+
+    const [added] = await tx
+      .insert(notifications)
+      .values({
+        userId: event.authorId,
+        type: 'reaction',
+        actorId: event.actorId,
+        conversationId: event.conversationId,
+        messageId: event.messageId,
+        preview: event.preview,
+        emoji: event.emoji,
+        createdAt: occurredAt, // when they reacted, not when it was read here
+      })
+      .returning();
+
+    return { removed, added: added ?? null };
+  });
+}
+
+// message.reaction_removed -> remove the notification that reaction made.
+// Empty if there was none (e.g. this event came twice).
+export async function removeReactionNotification(
+  event: ReactionRemovedKafkaEvent,
+): Promise<Notification[]> {
+  return db
+    .delete(notifications)
+    .where(
+      and(
+        eq(notifications.messageId, event.messageId),
+        eq(notifications.type, 'reaction'),
+        eq(notifications.actorId, event.actorId),
+      ),
+    )
     .returning();
 }
 

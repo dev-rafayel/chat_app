@@ -5,6 +5,7 @@ import type { useNotifications } from './hooks/useNotifications';
 import type { usePresence } from './hooks/usePresence';
 import type { useTyping } from './hooks/useTyping';
 import { logger } from './logger';
+import { notificationAction } from './notificationText';
 import { showPopup } from './systemNotification';
 import { nameOf } from './users';
 import type { SearchUser } from './types';
@@ -96,9 +97,14 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
 
       const n = e.notification;
       const actor = ctx.actorOf(n.actorId);
+      // a message shows its text; a reaction says what happened, then quotes
+      // the message it was on
       showPopup({
-        title: actor ? nameOf(actor) : 'New message',
-        body: n.preview,
+        title: actor ? nameOf(actor) : 'New activity',
+        body:
+          n.type === 'reaction'
+            ? `${capitalize(notificationAction(n))}: "${n.preview}"`
+            : n.preview,
         tag: n.id,
         onClick: () => ctx.openNotification(n),
       });
@@ -133,4 +139,9 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
       return unhandled;
     }
   }
+}
+
+// "reacted ❤️ to…" -> "Reacted ❤️ to…" (a pop-up body starts a sentence)
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

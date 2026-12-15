@@ -3,9 +3,8 @@ import type { Notification } from '../../db/schema.js';
 
 // db row -> what clients get (dates as ISO strings, no user_id)
 export function toAppNotification(row: Notification): AppNotification {
-  return {
+  const base = {
     id: row.id,
-    type: row.type,
     actorId: row.actorId,
     conversationId: row.conversationId,
     messageId: row.messageId,
@@ -13,4 +12,10 @@ export function toAppNotification(row: Notification): AppNotification {
     createdAt: row.createdAt.toISOString(),
     readAt: row.readAt?.toISOString() ?? null,
   };
+
+  if (row.type === 'reaction') {
+    // the notifications_emoji_matches_type check makes null impossible here
+    return { ...base, type: 'reaction', emoji: row.emoji ?? '' };
+  }
+  return { ...base, type: 'dm_received', emoji: null };
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { notificationAction } from '@/lib/notificationText';
 import { nameOf } from '@/lib/users';
 import { BellIcon } from './BellIcon';
 import type { ActivityPanelProps } from './types';
@@ -53,7 +54,7 @@ export function ActivityPanel({
             You&apos;re all caught up
           </p>
           <p className="text-xs text-zinc-500">
-            New messages to you will show up here.
+            New messages and reactions to you will show up here.
           </p>
         </div>
       ) : (
@@ -92,12 +93,17 @@ export function ActivityPanel({
                         >
                           {name}
                         </span>
-                        <span className="text-zinc-500"> sent you a message</span>
+                        <span className="text-zinc-500">
+                          {' '}
+                          {notificationAction(n)}
+                        </span>
                       </span>
                       <time
                         dateTime={n.createdAt}
                         className={`shrink-0 text-xs ${
-                          unread ? 'font-semibold text-indigo-600' : 'text-zinc-400'
+                          unread
+                            ? 'font-semibold text-indigo-600'
+                            : 'text-zinc-400'
                         }`}
                       >
                         {timeAgo(n.createdAt)}

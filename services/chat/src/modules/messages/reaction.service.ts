@@ -8,7 +8,10 @@ import {
   messages,
 } from '../../db/schema.js';
 import { publishToParticipants } from '../../utils/deliver.js';
+import { addToOutbox } from '../outbox/outbox.service.js';
 import { MESSAGE_NOT_FOUND } from './messages.constants.js';
+import { reactionRemovedEvent, reactionSetEvent } from './messages.events.js';
+import type { ReactableMessage } from './messages.types.js';
 
 // What the routes return: the list after the change, and whether anything
 // changed (the router logs it; nothing is announced when nothing changed)
@@ -26,20 +29,29 @@ export async function setReaction(
   messageId: string,
   emoji: string,
 ): Promise<ReactionResult> {
-  const conversationId = await findReactableMessage(userId, messageId);
+  const message = await findReactableMessage(userId, messageId);
   const before = await getMyEmoji(userId, messageId);
 
   if (before !== emoji) {
     try {
-      // one statement, so two quick clicks can't both insert:
-      // the 2nd one updates the row the 1st one made
-      await db
-        .insert(messageReactions)
-        .values({ messageId, userId, emoji })
-        .onConflictDoUpdate({
-          target: [messageReactions.messageId, messageReactions.userId],
-          set: { emoji, createdAt: sql`now()` },
-        });
+      // the reaction and its outbox event in one transaction: both are
+      // saved, or neither is (then the relay never sends a half-done change)
+      await db.transaction(async (tx) => {
+        // one statement, so two quick clicks can't both insert:
+        // the 2nd one updates the row the 1st one made
+        await tx
+          .insert(messageReactions)
+          .values({ messageId, userId, emoji })
+          .onConflictDoUpdate({
+            target: [messageReactions.messageId, messageReactions.userId],
+            set: { emoji, createdAt: sql`now()` },
+          });
+
+        // no notification when you react to your own message
+        if (message.authorId !== userId) {
+          await addToOutbox(tx, reactionSetEvent(message, userId, emoji));
+        }
+      });
     } catch (err) {
       // deleted between the check above and this insert: the foreign key
       // refuses it. Same answer as if it had never existed.
@@ -51,7 +63,7 @@ export async function setReaction(
   }
 
   const changed = before !== emoji;
-  return finish(conversationId, messageId, changed);
+  return finish(message.conversationId, messageId, changed);
 }
 
 // DELETE /messages/:messageId/reaction: remove yours (if you have one)
@@ -59,19 +71,32 @@ export async function removeReaction(
   userId: string,
   messageId: string,
 ): Promise<ReactionResult> {
-  const conversationId = await findReactableMessage(userId, messageId);
+  const message = await findReactableMessage(userId, messageId);
 
-  const removed = await db
-    .delete(messageReactions)
-    .where(
-      and(
-        eq(messageReactions.messageId, messageId),
-        eq(messageReactions.userId, userId),
-      ),
-    )
-    .returning({ userId: messageReactions.userId });
+  // same as setReaction: the delete and its outbox event together
+  const removed = await db.transaction(async (tx) => {
+    const rows = await tx
+      .delete(messageReactions)
+      .where(
+        and(
+          eq(messageReactions.messageId, messageId),
+          eq(messageReactions.userId, userId),
+        ),
+      )
+      .returning({ userId: messageReactions.userId });
 
-  return finish(conversationId, messageId, removed.length > 0);
+    // only if there was a reaction to take back (no event for nothing).
+    // Your own message never got a notification, so none is sent for it.
+    if (rows.length > 0 && message.authorId !== userId) {
+      await addToOutbox(
+        tx,
+        reactionRemovedEvent(message.conversationId, messageId, userId),
+      );
+    }
+    return rows;
+  });
+
+  return finish(message.conversationId, messageId, removed.length > 0);
 }
 
 // Reactions of many messages in ONE query (a history page): never one query
@@ -100,15 +125,20 @@ export async function getReactions(
   return byMessage;
 }
 
-// The message's conversation, if you may react to it: it exists, isn't
+// The message, if you may react to it: it exists, isn't
 // deleted, and you're in its chat. Anything else is a 404, one answer for
 // all, so nothing leaks about other people's messages (like edit/delete).
 async function findReactableMessage(
   userId: string,
   messageId: string,
-): Promise<string> {
+): Promise<ReactableMessage> {
   const [row] = await db
-    .select({ conversationId: messages.conversationId })
+    .select({
+      id: messages.id,
+      conversationId: messages.conversationId,
+      authorId: messages.authorId,
+      body: messages.body,
+    })
     .from(messages)
     .innerJoin(
       conversationParticipants,
@@ -122,7 +152,7 @@ async function findReactableMessage(
   if (!row) {
     throw new AppError(MESSAGE_NOT_FOUND, 404);
   }
-  return row.conversationId;
+  return row;
 }
 
 // your current emoji on this message, or null

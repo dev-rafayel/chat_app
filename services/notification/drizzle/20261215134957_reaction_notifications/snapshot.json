@@ -1,0 +1,189 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "137c6e94-65eb-44e4-ad3d-c7671ac0aec7",
+  "prevIds": [
+    "0ded3b87-1083-482b-a431-6cf1ed46390f"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "notifications",
+        "notifications",
+        "notifications_message_user_unique"
+      ],
+      "writes": [
+        "s|idx|notifications.notifications_message_user_unique",
+        "n|idx|notifications.notifications_message_user_unique",
+        "e|idx|notifications.notifications_message_user_unique",
+        "n|rel|notifications.notifications_message_user_unique"
+      ],
+      "reads": [
+        "n|tbl|notifications.notifications",
+        "n|sch|notifications",
+        "e|col|notifications.notifications.message_id",
+        "e|col|notifications.notifications.user_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|notifications.notifications.message_id.user_id"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "notifications",
+        "notifications",
+        "emoji"
+      ],
+      "writes": [
+        "s|col|notifications.notifications.emoji",
+        "n|col|notifications.notifications.emoji",
+        "e|col|notifications.notifications.emoji"
+      ],
+      "reads": [
+        "n|tbl|notifications.notifications",
+        "n|sch|notifications"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "notifications",
+        "notifications",
+        "notifications_message_user_type_unique"
+      ],
+      "writes": [
+        "s|idx|notifications.notifications_message_user_type_unique",
+        "n|idx|notifications.notifications_message_user_type_unique",
+        "e|idx|notifications.notifications_message_user_type_unique",
+        "n|rel|notifications.notifications_message_user_type_unique"
+      ],
+      "reads": [
+        "n|tbl|notifications.notifications",
+        "n|sch|notifications",
+        "n|col|notifications.notifications.message_id",
+        "n|col|notifications.notifications.user_id",
+        "n|col|notifications.notifications.type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "notifications",
+        "notifications"
+      ],
+      "writes": [
+        "s|ck|notifications.notifications.notifications_emoji_matches_type",
+        "n|ck|notifications.notifications.notifications_emoji_matches_type",
+        "e|ck|notifications.notifications.notifications_emoji_matches_type",
+        "n|con|notifications.notifications.notifications_emoji_matches_type"
+      ],
+      "reads": [
+        "n|tbl|notifications.notifications",
+        "n|sch|notifications",
+        "n|col|notifications.notifications.type",
+        "n|col|notifications.notifications.emoji"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "notifications",
+        "notifications"
+      ],
+      "writes": [
+        "s|ck|notifications.notifications.notifications_type_valid"
+      ],
+      "reads": [
+        "n|tbl|notifications.notifications",
+        "n|sch|notifications",
+        "n|col|notifications.notifications.type",
+        "e|col|notifications.notifications.type"
+      ],
+      "sqlHash": "9a01b788f8ec82c3"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "notifications",
+        "table": "notifications",
+        "name": "emoji",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "notifications",
+        "table": "notifications",
+        "name": "notifications_message_user_type_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "message_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "notifications",
+        "table": "notifications",
+        "name": "notifications_emoji_matches_type",
+        "value": "(\"type\" = 'reaction') = (\"emoji\" IS NOT NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"notifications\",\"notifications_message_user_unique\"]"
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"notifications\",\"notifications\",\"notifications_type_valid\"]",
+      "set": {
+        "value": "\"type\" IN ('dm_received', 'reaction')"
+      }
+    }
+  ]
+}
