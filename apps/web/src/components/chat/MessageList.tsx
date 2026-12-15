@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import type { MessageListProps } from './types';
 import { ReactionChips, ReactionPicker } from './MessageReactions';
 import { LOAD_OLDER_AT } from '@/constants';
+import { emojiOnlySize } from '@/lib/emojiOnly';
 
 function formatTime(iso: string) {
   return new Date(iso).toLocaleTimeString([], {
@@ -132,6 +133,8 @@ export function MessageList({
       {messages.map((m) => {
         const mine = m.authorId === myId;
         const canChange = mine && m.status === 'sent' && m.id;
+        // only emoji: no bubble, and bigger the fewer there are
+        const bigEmoji = emojiOnlySize(m.body);
         return (
           // clientMsgId, not id: a pending bubble has no server id yet,
           // and keeping the same key stops React re-creating it when it's confirmed
@@ -150,10 +153,14 @@ export function MessageList({
                 className={`relative min-w-0 ${m.reactions.length > 0 ? 'mb-4' : ''}`}
               >
                 <div
-                  className={`max-w-[calc(58ch+1.5rem)] whitespace-pre-wrap wrap-anywhere rounded-2xl px-3 py-2 text-sm ${
-                    mine
-                      ? 'bg-zinc-900 text-white'
-                      : 'bg-white text-zinc-900 ring-1 ring-zinc-200'
+                  className={`max-w-[calc(58ch+1.5rem)] whitespace-pre-wrap wrap-anywhere rounded-2xl ${
+                    bigEmoji
+                      ? `px-0.5 leading-[1.15] ${bigEmoji}`
+                      : `px-3 py-2 text-sm ${
+                          mine
+                            ? 'bg-zinc-900 text-white'
+                            : 'bg-white text-zinc-900 ring-1 ring-zinc-200'
+                        }`
                   } ${m.status === 'sending' ? 'opacity-60' : ''} ${
                     m.id && m.id === editingId ? 'ring-2 ring-blue-400' : ''
                   }`}
