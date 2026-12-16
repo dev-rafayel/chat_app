@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { getProfile, updatePrivacy } from '@/lib/api';
 import { getErrorMessage } from '@/lib/formErrors';
+import { SHOW_ONLINE_HINT, SHOW_ONLINE_LABEL } from '@/constants';
 import { PanelHeader } from './PanelHeader';
 import { Toggle } from './Toggle';
 import type { PrivacyPanelProps } from './types';
@@ -46,17 +47,15 @@ export function PrivacyPanel({ accessToken, onClose }: PrivacyPanelProps) {
         <div className="mx-auto flex max-w-md items-center justify-between gap-4 rounded-lg border border-zinc-200 px-4 py-3">
           <span className="flex flex-col">
             <span className="text-sm font-medium text-zinc-900">
-              Show when I&apos;m online
+              {SHOW_ONLINE_LABEL}
             </span>
-            <span className="text-xs text-zinc-500">
-              Off: nobody sees the green dot or &ldquo;online&rdquo; for you.
-            </span>
+            <span className="text-xs text-zinc-500">{SHOW_ONLINE_HINT}</span>
           </span>
           <Toggle
             checked={showOnline ?? true}
             disabled={showOnline === null || saving}
             onChange={change}
-            label="Show when I'm online"
+            label={SHOW_ONLINE_LABEL}
           />
         </div>
         {error && (
