@@ -1,9 +1,11 @@
 import type { WebSocket } from 'ws';
-import type { PresenceSubscribeClientEvent } from '@chat/shared';
+import {
+  PRESENCE_CHANNEL,
+  type PresenceSubscribeClientEvent,
+} from '@chat/shared';
 import { logger } from '../../utils/logger.js';
 import { redisSubscriber } from '../../utils/redis.js';
 import { sendEvent } from './connections.js';
-import { PRESENCE_CHANNEL } from './constants.js';
 import { findOnline } from './ws.presence.js';
 
 // who watches whom, on this gateway only

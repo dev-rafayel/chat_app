@@ -95,7 +95,20 @@ export type WelcomeNameProps = {
 
 // the Settings tab in the sidebar: one row that opens your profile
 // what the Settings tab has open on the right (null = nothing)
-export type SettingsView = 'profile' | 'favorites';
+export type SettingsView = 'profile' | 'favorites' | 'privacy';
+
+// Settings → Privacy, on the right side
+export type PrivacyPanelProps = {
+  accessToken: string; // to load and save your settings (/auth/me)
+  onClose: () => void; // the × button
+};
+
+export type ToggleProps = {
+  checked: boolean;
+  disabled?: boolean; // e.g. while saving
+  onChange: (checked: boolean) => void;
+  label: string; // for screen readers (the switch has no text of its own)
+};
 
 export type SettingsPanelProps = {
   user: User;

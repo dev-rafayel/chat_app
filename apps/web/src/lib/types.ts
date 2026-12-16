@@ -18,6 +18,7 @@ export type User = {
 export type Profile = User & {
   email: string;
   phone: string | null;
+  showOnline: boolean; // Privacy: others see when you're online
   createdAt: string; // ISO date
 };
 
