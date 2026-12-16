@@ -30,6 +30,11 @@ export const JOINED_DATE_FORMAT: Intl.DateTimeFormatOptions = {
   day: 'numeric',
 };
 
+// Settings → Privacy
+export const SHOW_ONLINE_LABEL = "Show when I'm online"; // also the switch's label
+export const SHOW_ONLINE_HINT =
+  'Off: nobody sees the green dot or "online" for you.';
+
 // Chips above the chat list, in this order
 export const CHAT_FILTERS = [
   { value: 'all', label: 'All' },

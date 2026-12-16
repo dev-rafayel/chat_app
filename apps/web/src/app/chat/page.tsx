@@ -2,6 +2,7 @@
 
 import type { SettingsView, SidebarTab } from '@/components/chat/types';
 import { FavoritesPanel } from '@/components/chat/FavoritesPanel';
+import { PrivacyPanel } from '@/components/chat/PrivacyPanel';
 import { useFavorites } from '@/lib/hooks/useFavorites';
 import type { AppNotification } from '@chat/shared';
 import { useState, useEffect } from 'react';
@@ -233,6 +234,11 @@ export default function ChatPage() {
               selectUser(person);
             }}
             onRemove={favorites.remove}
+            onClose={() => setSettingsView(null)}
+          />
+        ) : rightPanel === 'privacy' ? (
+          <PrivacyPanel
+            accessToken={accessToken}
             onClose={() => setSettingsView(null)}
           />
         ) : active ? (

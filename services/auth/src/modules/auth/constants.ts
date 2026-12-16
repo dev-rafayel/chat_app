@@ -43,6 +43,7 @@ export const publicUserFields = {
   phone: users.phone,
   displayName: users.displayName,
   avatarUrl: users.avatarUrl,
+  showOnline: users.showOnline, // your own privacy setting
   createdAt: users.createdAt,
 };
 

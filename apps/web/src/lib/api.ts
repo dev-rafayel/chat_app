@@ -154,6 +154,15 @@ export function getProfile(accessToken: string) {
   return api<{ user: Profile }>('/auth/me', { token: accessToken });
 }
 
+// Settings → Privacy; answers with your whole profile, saved
+export function updatePrivacy(accessToken: string, showOnline: boolean) {
+  return api<{ user: Profile }>('/auth/me', {
+    method: 'PATCH',
+    token: accessToken,
+    body: { showOnline },
+  });
+}
+
 // password reset
 
 // email the user a 6-digit code
