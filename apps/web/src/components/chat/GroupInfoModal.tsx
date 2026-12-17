@@ -23,6 +23,7 @@ export function GroupInfoModal({
   myId,
   contacts,
   onOpenUser,
+  statusOf,
   onAddMembers,
   onRemoveMember,
   onLeave,
@@ -241,7 +242,10 @@ export function GroupInfoModal({
                       onClick={() => onOpenUser(id)}
                       className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-2 text-left hover:bg-zinc-50"
                     >
-                      <PersonInfo user={person} />
+                      <PersonInfo
+                        user={person}
+                        subtitle={id === myId ? 'online' : statusOf(person)}
+                      />
                       <span className="flex shrink-0 items-center gap-1.5 text-xs">
                         {id === conversation.ownerId && (
                           <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-medium text-zinc-600">

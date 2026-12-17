@@ -177,6 +177,23 @@ export default function ChatPage() {
     else if (actor) selectUser(actor);
   }
 
+  // the open group, as the chat list has it now (members change when the list
+  // reloads); the copy from when it was opened, until the list has it
+  const listed =
+    active?.type === 'group'
+      ? conversations.items?.find(
+          (i) => i.conversation.id === active.conversation.id,
+        )?.conversation
+      : undefined;
+  const openGroup =
+    active?.type === 'group'
+      ? listed?.type === 'group'
+        ? listed
+        : active.conversation
+      : null;
+  const groupInfo =
+    openGroup && openGroup.id === infoFor && !rightPanel ? openGroup : null;
+
   const watchIds = [
     ...new Set([
       // online dots are for people: the other side of each direct chat
@@ -184,6 +201,8 @@ export default function ChatPage() {
         i.conversation.type === 'direct' ? [i.conversation.otherUserId] : [],
       ),
       ...(active?.type === 'direct' ? [active.user.id] : []),
+      // the open group info: online / last seen under each member
+      ...(groupInfo?.memberIds ?? []).filter((id) => id !== user?.id),
     ]),
   ].slice(0, 100);
   const watchKey = watchIds.join(','); // a string: the same ids = the same key
@@ -236,26 +255,16 @@ export default function ChatPage() {
     const person = actorOf(id);
     return person ? nameOf(person) : 'Someone';
   });
-  // the open group, as the chat list has it now (members change when the list
-  // reloads); the copy from when it was opened, until the list has it
-  const listed =
-    active?.type === 'group'
-      ? conversations.items?.find(
-          (i) => i.conversation.id === active.conversation.id,
-        )?.conversation
-      : undefined;
-  const openGroup =
-    active?.type === 'group'
-      ? listed?.type === 'group'
-        ? listed
-        : active.conversation
-      : null;
-  const groupInfo =
-    openGroup && openGroup.id === infoFor && !rightPanel ? openGroup : null;
 
   // under a person's name (main's "last seen" rule, used by headerProps)
   function directStatus(person: { id: string; username: string }): string {
     if (typingNames.length > 0) return 'typing…';
+    return presenceText(person);
+  }
+
+  // online / last seen … / @username when we don't know (hidden, or never
+  // seen since the gateway started)
+  function presenceText(person: { id: string; username: string }): string {
     if (isOnline(person.id)) return 'online';
     const seenAt = lastSeen(person.id);
     return seenAt ? formatLastSeen(seenAt) : `@${person.username}`;
@@ -440,6 +449,7 @@ export default function ChatPage() {
           myId={user.id}
           contacts={contacts}
           onOpenUser={(userId) => router.push(userPagePath(userId))}
+          statusOf={presenceText}
           onAddMembers={async (userIds) => {
             await addGroupMembers(accessToken, groupInfo.id, userIds);
             onCreated(); // the list again: new members' names and count
