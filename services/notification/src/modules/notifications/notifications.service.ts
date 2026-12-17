@@ -17,33 +17,36 @@ import type { ListNotificationsQuery } from './notifications.types.js';
 // with the same time)
 const listPosition = sql`(${notifications.createdAt}, ${notifications.id})`;
 
-// message.created -> a notification for the recipient.
-// The same event can arrive twice: the unique (message_id, user_id, type) index
-// makes the 2nd insert do nothing. Returns the new row, or null if it existed.
+// message.created -> a notification for each recipient (everyone in the
+// chat but the author). The same event can arrive twice: the unique
+// (message_id, user_id, type, actor_id) index makes a repeat insert skip the rows that
+// exist. Returns the new rows ([] if they all existed).
 export async function addMessageNotification(
   event: MessageCreatedKafkaEvent,
-): Promise<Notification | null> {
-  const [inserted] = await db
+): Promise<Notification[]> {
+  return db
     .insert(notifications)
-    .values({
-      userId: event.recipientId,
-      type: 'dm_received',
-      actorId: event.authorId,
-      conversationId: event.conversationId,
-      messageId: event.messageId,
-      preview: event.preview,
-      createdAt: new Date(event.occurredAt), // when it was sent, not read here
-    })
+    .values(
+      event.recipientIds.map((userId) => ({
+        userId,
+        type: 'dm_received' as const,
+        actorId: event.authorId,
+        conversationId: event.conversationId,
+        messageId: event.messageId,
+        preview: event.preview,
+        createdAt: new Date(event.occurredAt), // when it was sent, not read here
+      })),
+    )
     .onConflictDoNothing({
+      // the unique index's columns (actorId = the author here)
       target: [
         notifications.messageId,
         notifications.userId,
         notifications.type,
+        notifications.actorId,
       ],
     })
     .returning();
-
-  return inserted ?? null;
 }
 
 // message.deleted -> remove its notifications (the message one, and any
@@ -79,6 +82,7 @@ export async function setReactionNotification(
           eq(notifications.messageId, event.messageId),
           eq(notifications.userId, event.authorId),
           eq(notifications.type, 'reaction'),
+          eq(notifications.actorId, event.actorId),
         ),
       );
 

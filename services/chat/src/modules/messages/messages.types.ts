@@ -10,8 +10,13 @@ export type HistoryQuery = z.infer<typeof historyRequestSchema>['query'];
 // PATCH /messages/:messageId
 export type MessageParams = { messageId: string };
 
-// saveMessage(): the row, and whether it's new (false = a retry)
-export type SaveMessageResult = { message: Message; created: boolean };
+// saveMessage(): the row, whether it's new (false = a retry), and who to
+// deliver it to (everyone in the chat but the author; [] for a retry)
+export type SaveMessageResult = {
+  message: Message;
+  created: boolean;
+  recipientIds: string[];
+};
 
 // sendMessage(): the same, in the API shape
 export type SendMessageResult = { message: ChatMessage; created: boolean };

@@ -73,20 +73,23 @@ async function handleMessage(message: KafkaMessage): Promise<void> {
 
   if (event.type === 'message.created') {
     const added = await addMessageNotification(event);
-    if (!added) {
-      // the same event a 2nd time: the row already exists
+    if (added.length === 0) {
+      // the same event a 2nd time: the rows already exist
       logger.debug({ messageId: event.messageId }, 'duplicate event, skipped');
       return;
     }
-    logger.info(
-      {
-        notificationId: added.id,
-        userId: added.userId,
-        messageId: added.messageId,
-      },
-      'notification created',
-    );
-    await sendLiveBell(added);
+    // one per recipient: each gets the bell on their own sockets
+    for (const row of added) {
+      logger.info(
+        {
+          notificationId: row.id,
+          userId: row.userId,
+          messageId: row.messageId,
+        },
+        'notification created',
+      );
+      await sendLiveBell(row);
+    }
   } else if (event.type === 'conversation.read') {
     const marked = await markConversationRead(event);
     // most chat opens have no unread notification: nothing to send

@@ -46,16 +46,19 @@ export const notifications = notificationsSchema.table(
     index('notifications_user_unread_idx')
       .on(t.userId)
       .where(sql`${t.readAt} IS NULL`),
-    // one notification of each type per message per user: Kafka can deliver
-    // an event twice, the 2nd insert does nothing. With `type`, a message
-    // notification and a reaction to the same message don't clash. (Chats
-    // are 1:1, so a message has only one person who can react to it.)
+    // one notification per message, user, type and actor: Kafka can deliver
+    // an event twice, the 2nd insert does nothing.
+    // - type: a message notification and a reaction to it don't clash
+    // - actor: in a group, Ann's and Bob's reactions to your message are
+    //   two notifications, not one replacing the other. (For a message
+    //   notification the actor is always its author: still one per message.)
     // message_id first, so it also finds the rows to remove when its msg
     // is deleted.
-    uniqueIndex('notifications_message_user_type_unique').on(
+    uniqueIndex('notifications_message_user_type_actor_unique').on(
       t.messageId,
       t.userId,
       t.type,
+      t.actorId,
     ),
   ],
 );

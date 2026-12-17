@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import type { createGroupSchema } from './conversations.js';
 import type { editMessageSchema, sendMessageSchema } from './messages.js';
 
 // A saved message: what the chat service returns over HTTP
@@ -29,9 +30,38 @@ export type ReactionsResponse = {
 // Request bodies (shapes from the schemas in messages.ts)
 export type SendMessageInput = z.infer<typeof sendMessageSchema>;
 export type EditMessageInput = z.infer<typeof editMessageSchema>;
+export type CreateGroupInput = z.infer<typeof createGroupSchema>;
 
 // Response of GET /conversations/:conversationId/messages
 export type MessagesPage = {
   messages: ChatMessage[]; // oldest → newest
   nextCursor: string | null; // ?before= for older ones; null = no more
 };
+
+// The newest message of a chat, shown under its name in the chat list
+export type LastMessage = {
+  id: string; // to tell whether an edited message is the chat's last one
+  body: string;
+  authorId: string;
+};
+
+export type ConversationType = 'direct' | 'group';
+
+type ConversationBase = {
+  id: string;
+  lastMessageAt: string | null;
+  createdAt: string;
+  lastMessage: LastMessage | null; // null until the first message is saved
+  unreadCount: number;
+};
+
+// A chat in GET /conversations. `type` says which kind:
+// - direct: you and one other person
+// - group: a title and its members (memberIds includes you)
+export type Conversation =
+  | (ConversationBase & { type: 'direct'; otherUserId: string })
+  | (ConversationBase & {
+      type: 'group';
+      title: string;
+      memberIds: string[];
+    });

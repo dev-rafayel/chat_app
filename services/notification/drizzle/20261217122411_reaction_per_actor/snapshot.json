@@ -1,0 +1,109 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0cfabd4f-c7ed-485d-be3a-119918d4a520",
+  "prevIds": [
+    "137c6e94-65eb-44e4-ad3d-c7671ac0aec7"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "notifications",
+        "notifications",
+        "notifications_message_user_type_unique"
+      ],
+      "writes": [
+        "s|idx|notifications.notifications_message_user_type_unique",
+        "n|idx|notifications.notifications_message_user_type_unique",
+        "e|idx|notifications.notifications_message_user_type_unique",
+        "n|rel|notifications.notifications_message_user_type_unique"
+      ],
+      "reads": [
+        "n|tbl|notifications.notifications",
+        "n|sch|notifications",
+        "e|col|notifications.notifications.message_id",
+        "e|col|notifications.notifications.user_id",
+        "e|col|notifications.notifications.type"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|notifications.notifications.message_id.type.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "notifications",
+        "notifications",
+        "notifications_message_user_type_actor_unique"
+      ],
+      "writes": [
+        "s|idx|notifications.notifications_message_user_type_actor_unique",
+        "n|idx|notifications.notifications_message_user_type_actor_unique",
+        "e|idx|notifications.notifications_message_user_type_actor_unique",
+        "n|rel|notifications.notifications_message_user_type_actor_unique"
+      ],
+      "reads": [
+        "n|tbl|notifications.notifications",
+        "n|sch|notifications",
+        "n|col|notifications.notifications.message_id",
+        "n|col|notifications.notifications.user_id",
+        "n|col|notifications.notifications.type",
+        "n|col|notifications.notifications.actor_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "notifications",
+        "table": "notifications",
+        "name": "notifications_message_user_type_actor_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "message_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "actor_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"notifications\",\"notifications_message_user_type_unique\"]"
+    }
+  ]
+}
