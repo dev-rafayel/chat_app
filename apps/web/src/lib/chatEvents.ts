@@ -88,7 +88,7 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
       return;
 
     case 'presence':
-      ctx.presence.onPresence(e.userId, e.online);
+      ctx.presence.onPresence(e.userId, e.online, e.lastSeenAt);
       return;
 
     case 'conversation.created':

@@ -40,6 +40,12 @@ export const SHOW_ONLINE_LABEL = "Show when I'm online"; // also the switch's la
 export const SHOW_ONLINE_HINT =
   'Off: nobody sees the green dot or "online" for you.';
 
+// "last seen today at 14:05": hours and minutes only
+export const LAST_SEEN_TIME_FORMAT: Intl.DateTimeFormatOptions = {
+  hour: 'numeric',
+  minute: '2-digit',
+};
+
 // Block
 export const BLOCK_CONFIRM_TEXT =
   "Block this person? They can't message you, and you won't see each other online or typing.";

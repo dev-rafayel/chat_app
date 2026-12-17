@@ -28,6 +28,7 @@ import { GroupInfoModal } from '@/components/chat/GroupInfoModal';
 import { useRouter } from 'next/navigation';
 import { leaveGroup } from '@/lib/api';
 import { userPagePath } from '@/constants';
+import { formatLastSeen } from '@/lib/lastSeen';
 import { useNotifications } from '@/lib/hooks/useNotifications';
 import type { ConversationItem, GroupConversation } from '@/lib/types';
 import { nameOf, typingText } from '@/lib/users';
@@ -123,7 +124,7 @@ export default function ChatPage() {
   );
 
   const typing = useTyping();
-  const { isOnline, onPresence, reset } = usePresence();
+  const { isOnline, lastSeen, onPresence, reset } = usePresence();
   const notifications = useNotifications(accessToken);
   // the badge on the Chats tab: chats (people) with something unread,
   // counted from the full list, not the search-filtered one
@@ -252,6 +253,14 @@ export default function ChatPage() {
   const groupInfo =
     openGroup && openGroup.id === infoFor && !rightPanel ? openGroup : null;
 
+  // under a person's name (main's "last seen" rule, used by headerProps)
+  function directStatus(person: { id: string; username: string }): string {
+    if (typingNames.length > 0) return 'typing…';
+    if (isOnline(person.id)) return 'online';
+    const seenAt = lastSeen(person.id);
+    return seenAt ? formatLastSeen(seenAt) : `@${person.username}`;
+  }
+
   const headerProps = openGroup
     ? {
         title: openGroup.title,
@@ -263,13 +272,8 @@ export default function ChatPage() {
     : active?.type === 'direct'
       ? {
           title: nameOf(active.user),
-          // typing… beats online, online beats @username
-          status:
-            typingNames.length > 0
-              ? 'typing…'
-              : isOnline(active.user.id)
-                ? 'online'
-                : `@${active.user.username}`,
+          // typing… beats online, online beats last seen, then @username
+          status: directStatus(active.user),
           favorite: favorites.ids.has(active.user.id),
           onToggleFavorite: () => favorites.toggle(active.user.id),
           blocked: blocks.ids.has(active.user.id),
