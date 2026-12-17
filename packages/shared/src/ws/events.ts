@@ -44,6 +44,9 @@ export type PresenceEvent = {
   type: 'presence';
   userId: string;
   online: boolean;
+  // when they went offline (ISO). null: online, unknown, or hidden from you
+  // (they hide their online status, or one of you blocked the other)
+  lastSeenAt: string | null;
 };
 
 export type ServerErrorCode = 'INVALID_EVENT';

@@ -107,7 +107,7 @@ export default function ChatPage() {
   );
 
   const typing = useTyping();
-  const { isOnline, onPresence, reset } = usePresence();
+  const { isOnline, lastSeen, onPresence, reset } = usePresence();
   const notifications = useNotifications(accessToken);
   // the badge on the Chats tab: chats (people) with something unread,
   // counted from the full list, not the search-filtered one
@@ -252,6 +252,7 @@ export default function ChatPage() {
               user={active.user}
               typing={typing.isTyping(active.user.id)}
               online={isOnline(active.user.id)}
+              lastSeenAt={lastSeen(active.user.id)}
               favorite={favorites.ids.has(active.user.id)}
               onToggleFavorite={() => favorites.toggle(active.user.id)}
               blocked={blocks.ids.has(active.user.id)}

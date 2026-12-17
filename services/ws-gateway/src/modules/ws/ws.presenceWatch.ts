@@ -7,7 +7,7 @@ import { logger } from '../../utils/logger.js';
 import { redisSubscriber } from '../../utils/redis.js';
 import { sendEvent } from './connections.js';
 import { blockedPairs } from './ws.blocks.js';
-import { findOnline } from './ws.presence.js';
+import { findPresence, type Presence } from './ws.presence.js';
 
 // who watches whom, on this gateway only
 const watchersByUser = new Map<string, Set<WebSocket>>(); // Sam -> tabs watching Sam
@@ -55,11 +55,16 @@ async function sendStatuses(
   userIds: string[],
 ): Promise<void> {
   const tabList = [...tabs];
-  let online: Set<string>;
+  let presence: Map<string, Presence>;
   let hidden: Set<string>; // "tabIndex:userId" pairs that are blocked
   try {
-    online = await findOnline(userIds);
-    hidden = await findBlocked(tabList, [...online]);
+    presence = await findPresence(userIds);
+    // only users with something to hide: online, or a "last seen"
+    const visible = userIds.filter((id) => {
+      const p = presence.get(id);
+      return p && (p.online || p.lastSeenAt);
+    });
+    hidden = await findBlocked(tabList, visible);
   } catch (err) {
     logger.error({ err, userIds }, 'presence lookup failed');
     return;
@@ -67,25 +72,29 @@ async function sendStatuses(
 
   tabList.forEach((ws, t) => {
     for (const userId of userIds) {
-      // blocked either way: shown as offline to each other
-      const isOnline = online.has(userId) && !hidden.has(`${t}:${userId}`);
-      sendEvent(ws, { type: 'presence', userId, online: isOnline });
+      // blocked either way: offline, no "last seen", to each other
+      const p = hidden.has(`${t}:${userId}`)
+        ? OFFLINE
+        : (presence.get(userId) ?? OFFLINE);
+      sendEvent(ws, { type: 'presence', userId, ...p });
     }
   });
 }
 
-// Which (tab, online user) pairs are blocked. Only online users are
-// checked: an offline one is sent as offline anyway.
+const OFFLINE: Presence = { online: false, lastSeenAt: null };
+
+// Which (tab, user) pairs are blocked. Only users with something to hide
+// are checked: the rest are sent as plain offline anyway.
 async function findBlocked(
   tabs: WebSocket[],
-  onlineIds: string[],
+  userIds: string[],
 ): Promise<Set<string>> {
   const keys: string[] = [];
   const pairs: [string, string][] = [];
   tabs.forEach((ws, t) => {
     const viewerId = viewerOf.get(ws);
     if (!viewerId) return;
-    for (const userId of onlineIds) {
+    for (const userId of userIds) {
       keys.push(`${t}:${userId}`);
       pairs.push([viewerId, userId]);
     }

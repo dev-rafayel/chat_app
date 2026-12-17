@@ -74,6 +74,7 @@ export type ChatHeaderProps = {
   user: { displayName: string | null; username: string };
   typing?: boolean;
   online?: boolean;
+  lastSeenAt?: string | null; // shown when offline (null: unknown or hidden)
   favorite: boolean; // filled star when true
   onToggleFavorite: () => void;
   blocked: boolean; // you blocked this person

@@ -1,6 +1,11 @@
 import crypto from 'node:crypto';
 import type { WebSocketServer } from 'ws';
-import { HIDDEN_ONLINE_KEY, PRESENCE_CHANNEL, presenceKey } from '@chat/shared';
+import {
+  HIDDEN_ONLINE_KEY,
+  LAST_SEEN_KEY,
+  PRESENCE_CHANNEL,
+  presenceKey,
+} from '@chat/shared';
 import { logger } from '../../utils/logger.js';
 import { redis } from '../../utils/redis.js';
 import { countConnections, getConnectedUserIds } from './connections.js';
@@ -30,7 +35,12 @@ export async function updatePresence(
         .pexpire(key, PRESENCE_TTL_MS)
         .exec();
     } else {
-      await redis.hdel(key, podId);
+      // their last tab here closed: remember when (shown as "last seen")
+      await redis
+        .multi()
+        .hdel(key, podId)
+        .hset(LAST_SEEN_KEY, userId, new Date().toISOString())
+        .exec();
     }
 
     // after the write, so other gateways read the new status
@@ -42,33 +52,48 @@ export async function updatePresence(
   }
 }
 
-// Which of these users are online now, on any gateway (one Redis round trip)
-export async function findOnline(userIds: string[]): Promise<Set<string>> {
+// online / last seen, as everyone may see it (blocks are per viewer:
+// checked later, in ws.presenceWatch.ts)
+export type Presence = { online: boolean; lastSeenAt: string | null };
+
+// The status of these users, on any gateway (one Redis round trip)
+export async function findPresence(
+  userIds: string[],
+): Promise<Map<string, Presence>> {
+  const presence = new Map<string, Presence>();
   if (userIds.length === 0) {
-    return new Set();
+    return presence;
   }
 
-  // two answers per user, still one round trip: is a tab open, and did
-  // they hide their online status (Privacy; the set is written by auth)
+  // three answers per user, still one round trip: is a tab open, did they
+  // hide their online status (Privacy; the set is written by auth), and
+  // when they last went offline
   const pipeline = redis.pipeline();
   for (const userId of userIds) {
     pipeline.exists(presenceKey(userId));
     pipeline.sismember(HIDDEN_ONLINE_KEY, userId);
+    pipeline.hget(LAST_SEEN_KEY, userId);
   }
   const results = (await pipeline.exec()) ?? [];
 
-  const online = new Set<string>();
   userIds.forEach((userId, i) => {
-    const [existsErr, exists] = results[i * 2]!;
-    const [hiddenErr, hidden] = results[i * 2 + 1]!;
-    if (existsErr) throw existsErr;
-    if (hiddenErr) throw hiddenErr;
-    // hidden = shown as offline to everyone, even while connected
-    if (exists === 1 && hidden === 0) {
-      online.add(userId);
+    const answers = results.slice(i * 3, i * 3 + 3);
+    for (const [err] of answers) if (err) throw err;
+    const [exists, hidden, lastSeenAt] = answers.map(([, value]) => value);
+
+    if (hidden === 1) {
+      // hidden = offline with no "last seen", to everyone, even while connected
+      presence.set(userId, { online: false, lastSeenAt: null });
+    } else if (exists === 1) {
+      presence.set(userId, { online: true, lastSeenAt: null });
+    } else {
+      presence.set(userId, {
+        online: false,
+        lastSeenAt: (lastSeenAt as string | null) ?? null,
+      });
     }
   });
-  return online;
+  return presence;
 }
 
 export function startPresenceRefresh(wss: WebSocketServer): void {
@@ -84,9 +109,11 @@ export function startPresenceRefresh(wss: WebSocketServer): void {
 export async function clearPresence(): Promise<void> {
   stopped = true;
 
+  const now = new Date().toISOString();
   const pipeline = redis.pipeline();
   for (const userId of getConnectedUserIds()) {
     pipeline.hdel(presenceKey(userId), podId);
+    pipeline.hset(LAST_SEEN_KEY, userId, now);
     pipeline.publish(PRESENCE_CHANNEL, userId); // they may be offline now
   }
   await pipeline.exec();

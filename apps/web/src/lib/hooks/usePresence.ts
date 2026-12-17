@@ -1,21 +1,31 @@
 import { useCallback, useState } from 'react';
 
+// what the server last said about each watched user
+type Status = { online: boolean; lastSeenAt: string | null };
+
 export function usePresence() {
-  const [onlineIds, setOnlineIds] = useState<Set<string>>(new Set());
+  const [statuses, setStatuses] = useState<ReadonlyMap<string, Status>>(
+    new Map(),
+  );
 
   function isOnline(userId: string) {
-    return onlineIds.has(userId);
+    return statuses.get(userId)?.online ?? false;
   }
 
-  function onPresence(userId: string, online: boolean) {
-    setOnlineIds((prev) => {
-      if (online) {
-        return prev.has(userId) ? prev : new Set(prev).add(userId);
-      }
-      if (!prev.has(userId)) return prev;
-      const next = new Set(prev);
-      next.delete(userId);
-      return next;
+  // when they went offline (ISO), or null: online, unknown, or hidden
+  function lastSeen(userId: string) {
+    return statuses.get(userId)?.lastSeenAt ?? null;
+  }
+
+  function onPresence(
+    userId: string,
+    online: boolean,
+    lastSeenAt: string | null,
+  ) {
+    setStatuses((prev) => {
+      const old = prev.get(userId);
+      if (old?.online === online && old.lastSeenAt === lastSeenAt) return prev;
+      return new Map(prev).set(userId, { online, lastSeenAt });
     });
   }
 
@@ -23,8 +33,8 @@ export function usePresence() {
   // useCallback: the same function every render, so the page's effect
   // can list it as a dependency without re-running on every render.
   const reset = useCallback(() => {
-    setOnlineIds((prev) => (prev.size === 0 ? prev : new Set()));
+    setStatuses((prev) => (prev.size === 0 ? prev : new Map()));
   }, []);
 
-  return { isOnline, onPresence, reset };
+  return { isOnline, lastSeen, onPresence, reset };
 }
