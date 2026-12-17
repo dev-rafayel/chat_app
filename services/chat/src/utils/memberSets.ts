@@ -20,6 +20,19 @@ export async function addMembersToSet(
   }
 }
 
+// Someone left: no more "typing" to or from them in this chat. Logged only,
+// like addMembersToSet (a leftover id only means they could still see typing)
+export async function removeMemberFromSet(
+  conversationId: string,
+  userId: string,
+): Promise<void> {
+  try {
+    await redis.srem(conversationMembersKey(conversationId), userId);
+  } catch (err) {
+    logger.error({ err, conversationId }, 'member set update failed');
+  }
+}
+
 // At startup: writes every chat's members, so chats made before this
 // existed (or lost when Redis restarted) get typing too. SADD only adds,
 // so running it again is safe. Reads everything at once: fine at this size;

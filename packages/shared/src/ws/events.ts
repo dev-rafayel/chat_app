@@ -67,6 +67,14 @@ export type ConversationCreatedEvent = {
   conversation: Conversation;
 };
 
+// userId left the group: drop them from its members. Sent to the members
+// still in it, and to userId's own tabs (there: drop the whole group)
+export type ConversationMemberLeftEvent = {
+  type: 'conversation.member_left';
+  conversationId: string;
+  userId: string;
+};
+
 export type ConversationReadEvent = {
   type: 'conversation.read';
   conversationId: string;
@@ -113,6 +121,7 @@ export type ServerEvent =
   | PresenceEvent
   | ServerErrorEvent
   | ConversationCreatedEvent
+  | ConversationMemberLeftEvent
   | ConversationReadEvent
   | NotificationNewEvent
   | NotificationRemovedEvent

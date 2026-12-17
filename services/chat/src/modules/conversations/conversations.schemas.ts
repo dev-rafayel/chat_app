@@ -25,3 +25,7 @@ export const markReadSchema = z.object({
   params: z.object({ conversationId: uuidSchema }),
   body: z.object({ messageId: ulidSchema }),
 });
+
+export const leaveGroupSchema = z.object({
+  params: z.object({ conversationId: uuidSchema }),
+});
