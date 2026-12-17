@@ -1,14 +1,10 @@
 import crypto from 'node:crypto';
 import type { WebSocketServer } from 'ws';
-import { presenceKey } from '@chat/shared';
+import { HIDDEN_ONLINE_KEY, PRESENCE_CHANNEL, presenceKey } from '@chat/shared';
 import { logger } from '../../utils/logger.js';
 import { redis } from '../../utils/redis.js';
 import { countConnections, getConnectedUserIds } from './connections.js';
-import {
-  PRESENCE_CHANNEL,
-  PRESENCE_REFRESH_MS,
-  PRESENCE_TTL_MS,
-} from './constants.js';
+import { PRESENCE_REFRESH_MS, PRESENCE_TTL_MS } from './constants.js';
 
 const podId = crypto.randomUUID();
 let stopped = false;
@@ -52,19 +48,24 @@ export async function findOnline(userIds: string[]): Promise<Set<string>> {
     return new Set();
   }
 
+  // two answers per user, still one round trip: is a tab open, and did
+  // they hide their online status (Privacy; the set is written by auth)
   const pipeline = redis.pipeline();
   for (const userId of userIds) {
     pipeline.exists(presenceKey(userId));
+    pipeline.sismember(HIDDEN_ONLINE_KEY, userId);
   }
   const results = (await pipeline.exec()) ?? [];
 
   const online = new Set<string>();
-  results.forEach(([err, exists], i) => {
-    if (err) {
-      throw err;
-    }
-    if (exists === 1) {
-      online.add(userIds[i]!);
+  userIds.forEach((userId, i) => {
+    const [existsErr, exists] = results[i * 2]!;
+    const [hiddenErr, hidden] = results[i * 2 + 1]!;
+    if (existsErr) throw existsErr;
+    if (hiddenErr) throw hiddenErr;
+    // hidden = shown as offline to everyone, even while connected
+    if (exists === 1 && hidden === 0) {
+      online.add(userId);
     }
   });
   return online;

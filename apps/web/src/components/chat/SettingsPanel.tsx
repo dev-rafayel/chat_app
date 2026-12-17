@@ -2,6 +2,7 @@
 
 import { PersonInfo } from './PersonInfo';
 import { StarIcon } from './StarIcon';
+import { LockIcon } from './LockIcon';
 import type { SettingsPanelProps } from './types';
 
 // The Settings tab in the sidebar: your profile row and the Favorites row.
@@ -34,6 +35,17 @@ export function SettingsPanel({
           Favorites
         </span>
         <span className="text-xs text-zinc-500">{favoritesCount}</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => onOpen('privacy')}
+        className={`mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-zinc-900 hover:bg-zinc-50 ${open === 'privacy' ? 'bg-zinc-100' : ''}`}
+      >
+        <span className="text-zinc-500">
+          <LockIcon />
+        </span>
+        Privacy
       </button>
     </div>
   );

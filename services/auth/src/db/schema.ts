@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   pgSchema,
   text,
@@ -25,6 +26,8 @@ export const users = authSchema.table(
     // NULL until the user picks one (the welcome screen after the first
     // sign-in); until then the app shows the username
     displayName: text('display_name'),
+    // Privacy: false = others never see you online
+    showOnline: boolean('show_online').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),

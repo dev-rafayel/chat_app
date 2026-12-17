@@ -10,6 +10,8 @@ const envSchema = z.object({
   // shown next to the token, e.g. s123456.eu-nbg-2.betterstackdata.com
   BETTER_STACK_INGESTING_HOST: z.string().optional(),
   DATABASE_URL: z.url(),
+  // Privacy: who hides their online status is mirrored here for ws-gateway
+  REDIS_URL: z.url().default('redis://localhost:6379'),
   JWT_ACCESS_SECRET: z
     .string()
     .min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),

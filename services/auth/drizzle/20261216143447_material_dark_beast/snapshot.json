@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "59c17243-6246-4bee-93a5-fe67baae0cb0",
+  "prevIds": [
+    "8d22a6b3-0e4d-44eb-9b68-6e063cf7ce9b"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "auth",
+        "users",
+        "show_online"
+      ],
+      "writes": [
+        "s|col|auth.users.show_online",
+        "n|col|auth.users.show_online",
+        "e|col|auth.users.show_online"
+      ],
+      "reads": [
+        "n|tbl|auth.users",
+        "n|sch|auth"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "users",
+        "name": "show_online",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

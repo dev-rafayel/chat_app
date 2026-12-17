@@ -46,14 +46,21 @@ export const registerSchema = z.object({
 });
 
 // PATCH /auth/me: what the user chose on the welcome screen
+// Change only the fields that are sent (at least one)
 export const updateMeSchema = z.object({
-  body: z.object({
-    displayName: z
-      .string({ error: 'Name is required' })
-      .trim()
-      .min(1, 'Name is required')
-      .max(32, 'At most 32 characters'),
-  }),
+  body: z
+    .object({
+      displayName: z
+        .string({ error: 'Name is required' })
+        .trim()
+        .min(1, 'Name is required')
+        .max(32, 'At most 32 characters')
+        .optional(),
+      showOnline: z.boolean().optional(), // Privacy: others see you online
+    })
+    .refine((b) => b.displayName !== undefined || b.showOnline !== undefined, {
+      message: 'Nothing to update',
+    }),
 });
 
 export const loginSchema = z.object({
@@ -106,4 +113,3 @@ export const findByPhoneSchema = z.object({
 });
 
 export type FindByPhoneInput = z.infer<typeof findByPhoneSchema>['body'];
-
