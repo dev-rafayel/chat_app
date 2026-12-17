@@ -22,6 +22,7 @@ export type User = {
 export type Profile = User & {
   email: string;
   phone: string | null;
+  showOnline: boolean; // Privacy: others see when you're online
   createdAt: string; // ISO date
 };
 
@@ -52,7 +53,9 @@ export type UiMessage = {
   authorId: string;
   createdAt: string;
   editedAt: string | null;
-  status: 'sending' | 'sent' | 'failed';
+  // failed: retrying may work (e.g. network). rejected: the server refused
+  // it for good (403, e.g. blocked), so no Retry
+  status: 'sending' | 'sent' | 'failed' | 'rejected';
   reactions: MessageReaction[];
 };
 

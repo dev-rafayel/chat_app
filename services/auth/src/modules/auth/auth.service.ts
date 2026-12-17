@@ -21,6 +21,7 @@ import {
 import { createActivationLink } from './activation/activation.service.js';
 import { sendActivationEmail } from './password/email.js';
 import { logger } from '../../utils/logger.js';
+import { setShowOnline } from './privacy.js';
 
 // helper functions
 // checks whether i am trying to insert already existed data
@@ -178,16 +179,26 @@ export async function getUserById(userId: string) {
 }
 
 // returns whose session ended, or null if the token was unknown or already revoked
-// PATCH /auth/me: changes your own profile (for now only the display name)
+// PATCH /auth/me: changes your own profile (display name, privacy)
 export async function updateMe(userId: string, input: UpdateMeInput) {
   const [user] = await db
     .update(users)
-    .set({ displayName: input.displayName, updatedAt: new Date() })
+    // undefined fields are left out of the UPDATE (drizzle skips them)
+    .set({
+      displayName: input.displayName,
+      showOnline: input.showOnline,
+      updatedAt: new Date(),
+    })
     .where(and(eq(users.id, userId), isNull(users.deletedAt)))
     .returning(publicUserFields);
 
   if (!user) {
     throw new AppError('User not found', 404);
+  }
+  // after the DB: if Redis fails, the request fails (500) and the client
+  // can retry; the DB already has the new value, so a retry converges
+  if (input.showOnline !== undefined) {
+    await setShowOnline(userId, input.showOnline);
   }
   return user;
 }

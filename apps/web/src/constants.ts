@@ -30,6 +30,19 @@ export const JOINED_DATE_FORMAT: Intl.DateTimeFormatOptions = {
   day: 'numeric',
 };
 
+// Settings → Privacy
+export const SHOW_ONLINE_LABEL = "Show when I'm online"; // also the switch's label
+export const SHOW_ONLINE_HINT =
+  'Off: nobody sees the green dot or "online" for you.';
+
+// Block
+export const BLOCK_CONFIRM_TEXT =
+  "Block this person? They can't message you, and you won't see each other online or typing.";
+export const BLOCKED_BAR_TEXT = 'You blocked this person.';
+export const NO_BLOCKED_TEXT = 'Nobody blocked. Open a chat to block someone.';
+// under a message the server refused (403): doesn't say who blocked whom
+export const MESSAGE_REJECTED_TEXT = "Can't be sent";
+
 // Chips above the chat list, in this order
 export const CHAT_FILTERS = [
   { value: 'all', label: 'All' },

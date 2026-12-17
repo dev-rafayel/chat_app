@@ -76,6 +76,20 @@ export type ChatHeaderProps = {
   online?: boolean;
   favorite: boolean; // filled star when true
   onToggleFavorite: () => void;
+  blocked: boolean; // you blocked this person
+  onToggleBlock: () => void;
+};
+
+// in place of the composer while you have blocked this person
+export type BlockedBarProps = {
+  onUnblock: () => void;
+};
+
+// Settings → Privacy → Blocked
+export type BlockedListProps = {
+  accessToken: string; // to load the names
+  ids: ReadonlySet<string>; // the people you blocked
+  onUnblock: (userId: string) => void;
 };
 
 export type ConversationListProps = {
@@ -95,7 +109,22 @@ export type WelcomeNameProps = {
 
 // the Settings tab in the sidebar: one row that opens your profile
 // what the Settings tab has open on the right (null = nothing)
-export type SettingsView = 'profile' | 'favorites';
+export type SettingsView = 'profile' | 'favorites' | 'privacy';
+
+// Settings → Privacy, on the right side
+export type PrivacyPanelProps = {
+  accessToken: string; // to load and save your settings (/auth/me)
+  blockedIds: ReadonlySet<string>;
+  onUnblock: (userId: string) => void;
+  onClose: () => void; // the × button
+};
+
+export type ToggleProps = {
+  checked: boolean;
+  disabled?: boolean; // e.g. while saving
+  onChange: (checked: boolean) => void;
+  label: string; // for screen readers (the switch has no text of its own)
+};
 
 export type SettingsPanelProps = {
   user: User;

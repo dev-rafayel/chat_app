@@ -1,0 +1,1 @@
+ALTER TABLE "auth"."users" ADD COLUMN "show_online" boolean DEFAULT true NOT NULL;

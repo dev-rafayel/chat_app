@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { MessageListProps } from './types';
 import { ReactionChips, ReactionPicker } from './MessageReactions';
-import { LOAD_OLDER_AT } from '@/constants';
+import { LOAD_OLDER_AT, MESSAGE_REJECTED_TEXT } from '@/constants';
 import { emojiOnlySize } from '@/lib/emojiOnly';
 
 function formatTime(iso: string) {
@@ -208,6 +208,9 @@ export function MessageList({
                     Delete
                   </button>
                 </span>
+              )}
+              {m.status === 'rejected' && (
+                <span className="text-red-600">{MESSAGE_REJECTED_TEXT}</span>
               )}
               {m.status === 'failed' && (
                 <>
