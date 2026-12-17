@@ -5,6 +5,7 @@ import {
   LAST_SEEN_KEY,
   PRESENCE_CHANNEL,
   presenceKey,
+  type PresenceStatus,
 } from '@chat/shared';
 import { logger } from '../../utils/logger.js';
 import { redis } from '../../utils/redis.js';
@@ -52,15 +53,12 @@ export async function updatePresence(
   }
 }
 
-// online / last seen, as everyone may see it (blocks are per viewer:
-// checked later, in ws.presenceWatch.ts)
-export type Presence = { online: boolean; lastSeenAt: string | null };
-
-// The status of these users, on any gateway (one Redis round trip)
+// The status of these users, on any gateway (one Redis round trip), as
+// everyone may see it. Blocks are per viewer: checked in ws.presenceWatch.ts.
 export async function findPresence(
   userIds: string[],
-): Promise<Map<string, Presence>> {
-  const presence = new Map<string, Presence>();
+): Promise<Map<string, PresenceStatus>> {
+  const presence = new Map<string, PresenceStatus>();
   if (userIds.length === 0) {
     return presence;
   }

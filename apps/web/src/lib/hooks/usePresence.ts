@@ -1,10 +1,9 @@
 import { useCallback, useState } from 'react';
-
-// what the server last said about each watched user
-type Status = { online: boolean; lastSeenAt: string | null };
+import type { PresenceStatus } from '@chat/shared';
 
 export function usePresence() {
-  const [statuses, setStatuses] = useState<ReadonlyMap<string, Status>>(
+  // what the server last said about each watched user
+  const [statuses, setStatuses] = useState<ReadonlyMap<string, PresenceStatus>>(
     new Map(),
   );
 

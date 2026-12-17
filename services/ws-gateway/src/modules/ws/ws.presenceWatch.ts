@@ -1,13 +1,15 @@
 import type { WebSocket } from 'ws';
 import {
   PRESENCE_CHANNEL,
+  type PresenceStatus,
   type PresenceSubscribeClientEvent,
 } from '@chat/shared';
 import { logger } from '../../utils/logger.js';
 import { redisSubscriber } from '../../utils/redis.js';
 import { sendEvent } from './connections.js';
 import { blockedPairs } from './ws.blocks.js';
-import { findPresence, type Presence } from './ws.presence.js';
+import { OFFLINE } from './constants.js';
+import { findPresence } from './ws.presence.js';
 
 // who watches whom, on this gateway only
 const watchersByUser = new Map<string, Set<WebSocket>>(); // Sam -> tabs watching Sam
@@ -55,7 +57,7 @@ async function sendStatuses(
   userIds: string[],
 ): Promise<void> {
   const tabList = [...tabs];
-  let presence: Map<string, Presence>;
+  let presence: Map<string, PresenceStatus>;
   let hidden: Set<string>; // "tabIndex:userId" pairs that are blocked
   try {
     presence = await findPresence(userIds);
@@ -80,8 +82,6 @@ async function sendStatuses(
     }
   });
 }
-
-const OFFLINE: Presence = { online: false, lastSeenAt: null };
 
 // Which (tab, user) pairs are blocked. Only users with something to hide
 // are checked: the rest are sent as plain offline anyway.
