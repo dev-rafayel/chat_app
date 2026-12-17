@@ -11,6 +11,7 @@ import {
   messagesRouter,
 } from './modules/messages/messages.router.js';
 import { favoritesRouter } from './modules/favorites/favorites.router.js';
+import { blocksRouter } from './modules/blocks/blocks.router.js';
 
 export function createApp() {
   const app = express();
@@ -22,7 +23,6 @@ export function createApp() {
     res.json({ status: 'ok', service: 'chat' });
   });
 
-
   // before /conversations, so it matches first
   app.use(
     '/conversations/:conversationId/messages',
@@ -31,6 +31,7 @@ export function createApp() {
   app.use('/conversations', conversationRouter);
   app.use('/messages', messagesRouter);
   app.use('/favorites', favoritesRouter);
+  app.use('/blocks', blocksRouter);
 
   app.use(notFoundHandler);
   app.use(createErrorHandler(logger));

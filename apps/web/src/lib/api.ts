@@ -293,6 +293,19 @@ export function removeFavorite(token: string, userId: string) {
   return api<void>(`/favorites/${userId}`, { method: 'DELETE', token });
 }
 
+// blocks: user ids I blocked, newest first
+export function getBlocks(token: string) {
+  return api<{ userIds: string[] }>('/blocks', { token });
+}
+
+export function blockUser(token: string, userId: string) {
+  return api<void>(`/blocks/${userId}`, { method: 'PUT', token });
+}
+
+export function unblockUser(token: string, userId: string) {
+  return api<void>(`/blocks/${userId}`, { method: 'DELETE', token });
+}
+
 export function getUnreadCount(token: string) {
   return api<UnreadCountResponse>('/notifications/unread-count', {
     token,

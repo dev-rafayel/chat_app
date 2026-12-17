@@ -4,13 +4,19 @@ import { useEffect, useState } from 'react';
 import { getProfile, updatePrivacy } from '@/lib/api';
 import { getErrorMessage } from '@/lib/formErrors';
 import { SHOW_ONLINE_HINT, SHOW_ONLINE_LABEL } from '@/constants';
+import { BlockedList } from './BlockedList';
 import { PanelHeader } from './PanelHeader';
 import { Toggle } from './Toggle';
 import type { PrivacyPanelProps } from './types';
 
-// Settings → Privacy, on the right side. For now one switch: whether others
-// see when you're online. The server enforces it (ws-gateway), not this page.
-export function PrivacyPanel({ accessToken, onClose }: PrivacyPanelProps) {
+// Settings → Privacy, on the right side: whether others see when you're
+// online, and the people you blocked. The servers enforce both, not this page.
+export function PrivacyPanel({
+  accessToken,
+  blockedIds,
+  onUnblock,
+  onClose,
+}: PrivacyPanelProps) {
   // null = still loading your current setting
   const [showOnline, setShowOnline] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
@@ -61,6 +67,12 @@ export function PrivacyPanel({ accessToken, onClose }: PrivacyPanelProps) {
         {error && (
           <p className="mx-auto mt-2 max-w-md text-sm text-red-600">{error}</p>
         )}
+
+        <BlockedList
+          accessToken={accessToken}
+          ids={blockedIds}
+          onUnblock={onUnblock}
+        />
       </div>
     </div>
   );

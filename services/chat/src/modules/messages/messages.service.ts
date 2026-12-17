@@ -1,4 +1,4 @@
- import { and, eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { monotonicFactory } from 'ulid';
 import type {
   ChatMessage,
@@ -11,6 +11,8 @@ import { conversations, messages, type Message } from '../../db/schema.js';
 import { publishToUser } from '../../utils/deliver.js';
 import { findOrCreateConversation } from '../conversations/conversations.service.js';
 import { addToOutbox } from '../outbox/outbox.service.js';
+import { BLOCKED_MESSAGE } from '../blocks/blocks.constants.js';
+import { isBlockedEitherWay } from '../blocks/blocks.service.js';
 import { CLIENT_MSG_ID_REUSED } from './messages.constants.js';
 import { messageCreatedEvent } from './messages.events.js';
 import { toChatMessage } from './messages.mapper.js';
@@ -29,6 +31,11 @@ export async function saveMessage(
   input: SendMessageInput,
 ): Promise<SaveMessageResult> {
   return db.transaction(async (tx) => {
+    // either one blocked the other: nothing is saved
+    if (await isBlockedEitherWay(tx, authorId, input.toUserId)) {
+      throw new AppError(BLOCKED_MESSAGE, 403);
+    }
+
     const { conversation } = await findOrCreateConversation(
       tx,
       authorId,
@@ -131,8 +138,14 @@ async function deliverNewMessage(
   }
 }
 
-export async function reactionSetEvent(message: string, actorId: string, emoji: string) {
-  
-}
+export async function reactionSetEvent(
+  message: string,
+  actorId: string,
+  emoji: string,
+) {}
 
-export async function reactionRemoveEvent(conversationId: string, messageId: string, actorId: string) {}
+export async function reactionRemoveEvent(
+  conversationId: string,
+  messageId: string,
+  actorId: string,
+) {}

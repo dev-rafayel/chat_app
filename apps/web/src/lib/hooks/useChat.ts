@@ -162,7 +162,9 @@ export function useChat(myId: string | undefined, token: string | null) {
           : prev,
       );
     } catch (err) {
-      dispatch({ type: 'failed', clientMsgId });
+      // 403 = the server won't take it (blocked): retrying can't help
+      const rejected = err instanceof ApiError && err.status === 403;
+      dispatch({ type: 'failed', clientMsgId, rejected });
       logger.warn('message send failed', { clientMsgId, ...errorContext(err) });
     }
   }
