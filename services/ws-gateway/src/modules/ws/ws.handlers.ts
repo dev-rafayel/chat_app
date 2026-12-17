@@ -22,10 +22,10 @@ export function handleMessage(
 
   switch (event.type) {
     case 'typing':
-      handleTyping(ws, userId, event);
+      void handleTyping(ws, userId, event); // catches its own errors
       break;
     case 'presence.subscribe':
-      void handlePresenceSubscribe(ws, event); // catches its own errors
+      void handlePresenceSubscribe(ws, userId, event); // catches its own errors
       break;
     default:
       event satisfies never; // a client event without a case → compile error

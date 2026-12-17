@@ -16,8 +16,8 @@ export type MessagesAction =
   | { type: 'sending'; message: UiMessage }
   // the server saved it
   | { type: 'sent'; clientMsgId: string; message: ChatMessage }
-  // the server couldn't be reached / refused it
-  | { type: 'failed'; clientMsgId: string }
+  // the server couldn't be reached / refused it (rejected: for good)
+  | { type: 'failed'; clientMsgId: string; rejected: boolean }
   // I pressed "Retry" on a failed one
   | { type: 'retrying'; clientMsgId: string }
   // socket message.new: someone's new message, or the echo of mine
@@ -70,7 +70,7 @@ export function messagesReducer(
     case 'failed':
       return replaceByClientMsgId(state, action.clientMsgId, (m) => ({
         ...m,
-        status: 'failed',
+        status: action.rejected ? 'rejected' : 'failed',
       }));
 
     case 'retrying':
