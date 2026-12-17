@@ -4,6 +4,8 @@ import type { SettingsView, SidebarTab } from '@/components/chat/types';
 import { FavoritesPanel } from '@/components/chat/FavoritesPanel';
 import { PrivacyPanel } from '@/components/chat/PrivacyPanel';
 import { useFavorites } from '@/lib/hooks/useFavorites';
+import { useBlocks } from '@/lib/hooks/useBlocks';
+import { BlockedBar } from '@/components/chat/BlockedBar';
 import type { AppNotification } from '@chat/shared';
 import { useState, useEffect } from 'react';
 import { Spinner } from '@/components/ui/Spinner';
@@ -83,6 +85,7 @@ export default function ChatPage() {
   // your profile or favorites on the right (opened from the Settings tab)
   const [settingsView, setSettingsView] = useState<SettingsView | null>(null);
   const favorites = useFavorites(accessToken);
+  const blocks = useBlocks(accessToken);
   // the people behind favorites.ids, for the Favorites panel (names come
   // from the chat list; someone not in it can't be shown)
   const favoritePeople =
@@ -239,6 +242,8 @@ export default function ChatPage() {
         ) : rightPanel === 'privacy' ? (
           <PrivacyPanel
             accessToken={accessToken}
+            blockedIds={blocks.ids}
+            onUnblock={blocks.unblock}
             onClose={() => setSettingsView(null)}
           />
         ) : active ? (
@@ -249,6 +254,12 @@ export default function ChatPage() {
               online={isOnline(active.user.id)}
               favorite={favorites.ids.has(active.user.id)}
               onToggleFavorite={() => favorites.toggle(active.user.id)}
+              blocked={blocks.ids.has(active.user.id)}
+              onToggleBlock={() =>
+                blocks.ids.has(active.user.id)
+                  ? blocks.unblock(active.user.id)
+                  : blocks.block(active.user.id)
+              }
             />
             <MessageList
               messages={messages}
@@ -267,19 +278,23 @@ export default function ChatPage() {
               onFocused={() => setFocusMessageId(null)}
               onReact={react}
             />
-            <MessageComposer
-              // a new key = a fresh composer whose draft starts from the
-              // edited message's text (or empty when not editing)
-              key={editing?.id ?? 'new'}
-              editing={editing}
-              onEdit={(id, body) => {
-                setEditing(null);
-                edit(id, body);
-              }}
-              onCancelEdit={() => setEditing(null)}
-              onSend={send}
-              onTyping={() => typing.notifyTyping(active.user.id, sendEvent)}
-            />
+            {blocks.ids.has(active.user.id) ? (
+              <BlockedBar onUnblock={() => blocks.unblock(active.user.id)} />
+            ) : (
+              <MessageComposer
+                // a new key = a fresh composer whose draft starts from the
+                // edited message's text (or empty when not editing)
+                key={editing?.id ?? 'new'}
+                editing={editing}
+                onEdit={(id, body) => {
+                  setEditing(null);
+                  edit(id, body);
+                }}
+                onCancelEdit={() => setEditing(null)}
+                onSend={send}
+                onTyping={() => typing.notifyTyping(active.user.id, sendEvent)}
+              />
+            )}
           </>
         ) : (
           <div className="flex flex-1 items-center justify-center text-sm text-zinc-500">

@@ -7,14 +7,16 @@ import {
 import { logger } from '../../utils/logger.js';
 import { redis } from '../../utils/redis.js';
 import { TYPING_MIN_INTERVAL_MS } from './constants.js';
+import { blockedPairs } from './ws.blocks.js';
 import { publishToUser } from './ws.pubsub.js';
 
 // when each socket last sent "typing" on (WeakMap: forgotten with the socket)
 const lastTypingAt = new WeakMap<WebSocket, number>();
 
-// "userId is typing in event.conversationId": tell the chat's other members.
-// Not saved anywhere. Members come from the Redis set chat keeps
-// (conversationMembersKey): the gateway has no database.
+// "userId is typing in event.conversationId": tell the chat's other members,
+// except anyone they blocked or who blocked them. Not saved anywhere.
+// Members come from the Redis set chat keeps (conversationMembersKey): the
+// gateway has no database.
 export async function handleTyping(
   ws: WebSocket,
   userId: string,
@@ -38,16 +40,19 @@ export async function handleTyping(
       return;
     }
 
+    // blocked either way: "typing…" isn't shown to that person
+    const others = members.filter((memberId) => memberId !== userId);
+    const blocked = await blockedPairs(
+      others.map((memberId): [string, string] => [userId, memberId]),
+    );
+    const to = others.filter((_, i) => !blocked[i]);
+
     const typing: TypingEvent = {
       type: 'typing',
       conversationId,
       fromUserId: userId,
     };
-    await Promise.all(
-      members
-        .filter((memberId) => memberId !== userId)
-        .map((memberId) => publishToUser(memberId, typing)),
-    );
+    await Promise.all(to.map((memberId) => publishToUser(memberId, typing)));
   } catch (err) {
     logger.error({ err, userId, conversationId }, 'typing publish failed');
   }

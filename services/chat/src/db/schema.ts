@@ -150,6 +150,25 @@ export const favorites = chatSchema.table(
 
 export type Favorite = typeof favorites.$inferSelect;
 
+// People you blocked: they can't message you and don't see you online.
+export const blocks = chatSchema.table(
+  'blocks',
+  {
+    userId: uuid('user_id').notNull(), // who blocked
+    blockedUserId: uuid('blocked_user_id').notNull(), // who is blocked
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    // one row per pair; finds "my blocked list" and "did A block B?"
+    primaryKey({ columns: [t.userId, t.blockedUserId] }),
+    check('blocks_not_self', sql`${t.userId} <> ${t.blockedUserId}`),
+  ],
+);
+
+export type Block = typeof blocks.$inferSelect;
+
 // Events waiting to be sent to Kafka. Written in the same transaction as the
 // change they describe; the relay sends rows with sent_at NULL, oldest first.
 export const outbox = chatSchema.table(

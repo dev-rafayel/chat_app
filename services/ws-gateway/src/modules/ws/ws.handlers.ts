@@ -25,7 +25,7 @@ export function handleMessage(
       void handleTyping(ws, userId, event); // catches its own errors
       break;
     case 'presence.subscribe':
-      void handlePresenceSubscribe(ws, event); // catches its own errors
+      void handlePresenceSubscribe(ws, userId, event); // catches its own errors
       break;
     default:
       event satisfies never; // a client event without a case → compile error

@@ -1,6 +1,7 @@
 import { env } from './config/env.js';
 import { createApp } from './app.js';
 import { startOutboxRelay } from './modules/outbox/outbox.relay.js';
+import { syncBlocks } from './modules/blocks/blocks.service.js';
 import { logger } from './utils/logger.js';
 import { syncMemberSets } from './utils/memberSets.js';
 
@@ -9,4 +10,6 @@ createApp().listen(env.CHAT_PORT, () => {
 });
 
 startOutboxRelay();
-void syncMemberSets(); // logs its own errors
+// Redis copies that ws-gateway reads; both log their own errors
+void syncMemberSets(); // chat members: for typing
+void syncBlocks(); // who blocked whom: for online status and typing

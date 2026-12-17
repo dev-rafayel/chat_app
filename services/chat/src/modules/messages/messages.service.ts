@@ -14,6 +14,8 @@ import {
   findRecipientIds,
 } from '../conversations/conversations.service.js';
 import { addToOutbox } from '../outbox/outbox.service.js';
+import { BLOCKED_MESSAGE } from '../blocks/blocks.constants.js';
+import { isBlockedEitherWay } from '../blocks/blocks.service.js';
 import { CLIENT_MSG_ID_REUSED } from './messages.constants.js';
 import { messageCreatedEvent } from './messages.events.js';
 import { toChatMessage } from './messages.mapper.js';
@@ -37,6 +39,8 @@ export async function saveMessage(
   return db.transaction(async (tx) => {
     let conversationId: string;
     if ('toUserId' in input) {
+      // either one blocked the other: nothing is saved
+      await assertNotBlocked(tx, authorId, input.toUserId);
       // first DM message: the chat is created together with it
       const { conversation } = await findOrCreateConversation(
         tx,
@@ -49,6 +53,10 @@ export async function saveMessage(
       // 404 if you're not in it
       await assertParticipant(input.conversationId, authorId, tx);
       conversationId = input.conversationId;
+      // a DM sent by its id is blocked the same way as by toUserId.
+      // Groups aren't: a block hides one person's DMs, not a whole group
+      const otherUserId = await directPartner(tx, conversationId, authorId);
+      if (otherUserId) await assertNotBlocked(tx, authorId, otherUserId);
     }
 
     const [inserted] = await tx
@@ -85,6 +93,31 @@ export async function saveMessage(
 
     return { message: inserted, created: true, recipientIds };
   });
+}
+
+// 403 if either one blocked the other
+async function assertNotBlocked(tx: Tx, authorId: string, otherUserId: string) {
+  if (await isBlockedEitherWay(tx, authorId, otherUserId)) {
+    throw new AppError(BLOCKED_MESSAGE, 403);
+  }
+}
+
+// A direct chat: the other person in it. A group: null
+async function directPartner(
+  tx: Tx,
+  conversationId: string,
+  myId: string,
+): Promise<string | null> {
+  const [row] = await tx
+    .select({
+      type: conversations.type,
+      userAId: conversations.userAId,
+      userBId: conversations.userBId,
+    })
+    .from(conversations)
+    .where(eq(conversations.id, conversationId));
+  if (!row || row.type !== 'direct') return null;
+  return row.userAId === myId ? row.userBId : row.userAId;
 }
 
 // A retry: the message this author already saved with this clientMsgId.
