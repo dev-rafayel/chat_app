@@ -3,10 +3,11 @@
 import { PersonInfo } from './PersonInfo';
 import { StarIcon } from './StarIcon';
 import { LockIcon } from './LockIcon';
+import { KeyIcon } from './KeyIcon';
 import type { SettingsPanelProps } from './types';
 
-// The Settings tab in the sidebar: your profile row and the Favorites row.
-// Each opens its panel on the right.
+// The Settings tab in the sidebar: your profile, Favorites, Privacy and
+// Account rows. Each opens its panel on the right.
 export function SettingsPanel({
   user,
   open,
@@ -46,6 +47,17 @@ export function SettingsPanel({
           <LockIcon />
         </span>
         Privacy
+      </button>
+
+      <button
+        type="button"
+        onClick={() => onOpen('account')}
+        className={`mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-zinc-900 hover:bg-zinc-50 ${open === 'account' ? 'bg-zinc-100' : ''}`}
+      >
+        <span className="text-zinc-500">
+          <KeyIcon />
+        </span>
+        Account
       </button>
     </div>
   );

@@ -12,7 +12,12 @@ import { MAX_PAYLOAD_BYTES } from './constants.js';
 import { startHeartbeat, trackHeartbeat } from './heartbeat.js';
 import { authenticate } from './ws.auth.js';
 import { handleMessage } from './ws.handlers.js';
-import { startPresenceRefresh, updatePresence } from './ws.presence.js';
+import {
+  cancelOffline,
+  scheduleOffline,
+  startPresenceRefresh,
+  updatePresence,
+} from './ws.presence.js';
 import { startPresenceListener, unwatchAll } from './ws.presenceWatch.js';
 import { startDelivery } from './ws.pubsub.js';
 
@@ -78,8 +83,12 @@ function onConnection(ws: WebSocket, user: AccessTokenPayload): void {
   const { userId } = user;
 
   addConnection(userId, ws);
-  // first tab here: they may have just come online
-  void updatePresence(userId, { announce: countConnections(userId) === 1 });
+  // first tab here: they may have just come online, unless it's a reload
+  // (still waiting to go offline: to everyone they never left)
+  const wasLeaving = cancelOffline(userId);
+  void updatePresence(userId, {
+    announce: countConnections(userId) === 1 && !wasLeaving,
+  });
   trackHeartbeat(ws);
 
   ws.on('message', (data, isBinary) =>
@@ -87,8 +96,12 @@ function onConnection(ws: WebSocket, user: AccessTokenPayload): void {
   );
   ws.on('close', () => {
     removeConnection(userId, ws);
-    // last tab here: they may have just gone offline
-    void updatePresence(userId, { announce: countConnections(userId) === 0 });
+    // last tab here: offline in a few seconds, unless they come back
+    if (countConnections(userId) === 0) {
+      scheduleOffline(userId);
+    } else {
+      void updatePresence(userId);
+    }
     unwatchAll(ws);
   });
   ws.on('error', (error) =>

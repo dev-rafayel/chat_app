@@ -151,7 +151,13 @@ export type WelcomeNameProps = {
 
 // the Settings tab in the sidebar: one row that opens your profile
 // what the Settings tab has open on the right (null = nothing)
-export type SettingsView = 'profile' | 'favorites' | 'privacy';
+export type SettingsView = 'profile' | 'favorites' | 'privacy' | 'account';
+
+// Settings → Account, on the right side
+export type AccountPanelProps = {
+  onLogout: () => void; // the Log out button
+  onClose: () => void; // the × button
+};
 
 // Settings → Privacy, on the right side
 export type PrivacyPanelProps = {
