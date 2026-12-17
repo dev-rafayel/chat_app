@@ -10,13 +10,22 @@ import {
 import type { ConversationRow } from './conversations.types.js';
 import type {
   Conversation,
+  ConversationMemberLeftEvent,
   ConversationReadEvent,
   CreateGroupInput,
 } from '@chat/shared';
 import { publishToParticipants, publishToUser } from '../../utils/deliver.js';
-import { addMembersToSet } from '../../utils/memberSets.js';
+import {
+  addMembersToSet,
+  removeMemberFromSet,
+} from '../../utils/memberSets.js';
+import {
+  CANNOT_LEAVE_DIRECT,
+  CONVERSATION_NOT_FOUND,
+} from '../messages/messages.constants.js';
 import { addToOutbox } from '../outbox/outbox.service.js';
 import { conversationReadEvent } from '../messages/messages.events.js';
+import { logger } from '../../utils/logger.js';
 
 function toConversationView(row: ConversationRow, myId: string): Conversation {
   const base = {
@@ -324,4 +333,60 @@ export async function findRecipientIds(
       ),
     );
   return rows.map((row) => row.userId);
+}
+
+// POST /conversations/:conversationId/leave: you're no longer in the group.
+// Its messages stay (others still see what you wrote). The last one to leave
+// deletes the group: nobody could ever open it again.
+export async function leaveGroup(
+  myId: string,
+  conversationId: string,
+): Promise<void> {
+  const deleted = await db.transaction(async (tx) => {
+    const [conversation] = await tx
+      .select({ type: conversations.type })
+      .from(conversations)
+      .where(eq(conversations.id, conversationId));
+    // a direct chat has exactly two people: there's nothing to leave
+    if (conversation?.type === 'direct') {
+      throw new AppError(CANNOT_LEAVE_DIRECT, 400);
+    }
+
+    const [left] = await tx
+      .delete(conversationParticipants)
+      .where(
+        and(
+          eq(conversationParticipants.conversationId, conversationId),
+          eq(conversationParticipants.userId, myId),
+        ),
+      )
+      .returning({ userId: conversationParticipants.userId });
+    // 404 (not 403) when you're not in it, like everywhere else
+    if (!left) throw new AppError(CONVERSATION_NOT_FOUND, 404);
+
+    const [{ count } = { count: 0 }] = await tx
+      .select({ count: sql<number>`count(*)::int` })
+      .from(conversationParticipants)
+      .where(eq(conversationParticipants.conversationId, conversationId));
+    if (count > 0) return false;
+
+    // its messages, reactions and so on go with it (ON DELETE CASCADE)
+    await tx.delete(conversations).where(eq(conversations.id, conversationId));
+    return true;
+  });
+
+  await removeMemberFromSet(conversationId, myId);
+
+  // after the commit. The members still in it (none if it was deleted),
+  // and your own other tabs: you're not a participant anymore, so
+  // publishToParticipants wouldn't reach you
+  const event: ConversationMemberLeftEvent = {
+    type: 'conversation.member_left',
+    conversationId,
+    userId: myId,
+  };
+  if (!deleted) await publishToParticipants(conversationId, event);
+  await publishToUser(myId, event).catch((err) =>
+    logger.error({ err, conversationId }, 'member_left publish failed'),
+  );
 }
