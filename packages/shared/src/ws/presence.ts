@@ -9,6 +9,11 @@ export function presenceKey(userId: string): string {
 // auth publishes it when someone changes their "show online" setting.
 export const PRESENCE_CHANNEL = 'ws:presence';
 
+// Redis hash: user id -> when they went offline (ISO time). Written by the
+// gateway when a user's last tab on a pod closes; no TTL. Redis only: if it
+// is wiped, people show no "last seen" until they next go offline.
+export const LAST_SEEN_KEY = 'last-seen';
+
 // Redis set of user ids that turned "show online" off (Privacy).
 // Written by auth, read by ws-gateway: they count as offline for others.
 export const HIDDEN_ONLINE_KEY = 'privacy:hidden-online';

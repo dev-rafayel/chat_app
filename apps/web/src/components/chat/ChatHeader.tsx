@@ -1,5 +1,6 @@
 import type { ChatHeaderProps } from './types';
 import { nameOf } from '@/lib/users';
+import { formatLastSeen } from '@/lib/lastSeen';
 import { BLOCK_CONFIRM_TEXT } from '@/constants';
 import { BlockIcon } from './BlockIcon';
 import { StarIcon } from './StarIcon';
@@ -9,6 +10,7 @@ export function ChatHeader({
   user,
   typing,
   online,
+  lastSeenAt,
   favorite,
   onToggleFavorite,
   blocked,
@@ -24,8 +26,14 @@ export function ChatHeader({
       <span className="flex flex-col">
         <span className="text-sm font-semibold">{nameOf(user)}</span>
         <span className="text-xs text-zinc-500">
-          {/* typing… beats online, online beats @username */}
-          {typing ? 'typing…' : online ? 'online' : `@${user.username}`}
+          {/* typing… beats online, online beats last seen, then @username */}
+          {typing
+            ? 'typing…'
+            : online
+              ? 'online'
+              : lastSeenAt
+                ? formatLastSeen(lastSeenAt)
+                : `@${user.username}`}
         </span>
       </span>
       <span className="flex items-center">

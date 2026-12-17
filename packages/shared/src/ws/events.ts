@@ -39,11 +39,18 @@ export type TypingEvent = {
   fromUserId: string;
 };
 
+// a user's status, as one viewer may see it
+export type PresenceStatus = {
+  online: boolean;
+  // when they went offline (ISO). null: online, unknown, or hidden from you
+  // (they hide their online status, or one of you blocked the other)
+  lastSeenAt: string | null;
+};
+
 // "userId is online / offline" (to sockets that watch userId)
-export type PresenceEvent = {
+export type PresenceEvent = PresenceStatus & {
   type: 'presence';
   userId: string;
-  online: boolean;
 };
 
 export type ServerErrorCode = 'INVALID_EVENT';
