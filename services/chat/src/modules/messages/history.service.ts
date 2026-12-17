@@ -1,7 +1,7 @@
 import { and, desc, eq, lt } from 'drizzle-orm';
 import type { MessagesPage } from '@chat/shared';
 import { AppError } from '@chat/shared/http';
-import { db } from '../../db/client.js';
+import { db, type DbOrTx } from '../../db/client.js';
 import {
   conversationParticipants,
   messages,
@@ -16,8 +16,9 @@ import { getReactions } from './reaction.service.js';
 export async function assertParticipant(
   conversationId: string,
   userId: string,
+  executor: DbOrTx = db, // pass tx to check inside a transaction
 ): Promise<void> {
-  const [participant] = await db
+  const [participant] = await executor
     .select({ userId: conversationParticipants.userId })
     .from(conversationParticipants)
     .where(

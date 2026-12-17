@@ -7,6 +7,7 @@ import { ActivityPanel } from './ActivityPanel';
 import { ChatSearch } from './ChatSearch';
 import { ConversationList } from './ConversationList';
 import { NewChatPanel } from './NewChatPanel';
+import { NewGroupPanel } from './NewGroupPanel';
 import { NotificationBanner } from './NotificationBanner';
 import { SettingsPanel } from './SettingsPanel';
 import { SidebarHeader } from './SidebarHeader';
@@ -30,26 +31,42 @@ export function Sidebar({
   activity,
   newChatOpen,
   onNewChatOpenChange,
+  newGroupOpen,
+  onNewGroupOpenChange,
+  onGroupCreated,
   conversations,
   openError,
   onSelectUser,
+  onOpenItem,
 }: SidebarProps) {
   // the chat search text: filters the loaded chat list, nothing is fetched
   const [query, setQuery] = useState('');
   const searching = query.trim() !== '';
   // the All · Unread · Favorites chips (like the search text, only used here)
   const [filter, setFilter] = useState<ChatFilter>('all');
-  // chip first, then the search text. A chat whose user didn't load can't
-  // match a name or be a favorite: hidden then.
+  // chip first, then the search text. A direct chat whose user didn't load
+  // can't match a name or be a favorite: hidden then. Groups match by
+  // title, and aren't favorites (a favorite is a person).
   const shownItems =
-    conversations.items?.filter((i) => {
-      if (filter === 'favorites' && !(i.user && favoriteIds.has(i.user.id)))
+    conversations.items?.filter(({ conversation, user }) => {
+      // read = gone, even the open chat (it stays open on the right).
+      // Before the group check: groups can be unread too.
+      if (filter === 'unread' && conversation.unreadCount === 0) return false;
+      if (conversation.type === 'group') {
+        if (filter === 'favorites') return false;
+        return !searching || matchesTitle(conversation.title, query);
+      }
+      if (filter === 'favorites' && !(user && favoriteIds.has(user.id)))
         return false;
-      // read = gone, even the open chat (it stays open on the right)
-      if (filter === 'unread' && i.conversation.unreadCount === 0) return false;
-      if (searching && !(i.user && matchesSearch(i.user, query))) return false;
+      if (searching && !(user && matchesSearch(user, query))) return false;
       return true;
     }) ?? null;
+
+  // who can be added to a new group: the people you have direct chats with
+  const contacts =
+    conversations.items?.flatMap((i) =>
+      i.conversation.type === 'direct' && i.user ? [i.user] : [],
+    ) ?? [];
 
   return (
     <aside className="flex w-80 shrink-0 flex-col border-r border-zinc-200 bg-white">
@@ -65,6 +82,18 @@ export function Sidebar({
         <div className="flex-1 overflow-y-auto p-3">
           <ActivityPanel {...activity} />
         </div>
+      ) : newGroupOpen ? (
+        <div className="flex-1 overflow-y-auto p-3">
+          <NewGroupPanel
+            contacts={contacts}
+            onCreated={(conversation) => {
+              onNewGroupOpenChange(false);
+              onGroupCreated(conversation);
+            }}
+            // ← goes back to New chat, where "New group" was opened
+            onClose={() => onNewChatOpenChange(true)}
+          />
+        </div>
       ) : newChatOpen ? (
         <div className="flex-1 overflow-y-auto p-3">
           <NewChatPanel
@@ -73,6 +102,7 @@ export function Sidebar({
               onNewChatOpenChange(false);
               onSelectUser(found);
             }}
+            onNewGroup={() => onNewGroupOpenChange(true)}
             onClose={() => onNewChatOpenChange(false)}
           />
         </div>
@@ -96,7 +126,8 @@ export function Sidebar({
               items={shownItems}
               // a search beats the chip: it's the last thing typed
               emptyText={EMPTY_CHATS_TEXT[searching ? 'search' : filter]}
-              onSelect={onSelectUser}
+              onSelect={onOpenItem}
+              myId={user.id}
             />
           </div>
         </div>
@@ -104,4 +135,9 @@ export function Sidebar({
       <SidebarTabs active={tab} onChange={onTabChange} counts={counts} />
     </aside>
   );
+}
+
+// a group's title against the chat search text (case-insensitive)
+function matchesTitle(title: string, query: string) {
+  return title.toLowerCase().includes(query.trim().toLowerCase());
 }

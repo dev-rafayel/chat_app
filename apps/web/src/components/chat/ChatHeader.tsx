@@ -1,67 +1,76 @@
 import type { ChatHeaderProps } from './types';
-import { nameOf } from '@/lib/users';
-import { formatLastSeen } from '@/lib/lastSeen';
 import { BLOCK_CONFIRM_TEXT } from '@/constants';
 import { BlockIcon } from './BlockIcon';
+import { InfoIcon } from './InfoIcon';
 import { StarIcon } from './StarIcon';
 
-// top of the open chat: who you're talking to, the favorite star and Block
+// top of the open chat: its name (a person, or a group's title), a status
+// line under it; direct chats: the favorite star and Block; groups: ⓘ
 export function ChatHeader({
-  user,
-  typing,
-  online,
-  lastSeenAt,
+  title,
+  status,
   favorite,
   onToggleFavorite,
   blocked,
   onToggleBlock,
+  infoOpen,
+  onToggleInfo,
 }: ChatHeaderProps) {
   // blocking asks first; unblocking doesn't (easy to undo)
   function handleBlock() {
-    if (blocked || window.confirm(BLOCK_CONFIRM_TEXT)) onToggleBlock();
+    if (blocked || window.confirm(BLOCK_CONFIRM_TEXT)) onToggleBlock?.();
   }
 
   return (
     <header className="flex items-center justify-between border-b border-zinc-200 bg-white px-6 py-3">
-      <span className="flex flex-col">
-        <span className="text-sm font-semibold">{nameOf(user)}</span>
-        <span className="text-xs text-zinc-500">
-          {/* typing… beats online, online beats last seen, then @username */}
-          {typing
-            ? 'typing…'
-            : online
-              ? 'online'
-              : lastSeenAt
-                ? formatLastSeen(lastSeenAt)
-                : `@${user.username}`}
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate text-sm font-semibold">{title}</span>
+        <span className="truncate text-xs text-zinc-500">{status}</span>
+      </span>
+      {/* direct chats only: a group has no star and no Block */}
+      {onToggleFavorite && onToggleBlock && (
+        <span className="flex items-center">
+          <button
+            type="button"
+            onClick={onToggleFavorite}
+            aria-pressed={favorite}
+            aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'}
+            title={favorite ? 'Remove from favorites' : 'Add to favorites'}
+            className={`rounded-full p-2 hover:bg-zinc-100 ${
+              favorite ? 'text-amber-500' : 'text-zinc-400'
+            }`}
+          >
+            <StarIcon filled={!!favorite} />
+          </button>
+          <button
+            type="button"
+            onClick={handleBlock}
+            aria-pressed={blocked}
+            aria-label={blocked ? 'Unblock' : 'Block'}
+            title={blocked ? 'Unblock' : 'Block'}
+            className={`rounded-full p-2 hover:bg-zinc-100 ${
+              blocked ? 'text-red-600' : 'text-zinc-400'
+            }`}
+          >
+            <BlockIcon />
+          </button>
         </span>
-      </span>
-      <span className="flex items-center">
+      )}
+      {/* groups only: the group's info (its members) */}
+      {onToggleInfo && (
         <button
           type="button"
-          onClick={onToggleFavorite}
-          aria-pressed={favorite}
-          aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'}
-          title={favorite ? 'Remove from favorites' : 'Add to favorites'}
+          onClick={onToggleInfo}
+          aria-pressed={infoOpen}
+          aria-label={infoOpen ? 'Hide group info' : 'Group info'}
+          title={infoOpen ? 'Hide group info' : 'Group info'}
           className={`rounded-full p-2 hover:bg-zinc-100 ${
-            favorite ? 'text-amber-500' : 'text-zinc-400'
+            infoOpen ? 'bg-zinc-100 text-zinc-900' : 'text-zinc-400'
           }`}
         >
-          <StarIcon filled={favorite} />
+          <InfoIcon />
         </button>
-        <button
-          type="button"
-          onClick={handleBlock}
-          aria-pressed={blocked}
-          aria-label={blocked ? 'Unblock' : 'Block'}
-          title={blocked ? 'Unblock' : 'Block'}
-          className={`rounded-full p-2 hover:bg-zinc-100 ${
-            blocked ? 'text-red-600' : 'text-zinc-400'
-          }`}
-        >
-          <BlockIcon />
-        </button>
-      </span>
+      )}
     </header>
   );
 }

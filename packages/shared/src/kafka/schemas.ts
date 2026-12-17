@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { GROUP_MEMBERS_MAX } from '../chat/constants.js';
 import { EVENT_PREVIEW_MAX } from './constants.js';
 
 // A new message was saved. Written by chat, read by notification.
@@ -9,7 +10,11 @@ export const messageCreatedKafkaEventSchema = z.object({
   conversationId: z.uuid(),
   messageId: z.ulid(),
   authorId: z.uuid(),
-  recipientId: z.uuid(), // the other person in the chat
+  // everyone in the chat except the author: each gets a notification
+  recipientIds: z
+    .array(z.uuid())
+    .min(1)
+    .max(GROUP_MEMBERS_MAX - 1),
   preview: z.string().max(EVENT_PREVIEW_MAX), // start of the body
 });
 

@@ -12,8 +12,28 @@ import {
 import { ApiError } from '@/lib/apiError';
 import { errorContext, logger } from '@/lib/logger';
 import { messagesReducer } from '@/lib/messagesReducer';
-import type { ActiveChat, SearchUser, UiMessage } from '@/lib/types';
+import type {
+  ActiveChat,
+  DirectConversation,
+  GroupConversation,
+  SearchUser,
+  UiMessage,
+} from '@/lib/types';
 import { nameOf } from '@/lib/users';
+
+// where a message goes: a person (the first message of a direct chat,
+// which creates it), or a chat that exists (every group, and a direct chat
+// after its first message)
+type SendTarget = { toUserId: string } | { conversationId: string };
+
+function targetOf(active: ActiveChat): SendTarget {
+  // checking `type` first: TypeScript narrows a union by its `type`, not by
+  // whether `conversation` is null
+  if (active.type === 'direct' && !active.conversation) {
+    return { toUserId: active.user.id };
+  }
+  return { conversationId: active.conversation!.id };
+}
 
 // Everything about the open chat: which one it is, its messages, history
 // and sending. The page only lays things out.
@@ -39,44 +59,26 @@ export function useChat(myId: string | undefined, token: string | null) {
   // instead of showing one person's messages in someone else's chat.
   const openSeq = useRef(0);
 
-  async function selectUser(other: SearchUser) {
-    if (!token) return;
-    // this chat is already open: keep it as it is, no reload and no flicker.
-    // (Unless it failed to load: then clicking again is a retry.)
-    if (active?.user.id === other.id && !openError) return;
+  // a different chat is opening: forget the previous one's messages and
+  // paging. Returns this open's number (see openSeq)
+  function startOpening(): number {
     const seq = ++openSeq.current;
-
     setOpenError(null);
     dispatch({ type: 'cleared' }); // a different chat: drop the previous chat's bubbles
     setNextCursor(null);
     loadingOlderRef.current = false;
     setLoadingOlder(false);
+    return seq;
+  }
 
-    // 1. does a conversation exist? (only READS; a 404 means "empty chat",
-    //    the first message creates it)
-    let conversationId: string;
-    try {
-      const { conversation } = await getConversationWith(token, other.id);
-      if (seq !== openSeq.current) return;
-      setActive({ conversation, user: other });
-      conversationId = conversation.id;
-    } catch (error) {
-      if (seq !== openSeq.current) return;
-      if (error instanceof ApiError && error.status === 404) {
-        setActive({ conversation: null, user: other });
-        return; // nothing saved yet, so no history to load
-      }
-      logger.warn('open chat failed', {
-        otherUserId: other.id,
-        ...errorContext(error),
-      });
-      setActive(null);
-      setOpenError(`Couldn't open a chat with ${nameOf(other)}`);
-      return;
-    }
-
-    // 2. its newest page of messages. Separate try: if only this fails,
-    //    the chat stays open (you can still send), it just shows an error.
+  // the newest page of a chat that was just opened. If only this fails, the
+  // chat stays open (you can still send), it just shows an error.
+  async function loadFirstPage(
+    seq: number,
+    conversationId: string,
+    errorText: string,
+  ) {
+    if (!token) return;
     try {
       const page = await getMessages(token, conversationId);
       if (seq !== openSeq.current) return;
@@ -88,8 +90,62 @@ export function useChat(myId: string | undefined, token: string | null) {
         conversationId,
         ...errorContext(err),
       });
-      setOpenError(`Couldn't load messages with ${nameOf(other)}`);
+      setOpenError(errorText);
     }
+  }
+
+  // open the direct chat with someone
+  async function selectUser(other: SearchUser) {
+    if (!token) return;
+    // this chat is already open: keep it as it is, no reload and no flicker.
+    // (Unless it failed to load: then clicking again is a retry.)
+    if (active?.type === 'direct' && active.user.id === other.id && !openError)
+      return;
+    const seq = startOpening();
+
+    // 1. does a conversation exist? (only READS; a 404 means "empty chat",
+    //    the first message creates it)
+    let conversation: DirectConversation;
+    try {
+      const found = (await getConversationWith(token, other.id)).conversation;
+      if (seq !== openSeq.current) return;
+      // /with/:userId only finds direct chats
+      if (found.type !== 'direct') throw new Error('not a direct chat');
+      conversation = found;
+      setActive({ type: 'direct', conversation, user: other });
+    } catch (error) {
+      if (seq !== openSeq.current) return;
+      if (error instanceof ApiError && error.status === 404) {
+        setActive({ type: 'direct', conversation: null, user: other });
+        return; // nothing saved yet, so no history to load
+      }
+      logger.warn('open chat failed', {
+        otherUserId: other.id,
+        ...errorContext(error),
+      });
+      setActive(null);
+      setOpenError(`Couldn't open a chat with ${nameOf(other)}`);
+      return;
+    }
+
+    // 2. its newest page of messages
+    await loadFirstPage(
+      seq,
+      conversation.id,
+      `Couldn't load messages with ${nameOf(other)}`,
+    );
+  }
+
+  // open a group (from the chat list: it's always saved already)
+  async function selectGroup(conversation: GroupConversation) {
+    if (active?.conversation?.id === conversation.id && !openError) return;
+    const seq = startOpening();
+    setActive({ type: 'group', conversation });
+    await loadFirstPage(
+      seq,
+      conversation.id,
+      `Couldn't load messages in ${conversation.title}`,
+    );
   }
 
   // the page before the oldest message shown; called when scrolling up
@@ -123,12 +179,16 @@ export function useChat(myId: string | undefined, token: string | null) {
 
   // Sends (or re-sends) one message. A retry reuses the same clientMsgId,
   // so the server returns the saved copy instead of storing a duplicate.
-  async function deliver(toUserId: string, clientMsgId: string, body: string) {
+  async function deliver(
+    target: SendTarget,
+    clientMsgId: string,
+    body: string,
+  ) {
     if (!token) return;
     const startedAt = performance.now();
     try {
       const { message } = await sendMessage(token, {
-        toUserId,
+        ...target,
         clientMsgId,
         body,
       });
@@ -140,27 +200,21 @@ export function useChat(myId: string | undefined, token: string | null) {
         ms: Math.round(performance.now() - startedAt),
       });
 
-      // the first message creates the conversation: remember it, but only if
-      // this is still the open chat (the user may have switched meanwhile)
-      setActive((prev) =>
-        prev && prev.user.id === toUserId && !prev.conversation
-          ? {
-              ...prev,
-              conversation: {
-                id: message.conversationId,
-                otherUserId: toUserId,
-                lastMessageAt: message.createdAt,
-                createdAt: message.createdAt,
-                lastMessage: {
-                  id: message.id,
-                  body: message.body,
-                  authorId: message.authorId,
-                },
-                unreadCount: 0, // the open chat so nothing unread
-              },
-            }
-          : prev,
-      );
+      // the first message of a direct chat creates it: remember it, but only
+      // if this is still the open chat (the user may have switched meanwhile)
+      if ('toUserId' in target) {
+        const { toUserId } = target;
+        setActive((prev) =>
+          prev?.type === 'direct' &&
+          prev.user.id === toUserId &&
+          !prev.conversation
+            ? {
+                ...prev,
+                conversation: newDirectConversation(message, toUserId),
+              }
+            : prev,
+        );
+      }
     } catch (err) {
       // 403 = the server won't take it (blocked): retrying can't help
       const rejected = err instanceof ApiError && err.status === 403;
@@ -187,7 +241,7 @@ export function useChat(myId: string | undefined, token: string | null) {
       },
     });
 
-    deliver(active.user.id, clientMsgId, body);
+    deliver(targetOf(active), clientMsgId, body);
   }
 
   function retry(clientMsgId: string) {
@@ -196,7 +250,7 @@ export function useChat(myId: string | undefined, token: string | null) {
 
     dispatch({ type: 'retrying', clientMsgId });
     logger.info('message retry', { clientMsgId });
-    deliver(active.user.id, clientMsgId, failed.body);
+    deliver(targetOf(active), clientMsgId, failed.body);
   }
 
   // for the socket events in page.tsx (message.updated / .reactions / .deleted)
@@ -263,10 +317,13 @@ export function useChat(myId: string | undefined, token: string | null) {
   function receive(message: ChatMessage) {
     if (!active) return;
 
+    // a saved chat: match by id. A direct chat not saved yet: its first
+    // message (from them, or from me in another tab) creates it
     const openId = active.conversation?.id;
     const isOpenChat = openId
       ? message.conversationId === openId
-      : message.authorId === active.user.id;
+      : active.type === 'direct' &&
+        (message.authorId === active.user.id || message.authorId === myId);
 
     if (!isOpenChat) return;
 
@@ -279,32 +336,32 @@ export function useChat(myId: string | undefined, token: string | null) {
 
     dispatch({ type: 'received', message });
 
-    if (!active.conversation) {
+    if (active.type === 'direct' && !active.conversation) {
       setActive({
         ...active,
-        conversation: {
-          id: message.conversationId,
-          otherUserId: active.user.id,
-          lastMessageAt: message.createdAt,
-          createdAt: message.createdAt,
-          lastMessage: {
-            id: message.id,
-            body: message.body,
-            authorId: message.authorId,
-          },
-          unreadCount: 0, // the open chat: nothing unread
-        },
+        conversation: newDirectConversation(message, active.user.id),
       });
     }
   }
 
+  // the open chat is gone (you left the group): show the empty state
+  function close(conversationId: string) {
+    if (active?.conversation?.id !== conversationId) return;
+    openSeq.current++; // a page still loading for it is thrown away
+    setActive(null);
+    dispatch({ type: 'cleared' });
+    setNextCursor(null);
+  }
+
   return {
     active,
+    close,
     messages,
     openError,
     hasOlder: nextCursor !== null,
     loadingOlder,
     selectUser,
+    selectGroup,
     loadOlder,
     send,
     receive,
@@ -315,5 +372,26 @@ export function useChat(myId: string | undefined, token: string | null) {
     applyDelete,
     applyReactions,
     react,
+  };
+}
+
+// the direct chat its first message just created (the open chat: nothing
+// unread in it)
+function newDirectConversation(
+  message: ChatMessage,
+  otherUserId: string,
+): DirectConversation {
+  return {
+    type: 'direct',
+    id: message.conversationId,
+    otherUserId,
+    lastMessageAt: message.createdAt,
+    createdAt: message.createdAt,
+    lastMessage: {
+      id: message.id,
+      body: message.body,
+      authorId: message.authorId,
+    },
+    unreadCount: 0,
   };
 }

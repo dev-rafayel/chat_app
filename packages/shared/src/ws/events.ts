@@ -1,4 +1,8 @@
-import type { ChatMessage, MessageReaction } from '../chat/types.js';
+import type {
+  ChatMessage,
+  Conversation,
+  MessageReaction,
+} from '../chat/types.js';
 import type { AppNotification } from '../notifications/types.js';
 
 // Events the server sends to clients. Messages are still sent with
@@ -33,9 +37,11 @@ export type MessageReactionsEvent = {
   reactions: MessageReaction[];
 };
 
-// "fromUserId is typing to you" (not saved anywhere)
+// "fromUserId is typing in conversationId" (not saved anywhere).
+// fromUserId: so a group can show who is typing
 export type TypingEvent = {
   type: 'typing';
+  conversationId: string;
   fromUserId: string;
 };
 
@@ -59,6 +65,21 @@ export type ServerErrorEvent = {
   type: 'error';
   code: ServerErrorCode;
   message: string;
+};
+
+// you were added to a new group: put it in the chat list.
+// Only for groups: a direct chat comes with its first message (message.new)
+export type ConversationCreatedEvent = {
+  type: 'conversation.created';
+  conversation: Conversation;
+};
+
+// userId left the group: drop them from its members. Sent to the members
+// still in it, and to userId's own tabs (there: drop the whole group)
+export type ConversationMemberLeftEvent = {
+  type: 'conversation.member_left';
+  conversationId: string;
+  userId: string;
 };
 
 export type ConversationReadEvent = {
@@ -106,6 +127,8 @@ export type ServerEvent =
   | TypingEvent
   | PresenceEvent
   | ServerErrorEvent
+  | ConversationCreatedEvent
+  | ConversationMemberLeftEvent
   | ConversationReadEvent
   | NotificationNewEvent
   | NotificationRemovedEvent

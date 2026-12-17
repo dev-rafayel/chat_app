@@ -1,0 +1,325 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7ee78242-1076-4bab-9633-d5bb65e393dc",
+  "prevIds": [
+    "909caf4a-fdf5-4349-90ef-39897df116b2",
+    "ae76137c-0cb7-4e69-97a8-6da6f1575fa8"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "chat",
+        "conversation_participants",
+        "role"
+      ],
+      "writes": [
+        "s|col|chat.conversation_participants.role",
+        "n|col|chat.conversation_participants.role",
+        "e|col|chat.conversation_participants.role"
+      ],
+      "reads": [
+        "n|tbl|chat.conversation_participants",
+        "n|sch|chat"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "chat",
+        "conversation_participants",
+        "joined_at"
+      ],
+      "writes": [
+        "s|col|chat.conversation_participants.joined_at",
+        "n|col|chat.conversation_participants.joined_at",
+        "e|col|chat.conversation_participants.joined_at"
+      ],
+      "reads": [
+        "n|tbl|chat.conversation_participants",
+        "n|sch|chat"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "chat",
+        "conversations",
+        "type"
+      ],
+      "writes": [
+        "s|col|chat.conversations.type",
+        "n|col|chat.conversations.type",
+        "e|col|chat.conversations.type"
+      ],
+      "reads": [
+        "n|tbl|chat.conversations",
+        "n|sch|chat"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "chat",
+        "conversations",
+        "title"
+      ],
+      "writes": [
+        "s|col|chat.conversations.title",
+        "n|col|chat.conversations.title",
+        "e|col|chat.conversations.title"
+      ],
+      "reads": [
+        "n|tbl|chat.conversations",
+        "n|sch|chat"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "chat",
+        "conversations",
+        "created_by"
+      ],
+      "writes": [
+        "s|col|chat.conversations.created_by",
+        "n|col|chat.conversations.created_by",
+        "e|col|chat.conversations.created_by"
+      ],
+      "reads": [
+        "n|tbl|chat.conversations",
+        "n|sch|chat"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "chat",
+        "conversations",
+        "user_a_id"
+      ],
+      "writes": [
+        "s|colprop|chat.conversations.user_a_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|chat.conversations",
+        "n|sch|chat",
+        "n|col|chat.conversations.user_a_id"
+      ],
+      "sqlHash": "ffe02e10df92fe56"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "chat",
+        "conversations",
+        "user_b_id"
+      ],
+      "writes": [
+        "s|colprop|chat.conversations.user_b_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|chat.conversations",
+        "n|sch|chat",
+        "n|col|chat.conversations.user_b_id"
+      ],
+      "sqlHash": "0d7c0759bb278b5b"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "chat",
+        "conversation_participants"
+      ],
+      "writes": [
+        "s|ck|chat.conversation_participants.conversation_participants_role_valid",
+        "n|ck|chat.conversation_participants.conversation_participants_role_valid",
+        "e|ck|chat.conversation_participants.conversation_participants_role_valid",
+        "n|con|chat.conversation_participants.conversation_participants_role_valid"
+      ],
+      "reads": [
+        "n|tbl|chat.conversation_participants",
+        "n|sch|chat",
+        "n|col|chat.conversation_participants.role"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "chat",
+        "conversations"
+      ],
+      "writes": [
+        "s|ck|chat.conversations.conversations_type_valid",
+        "n|ck|chat.conversations.conversations_type_valid",
+        "e|ck|chat.conversations.conversations_type_valid",
+        "n|con|chat.conversations.conversations_type_valid"
+      ],
+      "reads": [
+        "n|tbl|chat.conversations",
+        "n|sch|chat",
+        "n|col|chat.conversations.type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "chat",
+        "conversations"
+      ],
+      "writes": [
+        "s|ck|chat.conversations.conversations_shape",
+        "n|ck|chat.conversations.conversations_shape",
+        "e|ck|chat.conversations.conversations_shape",
+        "n|con|chat.conversations.conversations_shape"
+      ],
+      "reads": [
+        "n|tbl|chat.conversations",
+        "n|sch|chat",
+        "n|col|chat.conversations.type",
+        "n|col|chat.conversations.user_a_id",
+        "n|col|chat.conversations.user_b_id",
+        "n|col|chat.conversations.title",
+        "n|col|chat.conversations.created_by"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "conversation_participants",
+        "name": "role",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'member'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "conversation_participants",
+        "name": "joined_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "conversations",
+        "name": "type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'direct'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "conversations",
+        "name": "title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "conversations",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "conversation_participants",
+        "name": "conversation_participants_role_valid",
+        "value": "\"role\" IN ('owner', 'member')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "conversations",
+        "name": "conversations_type_valid",
+        "value": "\"type\" IN ('direct', 'group')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "conversations",
+        "name": "conversations_shape",
+        "value": "(\"type\" = 'direct' AND \"user_a_id\" IS NOT NULL AND \"user_b_id\" IS NOT NULL AND \"title\" IS NULL)\n       OR (\"type\" = 'group' AND \"user_a_id\" IS NULL AND \"user_b_id\" IS NULL AND \"title\" IS NOT NULL AND \"created_by\" IS NOT NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"chat\",\"conversations\",\"user_a_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"chat\",\"conversations\",\"user_b_id\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

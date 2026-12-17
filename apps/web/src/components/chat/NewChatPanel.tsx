@@ -7,12 +7,19 @@ import { ApiError } from '@/lib/apiError';
 import { getErrorMessage, toFieldErrors } from '@/lib/formErrors';
 import { errorContext, logger } from '@/lib/logger';
 import { PhoneField } from '@/components/auth/PhoneField';
+import { GroupIcon } from './GroupIcon';
 import { UserLabel } from './UserLabel';
 import type { NewChatPanelProps, Result } from './types';
 
-// "New chat": find someone by their exact phone number, then open the chat.
-// Replaces the chat list in the sidebar while open; ← goes back.
-export function NewChatPanel({ myId, onSelect, onClose }: NewChatPanelProps) {
+// "New chat": start a group, or find someone by their exact phone number,
+// then open the chat. Replaces the chat list in the sidebar while open;
+// ← goes back.
+export function NewChatPanel({
+  myId,
+  onSelect,
+  onNewGroup,
+  onClose,
+}: NewChatPanelProps) {
   const { accessToken } = useAuth();
   const [phone, setPhone] = useState('');
   const [phoneError, setPhoneError] = useState<string | undefined>();
@@ -76,6 +83,17 @@ export function NewChatPanel({ myId, onSelect, onClose }: NewChatPanelProps) {
         </button>
         <h2 className="text-sm font-semibold">New chat</h2>
       </div>
+
+      <button
+        type="button"
+        onClick={onNewGroup}
+        className="flex w-full cursor-pointer items-center gap-3 rounded-lg bg-zinc-50 px-3 py-3 text-left text-sm font-medium text-zinc-900 hover:bg-zinc-100"
+      >
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-zinc-700 ring-1 ring-zinc-200">
+          <GroupIcon className="h-5 w-5" />
+        </span>
+        New group
+      </button>
 
       <form onSubmit={handleFind} className="flex flex-col gap-3">
         <PhoneField

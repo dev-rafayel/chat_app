@@ -20,14 +20,19 @@ export type ChatEventContext = {
   pageVisible: boolean; // tab visible at all
   chat: Pick<
     ReturnType<typeof useChat>,
-    'receive' | 'applyEdit' | 'applyReactions'
+    'receive' | 'applyEdit' | 'applyReactions' | 'close'
   > & {
     // a deleted message (the page also leaves edit mode if it was being edited)
     onDeleted: (messageId: string) => void;
   };
   conversations: Pick<
     ReturnType<typeof useConversations>,
-    'onMessage' | 'onMessageUpdated' | 'onMessageDeleted' | 'onRead'
+    | 'onMessage'
+    | 'onMessageUpdated'
+    | 'onMessageDeleted'
+    | 'onRead'
+    | 'onCreated'
+    | 'onMemberLeft'
   >;
   typing: Pick<ReturnType<typeof useTyping>, 'onTyping' | 'clear'>;
   presence: Pick<ReturnType<typeof usePresence>, 'onPresence'>;
@@ -56,7 +61,8 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
         e.message,
         e.message.authorId !== ctx.myId && !lookingAtIt,
       );
-      ctx.typing.clear(e.message.authorId); // they sent it: stopped typing
+      // they sent it: stopped typing (in that chat)
+      ctx.typing.clear(e.message.conversationId, e.message.authorId);
       return;
     }
 
@@ -78,11 +84,23 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
       return;
 
     case 'typing':
-      ctx.typing.onTyping(e.fromUserId);
+      ctx.typing.onTyping(e.conversationId, e.fromUserId);
       return;
 
     case 'presence':
       ctx.presence.onPresence(e.userId, e.online, e.lastSeenAt);
+      return;
+
+    case 'conversation.created':
+      // you were added to a group: it shows in the chat list
+      ctx.conversations.onCreated();
+      return;
+
+    case 'conversation.member_left':
+      if (!ctx.myId) return;
+      ctx.conversations.onMemberLeft(e.conversationId, e.userId, ctx.myId);
+      // you left (maybe in another tab): close it if it's open here
+      if (e.userId === ctx.myId) ctx.chat.close(e.conversationId);
       return;
 
     case 'conversation.read':

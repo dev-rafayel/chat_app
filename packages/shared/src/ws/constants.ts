@@ -18,3 +18,10 @@ export const TYPING_SHOW_MS = 5_000;
 
 // Online status: max users one socket can watch with presence.subscribe.
 export const PRESENCE_SUBSCRIBE_MAX = 100;
+
+// Redis set with the user ids of a chat's members. Chat writes it (when a
+// chat is made, and all of them at startup); the gateway reads it to send
+// "typing" to the chat's other members (it has no database of its own).
+export function conversationMembersKey(conversationId: string): string {
+  return `conv:${conversationId}:members`;
+}

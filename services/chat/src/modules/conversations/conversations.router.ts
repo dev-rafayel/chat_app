@@ -5,12 +5,16 @@ import {
   conversationWithUserSchema,
   createConversationSchema,
   markReadSchema,
+  createGroupRequestSchema,
+  leaveGroupSchema,
 } from './conversations.schemas.js';
 import {
   createConversation,
   listConversations,
   findConversationWith,
   markRead,
+  createGroup,
+  leaveGroup,
 } from './conversations.service.js';
 
 const conversationRouter = Router();
@@ -59,7 +63,42 @@ conversationRouter.post(
     const { messageId } = req.body;
 
     await markRead(myId, conversationId, messageId);
-    req.log.info({ conversationId, userId: myId, messageId }, 'conversation read');
+    req.log.info(
+      { conversationId, userId: myId, messageId },
+      'conversation read',
+    );
+    res.status(204).end();
+  },
+);
+
+conversationRouter.post(
+  '/groups',
+  authenticate,
+  validate(createGroupRequestSchema),
+  async (req, res) => {
+    const myId = req.user!.userId;
+    const conversation = await createGroup(myId, req.body);
+
+    req.log.info(
+      { conversationId: conversation.id, members: req.body.memberIds.length },
+      'group created',
+    );
+    res.status(201).json({ conversation });
+  },
+);
+
+// POST /conversations/:conversationId/leave -> 204. Groups only (400 for a
+// direct chat); 404 if you're not in it
+conversationRouter.post(
+  '/:conversationId/leave',
+  authenticate,
+  validate(leaveGroupSchema),
+  async (req, res) => {
+    const myId = req.user!.userId;
+    const { conversationId } = req.params as { conversationId: string };
+
+    await leaveGroup(myId, conversationId);
+    req.log.info({ conversationId, userId: myId }, 'group left');
     res.status(204).end();
   },
 );
