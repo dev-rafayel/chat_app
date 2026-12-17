@@ -354,6 +354,7 @@ export default function ChatPage() {
             user={user}
             accessToken={accessToken}
             onClose={() => setSettingsView(null)}
+            onLogout={logout}
           />
         ) : rightPanel === 'favorites' ? (
           <FavoritesPanel

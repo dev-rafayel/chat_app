@@ -20,6 +20,7 @@ export function ProfilePanel({
   user,
   accessToken,
   onClose,
+  onLogout,
 }: ProfilePanelProps) {
   const name = nameOf(user);
   // email, phone, join date: the user from login doesn't have them
@@ -70,6 +71,15 @@ export function ProfilePanel({
             }
           />
         </dl>
+
+        {/* same width as the card above; red: it ends the session */}
+        <button
+          type="button"
+          onClick={onLogout}
+          className="w-full max-w-md rounded-lg border border-zinc-200 px-4 py-3 text-sm font-medium text-red-600 hover:bg-red-50"
+        >
+          Log out
+        </button>
 
         {error && <p className="text-center text-sm text-red-600">{error}</p>}
       </div>

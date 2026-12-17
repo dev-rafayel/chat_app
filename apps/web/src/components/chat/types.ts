@@ -188,6 +188,7 @@ export type ProfilePanelProps = {
   user: User; // the logged-in user: avatar and name are shown at once
   accessToken: string; // to load the rest of your profile (GET /auth/me)
   onClose: () => void; // the × button
+  onLogout: () => void; // the Log out button
 };
 
 export type AvatarProps = {
