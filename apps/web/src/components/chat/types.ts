@@ -125,7 +125,7 @@ export type ConversationListProps = {
   activeId?: string; // the open conversation, highlighted; none when no chat is open
   onSelect: (item: ConversationItem) => void; // a row was clicked: open it
   isOnline: (userId: string) => boolean; // green dot next to the name
-  filtered?: boolean; // a search is active: "no match" instead of "no chats"
+  emptyText: string; // shown when items is empty (depends on search / chip)
   people: ReadonlyMap<string, SearchUser>; // names for group previews
   myId: string; // your own messages in a group preview: "You: …"
 };
@@ -202,7 +202,7 @@ export type ProfileRowProps = {
 };
 
 // the chips above the chat list: which chats to show
-export type ChatFilter = 'all' | 'favorites';
+export type ChatFilter = 'all' | 'unread' | 'favorites';
 
 export type ChatFiltersProps = {
   active: ChatFilter;

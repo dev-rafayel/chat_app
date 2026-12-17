@@ -63,9 +63,19 @@ export const NO_BLOCKED_TEXT = 'Nobody blocked. Open a chat to block someone.';
 // under a message the server refused (403): doesn't say who blocked whom
 export const MESSAGE_REJECTED_TEXT = "Can't be sent";
 
+// The chat list when nothing is shown: a search finds nothing, a chip
+// has no chats, or there are no chats at all
+export const EMPTY_CHATS_TEXT = {
+  search: 'No matching chats',
+  unread: 'No unread chats',
+  favorites: 'No favorites yet. Open a chat and tap ☆ to add someone.',
+  all: 'No chats yet',
+} as const;
+
 // Chips above the chat list, in this order
 export const CHAT_FILTERS = [
   { value: 'all', label: 'All' },
+  { value: 'unread', label: 'Unread' },
   { value: 'favorites', label: 'Favorites' },
 ] as const;
 

@@ -1,7 +1,7 @@
 import { CHAT_FILTERS } from '@/constants';
 import type { ChatFiltersProps } from './types';
 
-// All · Favorites: one chip is selected at a time
+// All · Unread · Favorites: one chip is selected at a time
 export function ChatFilters({ active, onChange }: ChatFiltersProps) {
   return (
     <div className="mt-3 flex gap-2">

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { matchesSearch } from '@/lib/users';
+import { EMPTY_CHATS_TEXT } from '@/constants';
 import { ActivityPanel } from './ActivityPanel';
 import { ChatSearch } from './ChatSearch';
 import { ConversationList } from './ConversationList';
@@ -41,13 +42,16 @@ export function Sidebar({
   // the chat search text: filters the loaded chat list, nothing is fetched
   const [query, setQuery] = useState('');
   const searching = query.trim() !== '';
-  // the All · Favorites chips (like the search text, only used here)
+  // the All · Unread · Favorites chips (like the search text, only used here)
   const [filter, setFilter] = useState<ChatFilter>('all');
   // chip first, then the search text. A direct chat whose user didn't load
   // can't match a name or be a favorite: hidden then. Groups match by
   // title, and aren't favorites (a favorite is a person).
   const shownItems =
     conversations.items?.filter(({ conversation, user }) => {
+      // read = gone, even the open chat (it stays open on the right).
+      // Before the group check: groups can be unread too.
+      if (filter === 'unread' && conversation.unreadCount === 0) return false;
       if (conversation.type === 'group') {
         if (filter === 'favorites') return false;
         return !searching || matchesTitle(conversation.title, query);
@@ -120,7 +124,8 @@ export function Sidebar({
             <ConversationList
               {...conversations}
               items={shownItems}
-              filtered={searching || filter !== 'all'}
+              // a search beats the chip: it's the last thing typed
+              emptyText={EMPTY_CHATS_TEXT[searching ? 'search' : filter]}
               onSelect={onOpenItem}
               myId={user.id}
             />
