@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { matchesSearch } from '@/lib/users';
+import { EMPTY_CHATS_TEXT } from '@/constants';
 import { ActivityPanel } from './ActivityPanel';
 import { ChatSearch } from './ChatSearch';
 import { ConversationList } from './ConversationList';
@@ -36,7 +37,7 @@ export function Sidebar({
   // the chat search text: filters the loaded chat list, nothing is fetched
   const [query, setQuery] = useState('');
   const searching = query.trim() !== '';
-  // the All · Favorites chips (like the search text, only used here)
+  // the All · Unread · Favorites chips (like the search text, only used here)
   const [filter, setFilter] = useState<ChatFilter>('all');
   // chip first, then the search text. A chat whose user didn't load can't
   // match a name or be a favorite: hidden then.
@@ -44,6 +45,8 @@ export function Sidebar({
     conversations.items?.filter((i) => {
       if (filter === 'favorites' && !(i.user && favoriteIds.has(i.user.id)))
         return false;
+      // read = gone, even the open chat (it stays open on the right)
+      if (filter === 'unread' && i.conversation.unreadCount === 0) return false;
       if (searching && !(i.user && matchesSearch(i.user, query))) return false;
       return true;
     }) ?? null;
@@ -91,7 +94,8 @@ export function Sidebar({
             <ConversationList
               {...conversations}
               items={shownItems}
-              filtered={searching || filter !== 'all'}
+              // a search beats the chip: it's the last thing typed
+              emptyText={EMPTY_CHATS_TEXT[searching ? 'search' : filter]}
               onSelect={onSelectUser}
             />
           </div>

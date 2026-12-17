@@ -1,5 +1,6 @@
 'use client';
 
+import { EMPTY_CHATS_TEXT } from '@/constants';
 import { PanelHeader } from './PanelHeader';
 import { PersonInfo } from './PersonInfo';
 import type { FavoritesPanelProps } from './types';
@@ -19,7 +20,7 @@ export function FavoritesPanel({
       <div className="flex-1 overflow-y-auto p-4">
         {people.length === 0 ? (
           <p className="text-center text-sm text-zinc-500">
-            No favorites yet. Open a chat and tap ☆ to add someone.
+            {EMPTY_CHATS_TEXT.favorites}
           </p>
         ) : (
           <ul className="mx-auto flex max-w-md flex-col">

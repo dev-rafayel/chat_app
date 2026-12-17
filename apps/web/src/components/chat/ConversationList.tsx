@@ -18,7 +18,7 @@ export function ConversationList({
   activeId,
   onSelect,
   isOnline,
-  filtered,
+  emptyText,
 }: ConversationListProps) {
   if (loading) {
     return <p className="px-1 text-sm text-zinc-500">Loading chats…</p>;
@@ -29,11 +29,7 @@ export function ConversationList({
   }
 
   if (!items || items.length === 0) {
-    return (
-      <p className="px-1 text-sm text-zinc-500">
-        {filtered ? 'No matching chats' : 'No chats yet'}
-      </p>
-    );
+    return <p className="px-1 text-sm text-zinc-500">{emptyText}</p>;
   }
 
   return (
