@@ -36,6 +36,7 @@ async function saveEdit(
       and(
         eq(messages.id, messageId),
         eq(messages.authorId, authorId),
+        eq(messages.kind, 'text'), // "X added Y" lines can't be edited
         isNull(messages.deletedAt),
       ),
     )

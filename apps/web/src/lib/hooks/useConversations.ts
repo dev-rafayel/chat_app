@@ -109,6 +109,8 @@ export function useConversations(token: string | null) {
             id: message.id,
             body: message.body,
             authorId: message.authorId,
+            kind: message.kind,
+            userIds: message.userIds,
           },
           unreadCount: countAsUnread
             ? Math.min(item.conversation.unreadCount + 1, 10)
@@ -170,28 +172,17 @@ export function useConversations(token: string | null) {
     });
   }
 
-  // someone left a group. You: it's gone from your list. Someone else:
-  // they're gone from its members
+  // someone left a group, or its admin removed them. You: it's gone from
+  // your list. Someone else: fetch the list again (its members changed, and
+  // if the admin left, so did the admin)
   function onMemberLeft(conversationId: string, userId: string, myId: string) {
-    setItems((prev) => {
-      if (!prev) return prev;
-      if (userId === myId) {
-        return prev.filter((i) => i.conversation.id !== conversationId);
-      }
-      return prev.map((i) =>
-        i.conversation.id === conversationId && i.conversation.type === 'group'
-          ? {
-              ...i,
-              conversation: {
-                ...i.conversation,
-                memberIds: i.conversation.memberIds.filter(
-                  (id) => id !== userId,
-                ),
-              },
-            }
-          : i,
-      );
-    });
+    if (userId !== myId) {
+      setReloadKey((k) => k + 1);
+      return;
+    }
+    setItems((prev) =>
+      prev ? prev.filter((i) => i.conversation.id !== conversationId) : prev,
+    );
   }
 
   const loading = items === null && !error;

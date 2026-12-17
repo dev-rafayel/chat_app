@@ -7,6 +7,8 @@ import {
   markReadSchema,
   createGroupRequestSchema,
   leaveGroupSchema,
+  addMembersRequestSchema,
+  removeMemberSchema,
 } from './conversations.schemas.js';
 import {
   createConversation,
@@ -15,6 +17,8 @@ import {
   markRead,
   createGroup,
   leaveGroup,
+  addMembers,
+  removeMember,
 } from './conversations.service.js';
 
 const conversationRouter = Router();
@@ -99,6 +103,52 @@ conversationRouter.post(
 
     await leaveGroup(myId, conversationId);
     req.log.info({ conversationId, userId: myId }, 'group left');
+    res.status(204).end();
+  },
+);
+
+// POST /conversations/:conversationId/members { memberIds } -> 200
+// { conversation }. The group's admin only (403); ids already in it are
+// skipped; 400 when it would pass GROUP_MEMBERS_MAX
+conversationRouter.post(
+  '/:conversationId/members',
+  authenticate,
+  validate(addMembersRequestSchema),
+  async (req, res) => {
+    const myId = req.user!.userId;
+    const { conversationId } = req.params as { conversationId: string };
+
+    const { conversation, added } = await addMembers(
+      myId,
+      conversationId,
+      req.body,
+    );
+    req.log.info(
+      { conversationId, userId: myId, added: added.length },
+      'group members added',
+    );
+    res.json({ conversation });
+  },
+);
+
+// DELETE /conversations/:conversationId/members/:userId -> 204. The group's
+// admin only (403); 400 for yourself (leave instead); 404 if not a member
+conversationRouter.delete(
+  '/:conversationId/members/:userId',
+  authenticate,
+  validate(removeMemberSchema),
+  async (req, res) => {
+    const myId = req.user!.userId;
+    const { conversationId, userId } = req.params as {
+      conversationId: string;
+      userId: string;
+    };
+
+    await removeMember(myId, conversationId, userId);
+    req.log.info(
+      { conversationId, userId: myId, removedUserId: userId },
+      'group member removed',
+    );
     res.status(204).end();
   },
 );

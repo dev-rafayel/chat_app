@@ -7,6 +7,8 @@ export function toUiMessage(m: ChatMessage): UiMessage {
   return {
     id: m.id,
     clientMsgId: m.clientMsgId,
+    kind: m.kind,
+    userIds: m.userIds,
     body: m.body,
     authorId: m.authorId,
     createdAt: m.createdAt,
@@ -14,6 +16,24 @@ export function toUiMessage(m: ChatMessage): UiMessage {
     status: 'sent',
     reactions: m.reactions ?? [],
   };
+}
+
+// A group's "X added Y" line: "You added Ann and Bob", "Ann added you".
+// nameFor: a member's name (the line is written on the client, so a later
+// rename shows the new name)
+export function memberAddedText(
+  authorId: string,
+  userIds: string[],
+  myId: string,
+  nameFor: (userId: string) => string,
+): string {
+  const actor = authorId === myId ? 'You' : nameFor(authorId);
+  const names = userIds.map((id) => (id === myId ? 'you' : nameFor(id)));
+  const list =
+    names.length > 1
+      ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+      : names[0];
+  return `${actor} added ${list}`;
 }
 
 export function groupReactions(

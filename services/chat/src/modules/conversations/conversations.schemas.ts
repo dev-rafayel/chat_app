@@ -1,4 +1,9 @@
-import { ulidSchema, uuidSchema, createGroupSchema } from '@chat/shared';
+import {
+  addMembersSchema,
+  createGroupSchema,
+  ulidSchema,
+  uuidSchema,
+} from '@chat/shared';
 import { z } from 'zod';
 
 export const createConversationSchema = z.object({
@@ -28,4 +33,13 @@ export const markReadSchema = z.object({
 
 export const leaveGroupSchema = z.object({
   params: z.object({ conversationId: uuidSchema }),
+});
+
+export const addMembersRequestSchema = z.object({
+  params: z.object({ conversationId: uuidSchema }),
+  body: addMembersSchema,
+});
+
+export const removeMemberSchema = z.object({
+  params: z.object({ conversationId: uuidSchema, userId: uuidSchema }),
 });

@@ -1,27 +1,45 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { LEAVE_GROUP_CONFIRM_TEXT } from '@/constants';
+import {
+  GROUP_MEMBERS_MAX,
+  LEAVE_GROUP_CONFIRM_TEXT,
+  REMOVE_MEMBER_CONFIRM_TEXT,
+} from '@/constants';
 import { matchesSearch, nameOf } from '@/lib/users';
 import type { SearchUser } from '@/lib/types';
 import { GroupIcon } from './GroupIcon';
+import { PeoplePicker } from './PeoplePicker';
 import { PersonInfo } from './PersonInfo';
 import type { GroupInfoModalProps } from './types';
 
 // A group's info in a dialog over the chat (opened with ⓘ in its header):
 // its name, its members (searchable; click one to open their page) and
-// "Leave group". Closes with ×, Escape, or a click outside.
+// "Leave group". The admin also gets "Add members" and Remove.
+// Closes with ×, Escape, or a click outside.
 export function GroupInfoModal({
   conversation,
   people,
   myId,
+  contacts,
   onOpenUser,
+  onAddMembers,
+  onRemoveMember,
   onLeave,
   onClose,
 }: GroupInfoModalProps) {
+  // 'add': the "Add members" checklist replaces the member list
+  const [view, setView] = useState<'info' | 'add'>('info');
   const [query, setQuery] = useState('');
-  const [leaving, setLeaving] = useState(false);
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  // what's being saved right now, one at a time: 'leave', 'add', or the id
+  // of the member being removed
+  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const isAdmin = conversation.ownerId === myId;
+  const memberSet = new Set(conversation.memberIds);
+  const addable = contacts.filter((c) => !memberSet.has(c.id));
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -31,28 +49,77 @@ export function GroupInfoModal({
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  // you first, then everyone by name; the search filters by name/@username
+  // you first, then the admin, then everyone by name; the search filters
+  // by name/@username
   const members = conversation.memberIds
     .map((id) => ({ id, person: people.get(id) ?? null }))
     .filter(
       ({ person }) => !query.trim() || (person && matchesSearch(person, query)),
     )
-    .sort((a, b) => {
-      if (a.id === myId) return -1;
-      if (b.id === myId) return 1;
-      return sortName(a.person).localeCompare(sortName(b.person));
-    });
+    .sort(
+      (a, b) =>
+        rank(a.id) - rank(b.id) ||
+        sortName(a.person).localeCompare(sortName(b.person)),
+    );
+
+  function rank(id: string) {
+    if (id === myId) return 0;
+    return id === conversation.ownerId ? 1 : 2;
+  }
+
+  // runs one save; on failure shows `failText` and stays open
+  async function run(
+    what: string,
+    action: () => Promise<void>,
+    failText: string,
+  ) {
+    setBusy(what);
+    setError(null);
+    try {
+      await action();
+      return true;
+    } catch {
+      setError(failText);
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function handleLeave() {
     if (!window.confirm(LEAVE_GROUP_CONFIRM_TEXT)) return;
-    setLeaving(true);
-    setError(null);
-    try {
-      await onLeave();
-    } catch {
-      setError("Couldn't leave the group. Try again.");
-      setLeaving(false);
+    await run('leave', onLeave, "Couldn't leave the group. Try again.");
+  }
+
+  async function handleRemove(person: SearchUser | null, userId: string) {
+    const who = person ? nameOf(person) : 'this person';
+    if (!window.confirm(REMOVE_MEMBER_CONFIRM_TEXT(who))) return;
+    await run(
+      userId,
+      () => onRemoveMember(userId),
+      `Couldn't remove ${who}. Try again.`,
+    );
+  }
+
+  async function handleAdd() {
+    const ok = await run(
+      'add',
+      () => onAddMembers([...picked]),
+      "Couldn't add them. Try again.",
+    );
+    if (ok) {
+      setPicked(new Set());
+      setView('info');
     }
+  }
+
+  function toggle(userId: string) {
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(userId)) next.delete(userId);
+      else next.add(userId);
+      return next;
+    });
   }
 
   return (
@@ -70,8 +137,18 @@ export function GroupInfoModal({
         className="flex max-h-[80vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
       >
         <header className="relative flex items-center justify-center px-4 pt-4 pb-2">
+          {view === 'add' && (
+            <button
+              type="button"
+              onClick={() => setView('info')}
+              aria-label="Back to group info"
+              className="absolute top-3 left-3 flex size-8 cursor-pointer items-center justify-center rounded-full text-zinc-600 hover:bg-zinc-100"
+            >
+              ←
+            </button>
+          )}
           <h2 id="group-info-title" className="text-sm font-semibold">
-            Group info
+            {view === 'add' ? 'Add members' : 'Group info'}
           </h2>
           <button
             type="button"
@@ -83,72 +160,139 @@ export function GroupInfoModal({
           </button>
         </header>
 
-        <div className="flex flex-col items-center gap-1 px-4 pb-4 text-center">
-          <span className="mb-1 flex size-16 items-center justify-center rounded-full bg-zinc-100 text-zinc-500">
-            <GroupIcon className="h-8 w-8" />
-          </span>
-          <h3 className="max-w-full truncate text-base font-semibold text-zinc-900">
-            {conversation.title}
-          </h3>
-          <p className="text-xs text-zinc-500">
-            {conversation.memberIds.length} members
-          </p>
-        </div>
-
-        <div className="px-4 pb-2">
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search members…"
-            aria-label="Search members"
-            autoFocus
-            className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-900"
-          />
-        </div>
-
-        <ul className="min-h-0 flex-1 overflow-y-auto px-2">
-          {members.map(({ id, person }) => (
-            <li key={id}>
-              {person ? (
-                <button
-                  type="button"
-                  onClick={() => onOpenUser(id)}
-                  className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-2 text-left hover:bg-zinc-50"
-                >
-                  <PersonInfo user={person} />
-                  {id === myId && (
-                    <span className="shrink-0 text-xs text-zinc-400">You</span>
-                  )}
-                </button>
-              ) : (
-                // not loaded (or the account was deleted): nothing to open
-                <span className="block px-2 py-2 text-sm text-zinc-500 italic">
-                  Unknown user
-                </span>
+        {view === 'add' ? (
+          <>
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-2">
+              <PeoplePicker
+                people={addable}
+                picked={picked}
+                onToggle={toggle}
+                max={GROUP_MEMBERS_MAX - conversation.memberIds.length}
+                emptyText="Everyone from your chats is already here. Start a chat with someone new first (New chat)."
+              />
+            </div>
+            <footer className="border-t border-zinc-200 p-3">
+              {error && (
+                <p className="pb-2 text-center text-sm text-red-600">{error}</p>
               )}
-            </li>
-          ))}
-          {members.length === 0 && (
-            <li className="px-2 py-3 text-center text-sm text-zinc-500">
-              No members match
-            </li>
-          )}
-        </ul>
+              <button
+                type="button"
+                onClick={handleAdd}
+                disabled={picked.size === 0 || busy !== null}
+                className="h-10 w-full cursor-pointer rounded-lg bg-zinc-900 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {busy === 'add'
+                  ? 'Adding…'
+                  : picked.size > 1
+                    ? `Add ${picked.size} people`
+                    : 'Add'}
+              </button>
+            </footer>
+          </>
+        ) : (
+          <>
+            <div className="flex flex-col items-center gap-1 px-4 pb-4 text-center">
+              <span className="mb-1 flex size-16 items-center justify-center rounded-full bg-zinc-100 text-zinc-500">
+                <GroupIcon className="h-8 w-8" />
+              </span>
+              <h3 className="max-w-full truncate text-base font-semibold text-zinc-900">
+                {conversation.title}
+              </h3>
+              <p className="text-xs text-zinc-500">
+                {conversation.memberIds.length} members
+              </p>
+            </div>
 
-        <footer className="border-t border-zinc-200 p-3">
-          {error && (
-            <p className="pb-2 text-center text-sm text-red-600">{error}</p>
-          )}
-          <button
-            type="button"
-            onClick={handleLeave}
-            disabled={leaving}
-            className="w-full cursor-pointer rounded-lg py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {leaving ? 'Leaving…' : 'Leave group'}
-          </button>
-        </footer>
+            <div className="px-4 pb-2">
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search members…"
+                aria-label="Search members"
+                autoFocus
+                className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-900"
+              />
+            </div>
+
+            <ul className="min-h-0 flex-1 overflow-y-auto px-2">
+              {isAdmin && !query.trim() && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError(null);
+                      setView('add');
+                    }}
+                    className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-zinc-50"
+                  >
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-lg text-zinc-600">
+                      +
+                    </span>
+                    Add members
+                  </button>
+                </li>
+              )}
+              {members.map(({ id, person }) => (
+                <li key={id} className="flex items-center gap-1">
+                  {person ? (
+                    <button
+                      type="button"
+                      onClick={() => onOpenUser(id)}
+                      className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-2 text-left hover:bg-zinc-50"
+                    >
+                      <PersonInfo user={person} />
+                      <span className="flex shrink-0 items-center gap-1.5 text-xs">
+                        {id === conversation.ownerId && (
+                          <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-medium text-zinc-600">
+                            Admin
+                          </span>
+                        )}
+                        {id === myId && (
+                          <span className="text-zinc-400">You</span>
+                        )}
+                      </span>
+                    </button>
+                  ) : (
+                    // not loaded (or the account was deleted): nothing to open
+                    <span className="flex-1 px-2 py-2 text-sm text-zinc-500 italic">
+                      Unknown user
+                    </span>
+                  )}
+                  {isAdmin && id !== myId && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemove(person, id)}
+                      disabled={busy !== null}
+                      className="shrink-0 cursor-pointer rounded-md px-2 py-1 text-xs text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {busy === id ? 'Removing…' : 'Remove'}
+                    </button>
+                  )}
+                </li>
+              ))}
+              {members.length === 0 && (
+                <li className="px-2 py-3 text-center text-sm text-zinc-500">
+                  No members match
+                </li>
+              )}
+            </ul>
+
+            <footer className="border-t border-zinc-200 p-3">
+              {error && (
+                <p className="pb-2 text-center text-sm text-red-600">{error}</p>
+              )}
+              <button
+                type="button"
+                onClick={handleLeave}
+                disabled={busy !== null}
+                className="w-full cursor-pointer rounded-lg py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {busy === 'leave' ? 'Leaving…' : 'Leave group'}
+              </button>
+            </footer>
+          </>
+        )}
       </div>
     </div>
   );

@@ -232,6 +232,7 @@ export function useChat(myId: string | undefined, token: string | null) {
       type: 'sending',
       message: {
         clientMsgId,
+        kind: 'text',
         body,
         authorId: myId,
         createdAt: new Date().toISOString(),
@@ -391,6 +392,7 @@ function newDirectConversation(
       id: message.id,
       body: message.body,
       authorId: message.authorId,
+      kind: 'text', // a direct chat's first message
     },
     unreadCount: 0,
   };

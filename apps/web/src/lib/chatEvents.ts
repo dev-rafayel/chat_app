@@ -96,6 +96,11 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
       ctx.conversations.onCreated();
       return;
 
+    case 'conversation.members_added':
+      // new people in a group you're in: fetch the list again (their names)
+      ctx.conversations.onCreated();
+      return;
+
     case 'conversation.member_left':
       if (!ctx.myId) return;
       ctx.conversations.onMemberLeft(e.conversationId, e.userId, ctx.myId);

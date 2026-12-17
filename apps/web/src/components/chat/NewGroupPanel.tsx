@@ -5,9 +5,8 @@ import { useAuth } from '@/context/AuthProvider';
 import { createGroup } from '@/lib/api';
 import { getErrorMessage } from '@/lib/formErrors';
 import { errorContext, logger } from '@/lib/logger';
-import { matchesSearch } from '@/lib/users';
 import { GROUP_MEMBERS_MAX, GROUP_TITLE_MAX } from '@/constants';
-import { UserLabel } from './UserLabel';
+import { PeoplePicker } from './PeoplePicker';
 import type { NewGroupPanelProps } from './types';
 
 // "New group": a title, and members picked from the people you already have
@@ -20,14 +19,10 @@ export function NewGroupPanel({
 }: NewGroupPanelProps) {
   const { accessToken } = useAuth();
   const [title, setTitle] = useState('');
-  const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const shown = contacts.filter((c) => matchesSearch(c, query));
-  // you are one of the members too
-  const full = picked.size >= GROUP_MEMBERS_MAX - 1;
   const canCreate = title.trim() !== '' && picked.size > 0 && !creating;
 
   function toggle(userId: string) {
@@ -100,62 +95,14 @@ export function NewGroupPanel({
           className="rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-900"
         />
 
-        {contacts.length === 0 ? (
-          <p className="px-1 text-sm text-zinc-500">
-            Members come from your chats. Start a chat with someone first (New
-            chat), then add them here.
-          </p>
-        ) : (
-          <>
-            <div className="flex items-baseline justify-between px-1">
-              <span className="text-xs font-medium text-zinc-500">Members</span>
-              <span className="text-xs text-zinc-400">
-                {picked.size} selected
-              </span>
-            </div>
-            {contacts.length > 6 && (
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search people…"
-                aria-label="Search people"
-                className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:border-zinc-900"
-              />
-            )}
-            <ul className="flex flex-col">
-              {shown.map((person) => {
-                const on = picked.has(person.id);
-                return (
-                  <li key={person.id}>
-                    <label
-                      className={`flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-zinc-100 ${
-                        !on && full ? 'cursor-not-allowed opacity-50' : ''
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={on}
-                        disabled={!on && full}
-                        onChange={() => toggle(person.id)}
-                        className="h-4 w-4 accent-zinc-900"
-                      />
-                      <UserLabel user={person} />
-                    </label>
-                  </li>
-                );
-              })}
-              {shown.length === 0 && (
-                <li className="px-2 text-sm text-zinc-500">No one matches</li>
-              )}
-            </ul>
-            {full && (
-              <p className="px-1 text-xs text-zinc-500">
-                A group can have up to {GROUP_MEMBERS_MAX} people.
-              </p>
-            )}
-          </>
-        )}
+        <PeoplePicker
+          people={contacts}
+          picked={picked}
+          onToggle={toggle}
+          // you are one of the members too
+          max={GROUP_MEMBERS_MAX - 1}
+          emptyText="Members come from your chats. Start a chat with someone first (New chat), then add them here."
+        />
 
         {error && <p className="px-1 text-sm text-red-600">{error}</p>}
 

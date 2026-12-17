@@ -147,7 +147,13 @@ async function findReactableMessage(
         eq(conversationParticipants.userId, userId),
       ),
     )
-    .where(and(eq(messages.id, messageId), isNull(messages.deletedAt)));
+    .where(
+      and(
+        eq(messages.id, messageId),
+        eq(messages.kind, 'text'), // no reactions on "X added Y" lines
+        isNull(messages.deletedAt),
+      ),
+    );
 
   if (!row) {
     throw new AppError(MESSAGE_NOT_FOUND, 404);
