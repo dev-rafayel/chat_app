@@ -24,6 +24,7 @@ export function MessageList({
   focusId,
   onFocused,
   onReact,
+  authorName,
 }: MessageListProps) {
   const listRef = useRef<HTMLUListElement>(null);
   const bottomRef = useRef<HTMLLIElement>(null);
@@ -130,8 +131,11 @@ export function MessageList({
           )}
         </li>
       )}
-      {messages.map((m) => {
+      {messages.map((m, i) => {
         const mine = m.authorId === myId;
+        // groups: who wrote it, above the first of someone's messages in a row
+        const showAuthor =
+          !!authorName && !mine && messages[i - 1]?.authorId !== m.authorId;
         const canChange = mine && m.status === 'sent' && m.id;
         // only emoji: no bubble, and bigger the fewer there are
         const bigEmoji = emojiOnlySize(m.body);
@@ -143,6 +147,11 @@ export function MessageList({
             data-message-id={m.id}
             className={`group flex max-w-[80%] flex-col ${mine ? 'items-end self-end' : 'items-start self-start'}`}
           >
+            {showAuthor && (
+              <span className="mb-0.5 px-1 text-xs font-medium text-zinc-500">
+                {authorName(m.authorId)}
+              </span>
+            )}
             {/* the bubble, with the reaction button beside it (on the inner side) */}
             <div
               className={`flex max-w-full items-center gap-1 ${mine ? 'flex-row-reverse' : ''}`}

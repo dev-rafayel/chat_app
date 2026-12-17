@@ -4,64 +4,78 @@ import { useEffect, useRef, useState } from 'react';
 import type { ClientEvent } from '@chat/shared';
 import { TYPING_SEND_EVERY_MS, TYPING_SHOW_MS } from '@/constants';
 
+// who is typing where: "conversationId:userId" (in a group, several people
+// can type at once, and the same person can type in two chats)
+function keyOf(conversationId: string, userId: string) {
+  return `${conversationId}:${userId}`;
+}
+
 export function useTyping() {
-  const [typingIds, setTypingIds] = useState<Set<string>>(new Set());
+  const [typingKeys, setTypingKeys] = useState<Set<string>>(new Set());
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  const lastSent = useRef<{ toUserId: string; at: number } | null>(null);
+  const lastSent = useRef<{ conversationId: string; at: number } | null>(null);
 
   useEffect(() => {
     const map = timers.current;
     return () => map.forEach(clearTimeout);
   }, []);
 
-  function isTyping(userId: string) {
-    return typingIds.has(userId);
+  // the people typing in this chat right now (ids, in the order they started)
+  function typingIn(conversationId: string | undefined): string[] {
+    if (!conversationId) return [];
+    const prefix = `${conversationId}:`;
+    return [...typingKeys]
+      .filter((key) => key.startsWith(prefix))
+      .map((key) => key.slice(prefix.length));
   }
 
-  function clear(userId: string) {
+  function clear(conversationId: string, userId: string) {
+    const key = keyOf(conversationId, userId);
     // stops timer
-    clearTimeout(timers.current.get(userId));
-    timers.current.delete(userId);
+    clearTimeout(timers.current.get(key));
+    timers.current.delete(key);
 
     // remove from set
-    setTypingIds((prev) => {
-      if (!prev.has(userId)) return prev;
+    setTypingKeys((prev) => {
+      if (!prev.has(key)) return prev;
       const next = new Set(prev);
-      next.delete(userId);
+      next.delete(key);
       return next;
     });
   }
 
-  function onTyping(fromUserId: string) {
+  function onTyping(conversationId: string, fromUserId: string) {
+    const key = keyOf(conversationId, fromUserId);
     // shows indicator
-    setTypingIds((prev) =>
-      prev.has(fromUserId) ? prev : new Set(prev).add(fromUserId),
-    );
+    setTypingKeys((prev) => (prev.has(key) ? prev : new Set(prev).add(key)));
 
     // start timer over
-    clearTimeout(timers.current.get(fromUserId));
+    clearTimeout(timers.current.get(key));
     timers.current.set(
-      fromUserId,
-      setTimeout(() => clear(fromUserId), TYPING_SHOW_MS),
+      key,
+      setTimeout(() => clear(conversationId, fromUserId), TYPING_SHOW_MS),
     );
   }
 
-  function notifyTyping(toUserId: string, sendEvent: (event: ClientEvent) => void) {
+  function notifyTyping(
+    conversationId: string,
+    sendEvent: (event: ClientEvent) => void,
+  ) {
     const last = lastSent.current;
     const now = Date.now();
 
-    // sent to this same user less than 3s ago: skip
+    // sent for this same chat less than 3s ago: skip
     if (
       last &&
-      last.toUserId === toUserId &&
+      last.conversationId === conversationId &&
       now - last.at < TYPING_SEND_EVERY_MS
     ) {
       return;
     }
 
-    sendEvent({ type: 'typing', toUserId });
-    lastSent.current = { toUserId, at: now };
+    sendEvent({ type: 'typing', conversationId });
+    lastSent.current = { conversationId, at: now };
   }
 
-  return { isTyping, onTyping, notifyTyping, clear };
+  return { typingIn, onTyping, notifyTyping, clear };
 }

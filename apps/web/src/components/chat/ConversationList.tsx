@@ -1,5 +1,7 @@
+import type { ConversationItem } from '@/lib/types';
 import type { ConversationListProps } from './types';
 import { nameOf } from '@/lib/users';
+import { GroupIcon } from './GroupIcon';
 
 // today: "14:05"; earlier: "Dec 3"
 function formatWhen(iso: string) {
@@ -19,7 +21,19 @@ export function ConversationList({
   onSelect,
   isOnline,
   filtered,
+  people,
+  myId,
 }: ConversationListProps) {
+  // a group's preview says who wrote it: "You: hi", "Ann: hi"
+  function previewOf({ conversation }: ConversationItem): string | null {
+    const last = conversation.lastMessage;
+    if (!last) return null;
+    if (conversation.type === 'direct') return last.body;
+    if (last.authorId === myId) return `You: ${last.body}`;
+    const author = people.get(last.authorId);
+    return author ? `${nameOf(author)}: ${last.body}` : last.body;
+  }
+
   if (loading) {
     return <p className="px-1 text-sm text-zinc-500">Loading chats…</p>;
   }
@@ -38,16 +52,20 @@ export function ConversationList({
 
   return (
     <ul className="flex flex-col">
-      {items.map(({ conversation, user }) => {
+      {items.map((item) => {
+        const { conversation, user } = item;
+        const isGroup = conversation.type === 'group';
         const isActive = conversation.id === activeId;
         const unread = conversation.unreadCount;
+        const preview = previewOf(item);
+        // a deleted user's direct chat can't be opened (selectUser needs a user)
+        const canOpen = isGroup || !!user;
         return (
           <li key={conversation.id}>
             <button
               type="button"
-              // a deleted user can't be opened: selectUser needs a user
-              onClick={() => user && onSelect(user)}
-              disabled={!user}
+              onClick={() => canOpen && onSelect(item)}
+              disabled={!canOpen}
               className={`flex w-full items-start justify-between gap-2 rounded-md px-3 py-2 text-left disabled:cursor-default ${
                 isActive ? 'bg-zinc-100' : 'hover:bg-zinc-100'
               }`}
@@ -55,7 +73,16 @@ export function ConversationList({
               {/* min-w-0: lets this column shrink, so a long preview is
                   cut with "…" instead of pushing the time out of the row */}
               <span className="flex min-w-0 flex-1 flex-col">
-                {user ? (
+                {isGroup ? (
+                  <span className="flex items-center gap-1.5">
+                    <GroupIcon className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
+                    <span
+                      className={`truncate text-sm ${unread > 0 ? 'font-bold' : 'font-semibold'}`}
+                    >
+                      {conversation.title}
+                    </span>
+                  </span>
+                ) : user ? (
                   // only the name here: the preview line takes the @username's place
                   <span className="flex items-center gap-1.5">
                     <span
@@ -75,12 +102,19 @@ export function ConversationList({
                     Deleted user
                   </span>
                 )}
-                {conversation.lastMessage && (
+                {preview !== null ? (
                   <span
                     className={`mt-0.5 truncate text-xs ${unread > 0 ? 'font-medium text-zinc-900' : 'text-zinc-500'}`}
                   >
-                    {conversation.lastMessage.body}
+                    {preview}
                   </span>
+                ) : (
+                  isGroup && (
+                    // a new group, nothing said yet
+                    <span className="mt-0.5 truncate text-xs text-zinc-400">
+                      {conversation.memberIds.length} members
+                    </span>
+                  )
                 )}
               </span>
 

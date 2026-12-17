@@ -1,11 +1,29 @@
 import { listConversations, getUsersByIds } from '../api';
 import { useState, useEffect } from 'react';
-import type { ConversationItem } from '../types';
+import type { Conversation, ConversationItem, SearchUser } from '../types';
 import type { ChatMessage } from '@chat/shared';
 import { errorContext, logger } from '../logger';
 
+// GET /auth/users/by-ids takes at most this many ids per request
+const USERS_PER_REQUEST = 100;
+
+// Everyone in the list: the other person of each direct chat, and every
+// group's members (for "Ann: hi", author names and "Ann is typing…")
+function peopleIds(conversations: Conversation[]): string[] {
+  const ids = new Set<string>();
+  for (const c of conversations) {
+    if (c.type === 'direct') ids.add(c.otherUserId);
+    else c.memberIds.forEach((id) => ids.add(id));
+  }
+  return [...ids];
+}
+
 export function useConversations(token: string | null) {
   const [items, setItems] = useState<ConversationItem[] | null>(null); // null = not loaded yet
+  // everyone the list mentions, by id (see peopleIds)
+  const [people, setPeople] = useState<ReadonlyMap<string, SearchUser>>(
+    new Map(),
+  );
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -24,16 +42,26 @@ export function useConversations(token: string | null) {
           return;
         }
 
-        const otherUserIds = conversations.map((c) => c.otherUserId);
-        const { users } = await getUsersByIds(token!, otherUserIds);
+        // in parts of 100 (the endpoint's limit), all at once
+        const ids = peopleIds(conversations);
+        const parts: string[][] = [];
+        for (let i = 0; i < ids.length; i += USERS_PER_REQUEST) {
+          parts.push(ids.slice(i, i + USERS_PER_REQUEST));
+        }
+        const pages = await Promise.all(
+          parts.map((part) => getUsersByIds(token!, part)),
+        );
         if (cancelled) return;
 
-        const byId = new Map(users.map((u) => [u.id, u]));
-
+        const byId = new Map(
+          pages.flatMap(({ users }) => users.map((u) => [u.id, u] as const)),
+        );
+        setPeople(byId);
         setItems(
           conversations.map((c) => ({
             conversation: c,
-            user: byId.get(c.otherUserId) ?? null,
+            user:
+              c.type === 'direct' ? (byId.get(c.otherUserId) ?? null) : null,
           })),
         );
       } catch (err) {
@@ -47,6 +75,12 @@ export function useConversations(token: string | null) {
       cancelled = true;
     };
   }, [token, reloadKey]);
+
+  // you were added to a new group (or made one, in another tab): fetch the
+  // list again, which also loads its members' names
+  function onCreated() {
+    setReloadKey((k) => k + 1);
+  }
 
   function onMessage(message: ChatMessage, countAsUnread: boolean) {
     if (!items) return; // first load still running: it will include this chat
@@ -124,7 +158,7 @@ export function useConversations(token: string | null) {
       setReloadKey((k) => k + 1);
       return;
     }
-    
+
     setItems((prev) => {
       const item = prev?.find((i) => i.conversation.id === conversationId);
       if (!prev || !item || item.conversation.unreadCount === 0) return prev;
@@ -136,14 +170,41 @@ export function useConversations(token: string | null) {
     });
   }
 
+  // someone left a group. You: it's gone from your list. Someone else:
+  // they're gone from its members
+  function onMemberLeft(conversationId: string, userId: string, myId: string) {
+    setItems((prev) => {
+      if (!prev) return prev;
+      if (userId === myId) {
+        return prev.filter((i) => i.conversation.id !== conversationId);
+      }
+      return prev.map((i) =>
+        i.conversation.id === conversationId && i.conversation.type === 'group'
+          ? {
+              ...i,
+              conversation: {
+                ...i.conversation,
+                memberIds: i.conversation.memberIds.filter(
+                  (id) => id !== userId,
+                ),
+              },
+            }
+          : i,
+      );
+    });
+  }
+
   const loading = items === null && !error;
   return {
     items,
+    people,
     loading,
     error,
     onMessage,
     onMessageUpdated,
     onMessageDeleted,
     onRead,
+    onCreated,
+    onMemberLeft,
   };
 }

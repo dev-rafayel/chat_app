@@ -21,9 +21,13 @@ function NewContactIcon() {
 }
 
 // The row above the chat list: a box that filters your own chats by name or
-// @username (nothing is sent to the server), and the "New chat" button, the
-// only way to find new people (by phone number).
-export function ChatSearch({ query, onQueryChange, onNewChat }: ChatSearchProps) {
+// @username (nothing is sent to the server), and the "New chat" button: find
+// new people (by phone number), or start a new group.
+export function ChatSearch({
+  query,
+  onQueryChange,
+  onNewChat,
+}: ChatSearchProps) {
   return (
     <div className="flex items-center gap-2">
       <input
