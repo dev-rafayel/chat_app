@@ -1,4 +1,5 @@
 import type { ChatSearchProps } from './types';
+import { GroupIcon } from './GroupIcon';
 
 // A person with a + next to them: "new chat"
 function NewContactIcon() {
@@ -21,9 +22,14 @@ function NewContactIcon() {
 }
 
 // The row above the chat list: a box that filters your own chats by name or
-// @username (nothing is sent to the server), and the "New chat" button, the
-// only way to find new people (by phone number).
-export function ChatSearch({ query, onQueryChange, onNewChat }: ChatSearchProps) {
+// @username (nothing is sent to the server), the "New chat" button, the
+// only way to find new people (by phone number), and "New group".
+export function ChatSearch({
+  query,
+  onQueryChange,
+  onNewChat,
+  onNewGroup,
+}: ChatSearchProps) {
   return (
     <div className="flex items-center gap-2">
       <input
@@ -42,6 +48,15 @@ export function ChatSearch({ query, onQueryChange, onNewChat }: ChatSearchProps)
         className="shrink-0 cursor-pointer rounded-md p-2 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
       >
         <NewContactIcon />
+      </button>
+      <button
+        type="button"
+        onClick={onNewGroup}
+        aria-label="New group"
+        title="New group"
+        className="shrink-0 cursor-pointer rounded-md p-2 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+      >
+        <GroupIcon className="h-5 w-5" />
       </button>
     </div>
   );

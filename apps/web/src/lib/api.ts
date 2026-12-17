@@ -13,6 +13,7 @@ import { logger } from './logger';
 import { getAccessToken, refreshSession } from './session';
 import type {
   ChatMessage,
+  CreateGroupInput,
   MessagesPage,
   SendMessageInput,
   WsTicketResponse,
@@ -204,6 +205,15 @@ export function listConversations(token: string) {
 export function getConversationWith(token: string, userId: string) {
   return api<{ conversation: Conversation }>(`/conversations/with/${userId}`, {
     token,
+  });
+}
+
+// a group with you as its owner; its members get conversation.created
+export function createGroup(token: string, input: CreateGroupInput) {
+  return api<{ conversation: Conversation }>('/conversations/groups', {
+    method: 'POST',
+    token,
+    body: input,
   });
 }
 

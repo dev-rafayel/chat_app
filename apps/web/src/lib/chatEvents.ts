@@ -27,7 +27,11 @@ export type ChatEventContext = {
   };
   conversations: Pick<
     ReturnType<typeof useConversations>,
-    'onMessage' | 'onMessageUpdated' | 'onMessageDeleted' | 'onRead'
+    | 'onMessage'
+    | 'onMessageUpdated'
+    | 'onMessageDeleted'
+    | 'onRead'
+    | 'onCreated'
   >;
   typing: Pick<ReturnType<typeof useTyping>, 'onTyping' | 'clear'>;
   presence: Pick<ReturnType<typeof usePresence>, 'onPresence'>;
@@ -56,7 +60,8 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
         e.message,
         e.message.authorId !== ctx.myId && !lookingAtIt,
       );
-      ctx.typing.clear(e.message.authorId); // they sent it: stopped typing
+      // they sent it: stopped typing (in that chat)
+      ctx.typing.clear(e.message.conversationId, e.message.authorId);
       return;
     }
 
@@ -78,11 +83,16 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
       return;
 
     case 'typing':
-      ctx.typing.onTyping(e.fromUserId);
+      ctx.typing.onTyping(e.conversationId, e.fromUserId);
       return;
 
     case 'presence':
       ctx.presence.onPresence(e.userId, e.online);
+      return;
+
+    case 'conversation.created':
+      // you were added to a group: it shows in the chat list
+      ctx.conversations.onCreated();
       return;
 
     case 'conversation.read':

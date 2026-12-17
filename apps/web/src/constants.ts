@@ -9,6 +9,11 @@ export const MAX_RETRY_MS = 30_000;
 export const TYPING_SEND_EVERY_MS = 3_000; // send "typing" at most this often
 export const TYPING_SHOW_MS = 5_000; // hide "typing…" after this long without a new one
 
+// Groups. Must match GROUP_MEMBERS_MAX / GROUP_TITLE_MAX in
+// packages/shared/src/chat/constants.ts (copied, like the typing ones)
+export const GROUP_MEMBERS_MAX = 50; // including the creator
+export const GROUP_TITLE_MAX = 64;
+
 // Account activation. Must match ACTIVATION_RESEND_COOLDOWN_MS and
 // ACCOUNT_NOT_ACTIVATED_CODE in services/auth/src/modules/auth/constants.ts
 export const ACTIVATION_RESEND_SECONDS = 60; // wait between "resend email" clicks

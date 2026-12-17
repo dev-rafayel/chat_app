@@ -59,16 +59,26 @@ export type UiMessage = {
   reactions: MessageReaction[];
 };
 
-// the chat open on the right: who it's with, and its conversation
-// (null until the first message is sent, because empty chats aren't saved)
-export type ActiveChat = {
-  conversation: Conversation | null;
-  user: SearchUser;
-};
+export type DirectConversation = Extract<Conversation, { type: 'direct' }>;
+export type GroupConversation = Extract<Conversation, { type: 'group' }>;
+
+// the chat open on the right:
+// - direct: who it's with, and its conversation (null until the first
+//   message is sent, because empty direct chats aren't saved)
+// - group: always saved (it was made with POST /conversations/groups)
+export type ActiveChat =
+  | {
+      type: 'direct';
+      conversation: DirectConversation | null;
+      user: SearchUser;
+    }
+  | { type: 'group'; conversation: GroupConversation };
 
 export type ConversationItem = {
   conversation: Conversation;
-  user: SearchUser | null; // null = the user was deleted
+  // direct: the other person (null = they were deleted). Groups: always
+  // null; their members' names come from useConversations' `people`
+  user: SearchUser | null;
 };
 
 export type PopupOptions = {

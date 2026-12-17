@@ -25,6 +25,8 @@ import { WelcomeName } from '@/components/chat/WelcomeName';
 import { Sidebar } from '@/components/chat/Sidebar';
 import { ProfilePanel } from '@/components/chat/ProfilePanel';
 import { useNotifications } from '@/lib/hooks/useNotifications';
+import type { ConversationItem, GroupConversation } from '@/lib/types';
+import { nameOf, typingText } from '@/lib/users';
 
 export default function ChatPage() {
   const { user, accessToken, loading, logout } = useRequireAuth();
@@ -48,6 +50,7 @@ export default function ChatPage() {
     hasOlder,
     loadingOlder,
     selectUser,
+    selectGroup,
     loadOlder,
     send,
     receive,
@@ -70,6 +73,7 @@ export default function ChatPage() {
     onMessageUpdated,
     onMessageDeleted,
     onRead,
+    onCreated,
     ...conversations
   } = useConversations(accessToken);
 
@@ -82,6 +86,8 @@ export default function ChatPage() {
   const [tab, setTab] = useState<SidebarTab>('chats');
   // the "New chat" panel (find by phone) replaces the chat list while open
   const [newChatOpen, setNewChatOpen] = useState(false);
+  // the "New group" panel, the same way
+  const [newGroupOpen, setNewGroupOpen] = useState(false);
   // your profile or favorites on the right (opened from the Settings tab)
   const [settingsView, setSettingsView] = useState<SettingsView | null>(null);
   const favorites = useFavorites(accessToken);
@@ -115,11 +121,23 @@ export default function ChatPage() {
     conversations.items?.filter((i) => i.conversation.unreadCount > 0).length ??
     0;
 
-  // the person behind a notification, if they're in the chat list
+  // the person behind a notification (or a group message), if they're in
+  // the chat list: a direct chat with them, or a group they're in
   function actorOf(actorId: string) {
-    return (
-      conversations.items?.find((i) => i.user?.id === actorId)?.user ?? null
-    );
+    return conversations.people.get(actorId) ?? null;
+  }
+
+  // a chat list row (or a notification's chat) was clicked: open it
+  function openItem(item: ConversationItem) {
+    if (item.conversation.type === 'group') selectGroup(item.conversation);
+    else if (item.user) selectUser(item.user);
+  }
+
+  // a group was just made here: open it (the list reloads on its own, from
+  // the conversation.created event)
+  function openNewGroup(conversation: GroupConversation) {
+    setTab('chats');
+    selectGroup(conversation);
   }
 
   // opening Activity (tab or bell) marks what it shows as read, like Slack
@@ -136,16 +154,25 @@ export default function ChatPage() {
   function openNotification(n: AppNotification) {
     setTab('chats');
     setNewChatOpen(false);
+    setNewGroupOpen(false);
+    // its chat: a group, or the direct chat with the actor
+    const item = conversations.items?.find(
+      (i) => i.conversation.id === n.conversationId,
+    );
     const actor = actorOf(n.actorId);
-    if (!actor) return;
+    if (!item && !actor) return;
     setFocusMessageId(n.messageId);
-    selectUser(actor);
+    if (item) openItem(item);
+    else if (actor) selectUser(actor);
   }
 
   const watchIds = [
     ...new Set([
-      ...(conversations.items ?? []).map((i) => i.conversation.otherUserId),
-      ...(active ? [active.user.id] : []),
+      // online dots are for people: the other side of each direct chat
+      ...(conversations.items ?? []).flatMap((i) =>
+        i.conversation.type === 'direct' ? [i.conversation.otherUserId] : [],
+      ),
+      ...(active?.type === 'direct' ? [active.user.id] : []),
     ]),
   ].slice(0, 100);
   const watchKey = watchIds.join(','); // a string: the same ids = the same key
@@ -159,7 +186,13 @@ export default function ChatPage() {
       chatOnScreen,
       pageVisible: visible,
       chat: { receive, applyEdit, applyReactions, onDeleted: handleDeleted },
-      conversations: { onMessage, onMessageUpdated, onMessageDeleted, onRead },
+      conversations: {
+        onMessage,
+        onMessageUpdated,
+        onMessageDeleted,
+        onRead,
+        onCreated,
+      },
       typing,
       presence: { onPresence },
       notifications,
@@ -178,6 +211,47 @@ export default function ChatPage() {
       userIds: watchKey ? watchKey.split(',') : [],
     });
   }, [connected, watchKey, sendEvent, reset]);
+
+  // the top of the open chat: a person (typing… / online / @username),
+  // or a group ("Ann is typing…" / "3 members")
+  const typingNames = typing.typingIn(active?.conversation?.id).map((id) => {
+    const person = actorOf(id);
+    return person ? nameOf(person) : 'Someone';
+  });
+  const headerProps =
+    active?.type === 'group'
+      ? {
+          title: active.conversation.title,
+          status:
+            typingText(typingNames) ||
+            `${active.conversation.memberIds.length} members`,
+        }
+      : active?.type === 'direct'
+        ? {
+            title: nameOf(active.user),
+            // typing… beats online, online beats @username
+            status:
+              typingNames.length > 0
+                ? 'typing…'
+                : isOnline(active.user.id)
+                  ? 'online'
+                  : `@${active.user.username}`,
+            favorite: favorites.ids.has(active.user.id),
+            onToggleFavorite: () => favorites.toggle(active.user.id),
+            blocked: blocks.ids.has(active.user.id),
+            onToggleBlock: () =>
+              blocks.ids.has(active.user.id)
+                ? blocks.unblock(active.user.id)
+                : blocks.block(active.user.id),
+          }
+        : null;
+
+  // a direct chat with someone you blocked: the composer is replaced by
+  // "You blocked …" (groups aren't affected by blocks)
+  const blockedUserId =
+    active?.type === 'direct' && blocks.ids.has(active.user.id)
+      ? active.user.id
+      : null;
 
   if (loading) return <Spinner />;
   if (!user || !accessToken) return null;
@@ -209,7 +283,16 @@ export default function ChatPage() {
           onOpen: openNotification,
         }}
         newChatOpen={newChatOpen}
-        onNewChatOpenChange={setNewChatOpen}
+        onNewChatOpenChange={(open) => {
+          setNewChatOpen(open);
+          if (open) setNewGroupOpen(false);
+        }}
+        newGroupOpen={newGroupOpen}
+        onNewGroupOpenChange={(open) => {
+          setNewGroupOpen(open);
+          if (open) setNewChatOpen(false);
+        }}
+        onGroupCreated={openNewGroup}
         conversations={{
           ...conversations,
           activeId: active?.conversation?.id,
@@ -217,6 +300,7 @@ export default function ChatPage() {
         }}
         openError={openError}
         onSelectUser={selectUser}
+        onOpenItem={openItem}
       />
 
       <main className="flex min-w-0 flex-1 flex-col">
@@ -233,6 +317,7 @@ export default function ChatPage() {
             onOpenChat={(person) => {
               setTab('chats');
               setNewChatOpen(false); // or the sidebar shows it, not the chats
+              setNewGroupOpen(false);
               setSettingsView(null);
               selectUser(person);
             }}
@@ -246,21 +331,9 @@ export default function ChatPage() {
             onUnblock={blocks.unblock}
             onClose={() => setSettingsView(null)}
           />
-        ) : active ? (
+        ) : active && headerProps ? (
           <>
-            <ChatHeader
-              user={active.user}
-              typing={typing.isTyping(active.user.id)}
-              online={isOnline(active.user.id)}
-              favorite={favorites.ids.has(active.user.id)}
-              onToggleFavorite={() => favorites.toggle(active.user.id)}
-              blocked={blocks.ids.has(active.user.id)}
-              onToggleBlock={() =>
-                blocks.ids.has(active.user.id)
-                  ? blocks.unblock(active.user.id)
-                  : blocks.block(active.user.id)
-              }
-            />
+            <ChatHeader {...headerProps} />
             <MessageList
               messages={messages}
               myId={user.id}
@@ -277,9 +350,17 @@ export default function ChatPage() {
               focusId={focusMessageId}
               onFocused={() => setFocusMessageId(null)}
               onReact={react}
+              authorName={
+                active.type === 'group'
+                  ? (id) => {
+                      const person = actorOf(id);
+                      return person ? nameOf(person) : 'Someone';
+                    }
+                  : undefined
+              }
             />
-            {blocks.ids.has(active.user.id) ? (
-              <BlockedBar onUnblock={() => blocks.unblock(active.user.id)} />
+            {blockedUserId ? (
+              <BlockedBar onUnblock={() => blocks.unblock(blockedUserId)} />
             ) : (
               <MessageComposer
                 // a new key = a fresh composer whose draft starts from the
@@ -292,7 +373,12 @@ export default function ChatPage() {
                 }}
                 onCancelEdit={() => setEditing(null)}
                 onSend={send}
-                onTyping={() => typing.notifyTyping(active.user.id, sendEvent)}
+                // a direct chat not saved yet has no id: no "typing" until
+                // its first message creates it
+                onTyping={() =>
+                  active.conversation &&
+                  typing.notifyTyping(active.conversation.id, sendEvent)
+                }
               />
             )}
           </>

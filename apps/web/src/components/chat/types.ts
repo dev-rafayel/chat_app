@@ -1,6 +1,7 @@
 import type { AVATAR_SIZE_CLASSES } from '@/constants';
 import type {
   ConversationItem,
+  GroupConversation,
   SearchUser,
   UiMessage,
   User,
@@ -11,6 +12,14 @@ export type ChatSearchProps = {
   query: string;
   onQueryChange: (q: string) => void;
   onNewChat: () => void; // the contact+ button: opens the "New chat" panel
+  onNewGroup: () => void; // opens the "New group" panel
+};
+
+export type NewGroupPanelProps = {
+  // the people you have direct chats with: the ones you can add
+  contacts: SearchUser[];
+  onCreated: (conversation: GroupConversation) => void; // open it
+  onClose: () => void; // ← back to the chat list
 };
 
 export type NewChatPanelProps = {
@@ -43,6 +52,9 @@ export type MessageListProps = {
   focusId?: string | null;
   onFocused?: () => void; // found (or not there at all): clear focusId
   onReact: (message: UiMessage, emoji: string) => void;
+  // groups only: the name shown above someone's messages. Missing in a
+  // direct chat (the header already says who it is)
+  authorName?: (userId: string) => string;
 };
 
 // the badges on a bubble's bottom corner
@@ -71,13 +83,14 @@ export type SidebarHeaderProps = {
 };
 
 export type ChatHeaderProps = {
-  user: { displayName: string | null; username: string };
-  typing?: boolean;
-  online?: boolean;
-  favorite: boolean; // filled star when true
-  onToggleFavorite: () => void;
-  blocked: boolean; // you blocked this person
-  onToggleBlock: () => void;
+  title: string; // the person's name, or the group's title
+  // under the title: typing…, online, @username, or "3 members"
+  status: string;
+  // direct chats only (missing in a group: no star, no Block button)
+  favorite?: boolean; // filled star when true
+  onToggleFavorite?: () => void;
+  blocked?: boolean; // you blocked this person
+  onToggleBlock?: () => void;
 };
 
 // in place of the composer while you have blocked this person
@@ -97,9 +110,11 @@ export type ConversationListProps = {
   loading: boolean;
   error: string | null;
   activeId?: string; // the open conversation, highlighted; none when no chat is open
-  onSelect: (user: SearchUser) => void;
+  onSelect: (item: ConversationItem) => void; // a row was clicked: open it
   isOnline: (userId: string) => boolean; // green dot next to the name
   filtered?: boolean; // a search is active: "no match" instead of "no chats"
+  people: ReadonlyMap<string, SearchUser>; // names for group previews
+  myId: string; // your own messages in a group preview: "You: …"
 };
 
 export type WelcomeNameProps = {
@@ -207,13 +222,17 @@ export type SidebarProps = {
   activity: ActivityPanelProps; // passed straight to the Activity tab
   newChatOpen: boolean; // "New chat" (find by phone) replaces the chat list
   onNewChatOpenChange: (open: boolean) => void;
+  newGroupOpen: boolean; // "New group" replaces the chat list too
+  onNewGroupOpenChange: (open: boolean) => void;
+  onGroupCreated: (conversation: GroupConversation) => void; // open it
   // the chat list; filtered by the search box inside the sidebar
   conversations: Pick<
     ConversationListProps,
-    'items' | 'loading' | 'error' | 'activeId' | 'isOnline'
+    'items' | 'loading' | 'error' | 'activeId' | 'isOnline' | 'people'
   >;
   openError: string | null; // a chat failed to open: shown above the list
   onSelectUser: (user: SearchUser) => void; // open the chat with them
+  onOpenItem: (item: ConversationItem) => void; // a chat list row was clicked
 };
 
 export type ActivityPanelProps = {
