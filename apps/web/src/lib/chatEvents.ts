@@ -20,7 +20,7 @@ export type ChatEventContext = {
   pageVisible: boolean; // tab visible at all
   chat: Pick<
     ReturnType<typeof useChat>,
-    'receive' | 'applyEdit' | 'applyReactions'
+    'receive' | 'applyEdit' | 'applyReactions' | 'close'
   > & {
     // a deleted message (the page also leaves edit mode if it was being edited)
     onDeleted: (messageId: string) => void;
@@ -32,6 +32,7 @@ export type ChatEventContext = {
     | 'onMessageDeleted'
     | 'onRead'
     | 'onCreated'
+    | 'onMemberLeft'
   >;
   typing: Pick<ReturnType<typeof useTyping>, 'onTyping' | 'clear'>;
   presence: Pick<ReturnType<typeof usePresence>, 'onPresence'>;
@@ -93,6 +94,13 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
     case 'conversation.created':
       // you were added to a group: it shows in the chat list
       ctx.conversations.onCreated();
+      return;
+
+    case 'conversation.member_left':
+      if (!ctx.myId) return;
+      ctx.conversations.onMemberLeft(e.conversationId, e.userId, ctx.myId);
+      // you left (maybe in another tab): close it if it's open here
+      if (e.userId === ctx.myId) ctx.chat.close(e.conversationId);
       return;
 
     case 'conversation.read':

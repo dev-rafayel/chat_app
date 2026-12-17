@@ -1,10 +1,11 @@
 import type { ChatHeaderProps } from './types';
 import { BLOCK_CONFIRM_TEXT } from '@/constants';
 import { BlockIcon } from './BlockIcon';
+import { InfoIcon } from './InfoIcon';
 import { StarIcon } from './StarIcon';
 
 // top of the open chat: its name (a person, or a group's title), a status
-// line under it, and for direct chats the favorite star and Block
+// line under it; direct chats: the favorite star and Block; groups: ⓘ
 export function ChatHeader({
   title,
   status,
@@ -12,6 +13,8 @@ export function ChatHeader({
   onToggleFavorite,
   blocked,
   onToggleBlock,
+  infoOpen,
+  onToggleInfo,
 }: ChatHeaderProps) {
   // blocking asks first; unblocking doesn't (easy to undo)
   function handleBlock() {
@@ -52,6 +55,21 @@ export function ChatHeader({
             <BlockIcon />
           </button>
         </span>
+      )}
+      {/* groups only: the group's info (its members) */}
+      {onToggleInfo && (
+        <button
+          type="button"
+          onClick={onToggleInfo}
+          aria-pressed={infoOpen}
+          aria-label={infoOpen ? 'Hide group info' : 'Group info'}
+          title={infoOpen ? 'Hide group info' : 'Group info'}
+          className={`rounded-full p-2 hover:bg-zinc-100 ${
+            infoOpen ? 'bg-zinc-100 text-zinc-900' : 'text-zinc-400'
+          }`}
+        >
+          <InfoIcon />
+        </button>
       )}
     </header>
   );

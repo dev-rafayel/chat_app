@@ -44,6 +44,15 @@ export const SHOW_ONLINE_HINT =
 export const BLOCK_CONFIRM_TEXT =
   "Block this person? They can't message you, and you won't see each other online or typing.";
 export const BLOCKED_BAR_TEXT = 'You blocked this person.';
+
+// Groups
+export const LEAVE_GROUP_CONFIRM_TEXT =
+  "Leave this group? You won't get its messages anymore.";
+
+// A person's page (not built yet: the members list already links to it)
+export function userPagePath(userId: string) {
+  return `/users/${userId}`;
+}
 export const NO_BLOCKED_TEXT = 'Nobody blocked. Open a chat to block someone.';
 // under a message the server refused (403): doesn't say who blocked whom
 export const MESSAGE_REJECTED_TEXT = "Can't be sent";

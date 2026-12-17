@@ -344,8 +344,18 @@ export function useChat(myId: string | undefined, token: string | null) {
     }
   }
 
+  // the open chat is gone (you left the group): show the empty state
+  function close(conversationId: string) {
+    if (active?.conversation?.id !== conversationId) return;
+    openSeq.current++; // a page still loading for it is thrown away
+    setActive(null);
+    dispatch({ type: 'cleared' });
+    setNextCursor(null);
+  }
+
   return {
     active,
+    close,
     messages,
     openError,
     hasOlder: nextCursor !== null,

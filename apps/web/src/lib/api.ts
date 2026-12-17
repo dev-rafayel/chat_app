@@ -217,6 +217,15 @@ export function createGroup(token: string, input: CreateGroupInput) {
   });
 }
 
+// you leave a group (204). Its members (and your other tabs) get
+// conversation.member_left
+export function leaveGroup(token: string, conversationId: string) {
+  return api<void>(`/conversations/${conversationId}/leave`, {
+    method: 'POST',
+    token,
+  });
+}
+
 export function sendMessage(token: string, input: SendMessageInput) {
   return api<{ message: ChatMessage }>('/messages', {
     method: 'POST',

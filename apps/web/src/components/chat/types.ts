@@ -12,7 +12,6 @@ export type ChatSearchProps = {
   query: string;
   onQueryChange: (q: string) => void;
   onNewChat: () => void; // the contact+ button: opens the "New chat" panel
-  onNewGroup: () => void; // opens the "New group" panel
 };
 
 export type NewGroupPanelProps = {
@@ -25,6 +24,7 @@ export type NewGroupPanelProps = {
 export type NewChatPanelProps = {
   myId: string; // your own number finds you: shown as "That's you"
   onSelect: (user: SearchUser) => void; // open the chat with them
+  onNewGroup: () => void; // the "New group" row: opens that panel instead
   onClose: () => void; // ← back to the chat list
 };
 
@@ -91,6 +91,19 @@ export type ChatHeaderProps = {
   onToggleFavorite?: () => void;
   blocked?: boolean; // you blocked this person
   onToggleBlock?: () => void;
+  // groups only: the ⓘ button that shows the group's info
+  infoOpen?: boolean; // the info column is open: the button looks pressed
+  onToggleInfo?: () => void;
+};
+
+// a group's info, in a dialog over the chat
+export type GroupInfoModalProps = {
+  conversation: GroupConversation;
+  people: ReadonlyMap<string, SearchUser>; // names of the members
+  myId: string; // you're listed first, marked "You"
+  onOpenUser: (userId: string) => void; // a member was clicked
+  onLeave: () => Promise<void>; // "Leave group" (after it confirms); throws on failure
+  onClose: () => void; // ×, Escape, or a click outside
 };
 
 // in place of the composer while you have blocked this person

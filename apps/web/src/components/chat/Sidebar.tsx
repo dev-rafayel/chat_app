@@ -86,7 +86,8 @@ export function Sidebar({
               onNewGroupOpenChange(false);
               onGroupCreated(conversation);
             }}
-            onClose={() => onNewGroupOpenChange(false)}
+            // ← goes back to New chat, where "New group" was opened
+            onClose={() => onNewChatOpenChange(true)}
           />
         </div>
       ) : newChatOpen ? (
@@ -97,6 +98,7 @@ export function Sidebar({
               onNewChatOpenChange(false);
               onSelectUser(found);
             }}
+            onNewGroup={() => onNewGroupOpenChange(true)}
             onClose={() => onNewChatOpenChange(false)}
           />
         </div>
@@ -107,7 +109,6 @@ export function Sidebar({
             query={query}
             onQueryChange={setQuery}
             onNewChat={() => onNewChatOpenChange(true)}
-            onNewGroup={() => onNewGroupOpenChange(true)}
           />
           <ChatFilters active={filter} onChange={setFilter} />
           {openError && (

@@ -24,6 +24,10 @@ import { handleChatEvent } from '@/lib/chatEvents';
 import { WelcomeName } from '@/components/chat/WelcomeName';
 import { Sidebar } from '@/components/chat/Sidebar';
 import { ProfilePanel } from '@/components/chat/ProfilePanel';
+import { GroupInfoModal } from '@/components/chat/GroupInfoModal';
+import { useRouter } from 'next/navigation';
+import { leaveGroup } from '@/lib/api';
+import { userPagePath } from '@/constants';
 import { useNotifications } from '@/lib/hooks/useNotifications';
 import type { ConversationItem, GroupConversation } from '@/lib/types';
 import { nameOf, typingText } from '@/lib/users';
@@ -43,8 +47,10 @@ export default function ChatPage() {
     setPrevNeedsName(needsName);
     if (needsName) setWelcomeOpen(true);
   }
+  const router = useRouter();
   const {
     active,
+    close,
     messages,
     openError,
     hasOlder,
@@ -74,6 +80,7 @@ export default function ChatPage() {
     onMessageDeleted,
     onRead,
     onCreated,
+    onMemberLeft,
     ...conversations
   } = useConversations(accessToken);
 
@@ -88,6 +95,9 @@ export default function ChatPage() {
   const [newChatOpen, setNewChatOpen] = useState(false);
   // the "New group" panel, the same way
   const [newGroupOpen, setNewGroupOpen] = useState(false);
+  // the group whose info dialog is open (ⓘ). An id, not true/false: opening
+  // another chat closes it without any extra code (the ids won't match)
+  const [infoFor, setInfoFor] = useState<string | null>(null);
   // your profile or favorites on the right (opened from the Settings tab)
   const [settingsView, setSettingsView] = useState<SettingsView | null>(null);
   const favorites = useFavorites(accessToken);
@@ -185,13 +195,20 @@ export default function ChatPage() {
       openConversationId: active?.conversation?.id,
       chatOnScreen,
       pageVisible: visible,
-      chat: { receive, applyEdit, applyReactions, onDeleted: handleDeleted },
+      chat: {
+        receive,
+        applyEdit,
+        applyReactions,
+        close,
+        onDeleted: handleDeleted,
+      },
       conversations: {
         onMessage,
         onMessageUpdated,
         onMessageDeleted,
         onRead,
         onCreated,
+        onMemberLeft,
       },
       typing,
       presence: { onPresence },
@@ -218,33 +235,50 @@ export default function ChatPage() {
     const person = actorOf(id);
     return person ? nameOf(person) : 'Someone';
   });
-  const headerProps =
+  // the open group, as the chat list has it now (members change when the list
+  // reloads); the copy from when it was opened, until the list has it
+  const listed =
     active?.type === 'group'
+      ? conversations.items?.find(
+          (i) => i.conversation.id === active.conversation.id,
+        )?.conversation
+      : undefined;
+  const openGroup =
+    active?.type === 'group'
+      ? listed?.type === 'group'
+        ? listed
+        : active.conversation
+      : null;
+  const groupInfo =
+    openGroup && openGroup.id === infoFor && !rightPanel ? openGroup : null;
+
+  const headerProps = openGroup
+    ? {
+        title: openGroup.title,
+        status:
+          typingText(typingNames) || `${openGroup.memberIds.length} members`,
+        infoOpen: groupInfo !== null,
+        onToggleInfo: () => setInfoFor(groupInfo ? null : openGroup.id),
+      }
+    : active?.type === 'direct'
       ? {
-          title: active.conversation.title,
+          title: nameOf(active.user),
+          // typing… beats online, online beats @username
           status:
-            typingText(typingNames) ||
-            `${active.conversation.memberIds.length} members`,
+            typingNames.length > 0
+              ? 'typing…'
+              : isOnline(active.user.id)
+                ? 'online'
+                : `@${active.user.username}`,
+          favorite: favorites.ids.has(active.user.id),
+          onToggleFavorite: () => favorites.toggle(active.user.id),
+          blocked: blocks.ids.has(active.user.id),
+          onToggleBlock: () =>
+            blocks.ids.has(active.user.id)
+              ? blocks.unblock(active.user.id)
+              : blocks.block(active.user.id),
         }
-      : active?.type === 'direct'
-        ? {
-            title: nameOf(active.user),
-            // typing… beats online, online beats @username
-            status:
-              typingNames.length > 0
-                ? 'typing…'
-                : isOnline(active.user.id)
-                  ? 'online'
-                  : `@${active.user.username}`,
-            favorite: favorites.ids.has(active.user.id),
-            onToggleFavorite: () => favorites.toggle(active.user.id),
-            blocked: blocks.ids.has(active.user.id),
-            onToggleBlock: () =>
-              blocks.ids.has(active.user.id)
-                ? blocks.unblock(active.user.id)
-                : blocks.block(active.user.id),
-          }
-        : null;
+      : null;
 
   // a direct chat with someone you blocked: the composer is replaced by
   // "You blocked …" (groups aren't affected by blocks)
@@ -388,6 +422,23 @@ export default function ChatPage() {
           </div>
         )}
       </main>
+
+      {groupInfo && (
+        <GroupInfoModal
+          conversation={groupInfo}
+          people={conversations.people}
+          myId={user.id}
+          onOpenUser={(userId) => router.push(userPagePath(userId))}
+          onLeave={async () => {
+            await leaveGroup(accessToken, groupInfo.id);
+            // the socket event does the same; doing it now feels instant
+            setInfoFor(null);
+            onMemberLeft(groupInfo.id, user.id, user.id);
+            close(groupInfo.id);
+          }}
+          onClose={() => setInfoFor(null)}
+        />
+      )}
     </div>
   );
 }
