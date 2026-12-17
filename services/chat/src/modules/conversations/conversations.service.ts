@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { and, eq, isNotNull, desc, ne, gt, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { AppError } from '@chat/shared/http';
@@ -6,11 +7,15 @@ import {
   conversationParticipants,
   conversations,
   messages,
+  type Message,
 } from '../../db/schema.js';
 import type { ConversationRow } from './conversations.types.js';
 import type {
+  AddMembersInput,
   Conversation,
+  ConversationCreatedEvent,
   ConversationMemberLeftEvent,
+  ConversationMembersAddedEvent,
   ConversationReadEvent,
   CreateGroupInput,
 } from '@chat/shared';
@@ -19,11 +24,20 @@ import {
   addMembersToSet,
   removeMemberFromSet,
 } from '../../utils/memberSets.js';
+import { GROUP_MEMBERS_MAX } from '@chat/shared';
 import {
   CANNOT_LEAVE_DIRECT,
+  CANNOT_REMOVE_SELF,
   CONVERSATION_NOT_FOUND,
+  GROUP_FULL,
+  NOT_A_GROUP,
+  NOT_A_MEMBER,
+  ONLY_GROUP_ADMIN,
 } from '../messages/messages.constants.js';
 import { addToOutbox } from '../outbox/outbox.service.js';
+import { deliverNewMessage } from '../messages/messages.service.js';
+import { toChatMessage } from '../messages/messages.mapper.js';
+import { newMessageId } from '../../utils/messageId.js';
 import { conversationReadEvent } from '../messages/messages.events.js';
 import { logger } from '../../utils/logger.js';
 
@@ -34,9 +48,16 @@ function toConversationView(row: ConversationRow, myId: string): Conversation {
     createdAt: row.createdAt.toISOString(),
     // null in /with/:userId and POST: they don't load it.
     // id: lets the client tell whether an edited message is this one
+    // (a member_added line's body is '', so the body isn't checked)
     lastMessage:
-      row.lastId && row.lastBody && row.lastAuthorId
-        ? { id: row.lastId, body: row.lastBody, authorId: row.lastAuthorId }
+      row.lastId && row.lastAuthorId
+        ? {
+            id: row.lastId,
+            body: row.lastBody ?? '',
+            authorId: row.lastAuthorId,
+            kind: row.lastKind ?? 'text',
+            ...(row.lastUserIds ? { userIds: row.lastUserIds } : {}),
+          }
         : null,
     // 0-10; 10 means "9+". 0 in /with/:userId and POST: they don't count it
     unreadCount: row.unreadCount ?? 0,
@@ -49,6 +70,8 @@ function toConversationView(row: ConversationRow, myId: string): Conversation {
       type: 'group',
       title: row.title!,
       memberIds: row.memberIds ?? [],
+      // every group has one (createGroup sets it, leaveGroup hands it on)
+      ownerId: row.ownerId ?? '',
     };
   }
 
@@ -152,7 +175,7 @@ export async function createGroup(
 
   // we know the members already: no need to query them back
   const view = toConversationView(
-    { ...created, memberIds: [myId, ...input.memberIds] },
+    { ...created, memberIds: [myId, ...input.memberIds], ownerId: myId },
     myId,
   );
 
@@ -177,6 +200,8 @@ export async function listConversations(myId: string) {
       id: messages.id,
       body: messages.body,
       authorId: messages.authorId,
+      kind: messages.kind,
+      userIds: messages.userIds,
     })
     .from(messages)
     .where(eq(messages.conversationId, conversations.id))
@@ -212,6 +237,12 @@ export async function listConversations(myId: string) {
   const members = db
     .select({
       ids: sql<string[]>`array_agg(${cp.userId})`.as('member_ids'),
+      // Postgres has no max() for uuid: take the first (only) owner instead
+      ownerId: sql<
+        string | null
+      >`(array_agg(${cp.userId}) filter (where ${cp.role} = 'owner'))[1]`.as(
+        'owner_id',
+      ),
     })
     .from(cp)
     .where(eq(cp.conversationId, conversations.id))
@@ -229,8 +260,11 @@ export async function listConversations(myId: string) {
       lastId: lastMessage.id,
       lastBody: lastMessage.body,
       lastAuthorId: lastMessage.authorId,
+      lastKind: lastMessage.kind,
+      lastUserIds: lastMessage.userIds,
       unreadCount: unread.count,
       memberIds: members.ids,
+      ownerId: members.ownerId,
     })
     .from(conversationParticipants)
     .innerJoin(
@@ -360,7 +394,7 @@ export async function leaveGroup(
           eq(conversationParticipants.userId, myId),
         ),
       )
-      .returning({ userId: conversationParticipants.userId });
+      .returning({ role: conversationParticipants.role });
     // 404 (not 403) when you're not in it, like everywhere else
     if (!left) throw new AppError(CONVERSATION_NOT_FOUND, 404);
 
@@ -368,7 +402,12 @@ export async function leaveGroup(
       .select({ count: sql<number>`count(*)::int` })
       .from(conversationParticipants)
       .where(eq(conversationParticipants.conversationId, conversationId));
-    if (count > 0) return false;
+    if (count > 0) {
+      // the admin left: the member who joined earliest takes over, so a
+      // group always has someone who can manage it
+      if (left.role === 'owner') await promoteOldestMember(tx, conversationId);
+      return false;
+    }
 
     // its messages, reactions and so on go with it (ON DELETE CASCADE)
     await tx.delete(conversations).where(eq(conversations.id, conversationId));
@@ -387,6 +426,213 @@ export async function leaveGroup(
   };
   if (!deleted) await publishToParticipants(conversationId, event);
   await publishToUser(myId, event).catch((err) =>
+    logger.error({ err, conversationId }, 'member_left publish failed'),
+  );
+}
+
+// The member who joined earliest becomes the admin (ties: by id, so it's
+// always the same one)
+async function promoteOldestMember(tx: Tx, conversationId: string) {
+  const [next] = await tx
+    .select({ userId: conversationParticipants.userId })
+    .from(conversationParticipants)
+    .where(eq(conversationParticipants.conversationId, conversationId))
+    .orderBy(conversationParticipants.joinedAt, conversationParticipants.userId)
+    .limit(1);
+  if (!next) return;
+  await tx
+    .update(conversationParticipants)
+    .set({ role: 'owner' })
+    .where(
+      and(
+        eq(conversationParticipants.conversationId, conversationId),
+        eq(conversationParticipants.userId, next.userId),
+      ),
+    );
+}
+
+// Before changing who's in a group: it must be a group (400), you must be in
+// it (404, as everywhere) and be its admin (403). Returns its member ids.
+async function assertGroupAdmin(
+  tx: Tx,
+  conversationId: string,
+  myId: string,
+): Promise<string[]> {
+  const rows = await tx
+    .select({
+      type: conversations.type,
+      userId: conversationParticipants.userId,
+      role: conversationParticipants.role,
+    })
+    .from(conversationParticipants)
+    .innerJoin(
+      conversations,
+      eq(conversations.id, conversationParticipants.conversationId),
+    )
+    .where(eq(conversationParticipants.conversationId, conversationId));
+
+  const me = rows.find((r) => r.userId === myId);
+  if (!me) throw new AppError(CONVERSATION_NOT_FOUND, 404);
+  if (me.type !== 'group') throw new AppError(NOT_A_GROUP, 400);
+  if (me.role !== 'owner') throw new AppError(ONLY_GROUP_ADMIN, 403);
+  return rows.map((r) => r.userId);
+}
+
+// A group as `myId` sees it (title, members, admin), straight from the DB
+async function groupView(
+  executor: DbOrTx,
+  conversationId: string,
+  myId: string,
+): Promise<Conversation> {
+  const [row] = await executor
+    .select()
+    .from(conversations)
+    .where(eq(conversations.id, conversationId));
+  const people = await executor
+    .select({
+      userId: conversationParticipants.userId,
+      role: conversationParticipants.role,
+    })
+    .from(conversationParticipants)
+    .where(eq(conversationParticipants.conversationId, conversationId));
+  return toConversationView(
+    {
+      ...row!,
+      memberIds: people.map((p) => p.userId),
+      ownerId: people.find((p) => p.role === 'owner')?.userId ?? null,
+    },
+    myId,
+  );
+}
+
+// POST /conversations/:conversationId/members: the admin adds people. Ids
+// already in the group are skipped. They see the whole history, like the
+// members who were there from the start. Returns the group as it is now.
+export async function addMembers(
+  myId: string,
+  conversationId: string,
+  input: AddMembersInput,
+): Promise<{ conversation: Conversation; added: string[] }> {
+  const { view, added, before, line } = await db.transaction(async (tx) => {
+    const before = await assertGroupAdmin(tx, conversationId, myId);
+    const added = input.memberIds.filter((id) => !before.includes(id));
+    if (before.length + added.length > GROUP_MEMBERS_MAX) {
+      throw new AppError(GROUP_FULL, 400);
+    }
+    if (added.length > 0) {
+      await tx
+        .insert(conversationParticipants)
+        .values(
+          added.map((userId) => ({
+            conversationId,
+            userId,
+            role: 'member' as const,
+          })),
+        )
+        .onConflictDoNothing();
+    }
+    // "<me> added <them>" in the chat, with the add (all or nothing)
+    const line =
+      added.length > 0
+        ? await saveAddedLine(tx, conversationId, myId, added)
+        : null;
+    return {
+      view: await groupView(tx, conversationId, myId),
+      added,
+      before,
+      line,
+    };
+  });
+
+  if (added.length > 0) {
+    // after the commit, as in createGroup
+    await addMembersToSet(conversationId, added);
+    const forMembers: ConversationMembersAddedEvent = {
+      type: 'conversation.members_added',
+      conversationId,
+      userIds: added,
+    };
+    // the new ones: the group appears in their list
+    const forNew: ConversationCreatedEvent = {
+      type: 'conversation.created',
+      conversation: view,
+    };
+    await Promise.allSettled([
+      ...before.map((id) => publishToUser(id, forMembers)),
+      ...added.map((id) => publishToUser(id, forNew)),
+    ]);
+    // the line, to everyone in it now (me and my other tabs included);
+    // after conversation.created, so the new ones already have the chat
+    if (line) {
+      const others = [...before, ...added].filter((id) => id !== myId);
+      await deliverNewMessage(toChatMessage(line), others);
+    }
+  }
+
+  return { conversation: view, added };
+}
+
+// Saves the "<authorId> added <userIds>" line and makes it the chat's
+// newest message. No outbox event: it notifies nobody
+async function saveAddedLine(
+  tx: Tx,
+  conversationId: string,
+  authorId: string,
+  userIds: string[],
+): Promise<Message> {
+  const [line] = await tx
+    .insert(messages)
+    .values({
+      id: newMessageId(),
+      conversationId,
+      authorId,
+      kind: 'member_added',
+      userIds,
+      body: '',
+      clientMsgId: randomUUID(), // only the author's retries use it
+    })
+    .returning();
+  await tx
+    .update(conversations)
+    .set({ lastMessageAt: line!.createdAt })
+    .where(eq(conversations.id, conversationId));
+  return line!;
+}
+
+// DELETE /conversations/:conversationId/members/:userId: the admin removes
+// someone. To remove yourself, leave instead (400). For everyone it looks
+// like they left: conversation.member_left, to the rest and to them.
+export async function removeMember(
+  myId: string,
+  conversationId: string,
+  userId: string,
+): Promise<void> {
+  if (userId === myId) throw new AppError(CANNOT_REMOVE_SELF, 400);
+
+  await db.transaction(async (tx) => {
+    await assertGroupAdmin(tx, conversationId, myId);
+    const [removed] = await tx
+      .delete(conversationParticipants)
+      .where(
+        and(
+          eq(conversationParticipants.conversationId, conversationId),
+          eq(conversationParticipants.userId, userId),
+        ),
+      )
+      .returning({ userId: conversationParticipants.userId });
+    if (!removed) throw new AppError(NOT_A_MEMBER, 404);
+  });
+
+  await removeMemberFromSet(conversationId, userId);
+
+  const event: ConversationMemberLeftEvent = {
+    type: 'conversation.member_left',
+    conversationId,
+    userId,
+  };
+  await publishToParticipants(conversationId, event);
+  // they're not a participant anymore: publishToParticipants misses them
+  await publishToUser(userId, event).catch((err) =>
     logger.error({ err, conversationId }, 'member_left publish failed'),
   );
 }

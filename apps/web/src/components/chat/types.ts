@@ -96,12 +96,26 @@ export type ChatHeaderProps = {
   onToggleInfo?: () => void;
 };
 
+// a checklist of people for a group (New group, Add members)
+export type PeoplePickerProps = {
+  people: SearchUser[]; // who can be picked
+  picked: ReadonlySet<string>; // their ids, checked
+  onToggle: (userId: string) => void;
+  max: number; // no more can be checked once this many are
+  emptyText: string; // shown when `people` is empty
+};
+
 // a group's info, in a dialog over the chat
 export type GroupInfoModalProps = {
   conversation: GroupConversation;
   people: ReadonlyMap<string, SearchUser>; // names of the members
   myId: string; // you're listed first, marked "You"
+  // the people you could add (your direct chats); members are left out here
+  contacts: SearchUser[];
   onOpenUser: (userId: string) => void; // a member was clicked
+  // admin only (conversation.ownerId === myId); both throw on failure
+  onAddMembers: (userIds: string[]) => Promise<void>;
+  onRemoveMember: (userId: string) => Promise<void>;
   onLeave: () => Promise<void>; // "Leave group" (after it confirms); throws on failure
   onClose: () => void; // ×, Escape, or a click outside
 };

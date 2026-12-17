@@ -226,6 +226,30 @@ export function leaveGroup(token: string, conversationId: string) {
   });
 }
 
+// the group's admin adds people; returns the group as it is now
+export function addGroupMembers(
+  token: string,
+  conversationId: string,
+  memberIds: string[],
+) {
+  return api<{ conversation: Conversation }>(
+    `/conversations/${conversationId}/members`,
+    { method: 'POST', token, body: { memberIds } },
+  );
+}
+
+// the group's admin removes someone (204)
+export function removeGroupMember(
+  token: string,
+  conversationId: string,
+  userId: string,
+) {
+  return api<void>(`/conversations/${conversationId}/members/${userId}`, {
+    method: 'DELETE',
+    token,
+  });
+}
+
 export function sendMessage(token: string, input: SendMessageInput) {
   return api<{ message: ChatMessage }>('/messages', {
     method: 'POST',

@@ -1,4 +1,9 @@
-import type { Conversation, LastMessage, MessageReaction } from '@chat/shared';
+import type {
+  Conversation,
+  LastMessage,
+  MessageKind,
+  MessageReaction,
+} from '@chat/shared';
 
 // moved to shared (the chat service returns them); re-exported so the
 // web's imports from '@/lib/types' keep working
@@ -49,6 +54,9 @@ export type SearchUser = {
 export type UiMessage = {
   id?: string; // the server id
   clientMsgId: string;
+  // text, or a group's "X added Y" line (drawn centered, not as a bubble)
+  kind: MessageKind;
+  userIds?: string[]; // member_added: who was added
   body: string;
   authorId: string;
   createdAt: string;

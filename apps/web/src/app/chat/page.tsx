@@ -26,7 +26,7 @@ import { Sidebar } from '@/components/chat/Sidebar';
 import { ProfilePanel } from '@/components/chat/ProfilePanel';
 import { GroupInfoModal } from '@/components/chat/GroupInfoModal';
 import { useRouter } from 'next/navigation';
-import { leaveGroup } from '@/lib/api';
+import { addGroupMembers, leaveGroup, removeGroupMember } from '@/lib/api';
 import { userPagePath } from '@/constants';
 import { formatLastSeen } from '@/lib/lastSeen';
 import { useNotifications } from '@/lib/hooks/useNotifications';
@@ -261,6 +261,12 @@ export default function ChatPage() {
     return seenAt ? formatLastSeen(seenAt) : `@${person.username}`;
   }
 
+  // the people you have direct chats with: who you can add to a group
+  const contacts =
+    conversations.items?.flatMap((i) =>
+      i.conversation.type === 'direct' && i.user ? [i.user] : [],
+    ) ?? [];
+
   const headerProps = openGroup
     ? {
         title: openGroup.title,
@@ -432,7 +438,16 @@ export default function ChatPage() {
           conversation={groupInfo}
           people={conversations.people}
           myId={user.id}
+          contacts={contacts}
           onOpenUser={(userId) => router.push(userPagePath(userId))}
+          onAddMembers={async (userIds) => {
+            await addGroupMembers(accessToken, groupInfo.id, userIds);
+            onCreated(); // the list again: new members' names and count
+          }}
+          onRemoveMember={async (userId) => {
+            await removeGroupMember(accessToken, groupInfo.id, userId);
+            onCreated();
+          }}
           onLeave={async () => {
             await leaveGroup(accessToken, groupInfo.id);
             // the socket event does the same; doing it now feels instant

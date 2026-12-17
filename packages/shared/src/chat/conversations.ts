@@ -3,17 +3,27 @@ import { uuidSchema } from '../ids.js';
 import { GROUP_MEMBERS_MAX, GROUP_TITLE_MAX } from './constants.js';
 import { textSchema } from './messages.js';
 
+// People to put in a group: at least one, no repeats, and never more than
+// a group can hold besides one person already in it
+const memberIdsSchema = z
+  .array(uuidSchema)
+  .min(1)
+  .max(GROUP_MEMBERS_MAX - 1)
+  .refine(
+    (ids) => new Set(ids).size === ids.length,
+    'memberIds must not repeat',
+  );
+
 // Request body of POST /conversations/groups.
 // memberIds = the people to add, without the creator (the server adds them).
 // min 1, not 2: people can leave later until two are left anyway.
 export const createGroupSchema = z.object({
   title: textSchema(GROUP_TITLE_MAX),
-  memberIds: z
-    .array(uuidSchema)
-    .min(1)
-    .max(GROUP_MEMBERS_MAX - 1)
-    .refine(
-      (ids) => new Set(ids).size === ids.length,
-      'memberIds must not repeat',
-    ),
+  memberIds: memberIdsSchema,
+});
+
+// Request body of POST /conversations/:conversationId/members (the group's
+// admin only). Ids already in the group are skipped.
+export const addMembersSchema = z.object({
+  memberIds: memberIdsSchema,
 });

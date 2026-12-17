@@ -37,7 +37,13 @@ async function removeMessage(
   return db.transaction(async (tx) => {
     const [deleted] = await tx
       .delete(messages)
-      .where(and(eq(messages.id, messageId), eq(messages.authorId, authorId)))
+      .where(
+        and(
+          eq(messages.id, messageId),
+          eq(messages.authorId, authorId),
+          eq(messages.kind, 'text'), // "X added Y" lines stay
+        ),
+      )
       .returning({ conversationId: messages.conversationId });
 
     if (!deleted) {

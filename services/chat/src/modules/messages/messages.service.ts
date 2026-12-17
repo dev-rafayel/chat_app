@@ -1,5 +1,4 @@
 import { and, eq } from 'drizzle-orm';
-import { monotonicFactory } from 'ulid';
 import type {
   ChatMessage,
   NewMessageEvent,
@@ -21,11 +20,9 @@ import { messageCreatedEvent } from './messages.events.js';
 import { toChatMessage } from './messages.mapper.js';
 import type { SaveMessageResult, SendMessageResult } from './messages.types.js';
 import { logger } from '../../utils/logger.js';
+import { newMessageId } from '../../utils/messageId.js';
 import { addMembersToSet } from '../../utils/memberSets.js';
 import { assertParticipant } from './history.service.js';
-
-// monotonic: ids made in the same ms still sort in the order they were made
-const ulid = monotonicFactory();
 
 // Saves a message to `toUserId` (a DM) or to `conversationId` (any chat
 // you're in). All or nothing: a DM's conversation is created together with
@@ -62,7 +59,7 @@ export async function saveMessage(
     const [inserted] = await tx
       .insert(messages)
       .values({
-        id: ulid(),
+        id: newMessageId(),
         conversationId,
         authorId,
         body: input.body,
@@ -167,7 +164,7 @@ export async function sendMessage(
 // so the receiver and the author's other tabs get it live.
 // A failed publish is only logged: the message is saved and will show
 // in the history.
-async function deliverNewMessage(
+export async function deliverNewMessage(
   message: ChatMessage,
   recipientIds: string[],
 ): Promise<void> {

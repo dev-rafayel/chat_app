@@ -82,6 +82,14 @@ export const messages = chatSchema.table(
       .notNull()
       .references(() => conversations.id, { onDelete: 'cascade' }),
     authorId: uuid('author_id').notNull(),
+    // 'text': written by authorId. Others are lines like "Ani added Armen":
+    // authorId did it; their body is ''
+    kind: text('kind')
+      .$type<'text' | 'member_added'>()
+      .notNull()
+      .default('text'),
+    // member_added: who was added. NULL for text
+    userIds: uuid('user_ids').array(),
     body: text('body').notNull(),
     clientMsgId: uuid('client_msg_id').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true })
@@ -93,9 +101,12 @@ export const messages = chatSchema.table(
   (t) => [
     unique('messages_author_client_msg_unique').on(t.authorId, t.clientMsgId),
     check('messages_id_ulid_length', sql`char_length(${t.id}) = 26`),
+    check('messages_kind_valid', sql`${t.kind} IN ('text', 'member_added')`),
+    // text: 1-1000 characters, no userIds. member_added: empty body, 1+ ids
     check(
-      'messages_body_length',
-      sql`char_length(${t.body}) BETWEEN 1 AND 1000`,
+      'messages_kind_shape',
+      sql`(${t.kind} = 'text' AND char_length(${t.body}) BETWEEN 1 AND 1000 AND ${t.userIds} IS NULL)
+        OR (${t.kind} = 'member_added' AND ${t.body} = '' AND cardinality(${t.userIds}) >= 1)`,
     ),
     index('messages_conversation_idx').on(t.conversationId, t.id.desc()),
   ],

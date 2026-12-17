@@ -74,12 +74,21 @@ export type ConversationCreatedEvent = {
   conversation: Conversation;
 };
 
-// userId left the group: drop them from its members. Sent to the members
-// still in it, and to userId's own tabs (there: drop the whole group)
+// userId left the group, or its admin removed them: drop them from its
+// members (the admin may have changed too, if the admin left). Sent to the
+// members still in it, and to userId's own tabs (there: drop the group)
 export type ConversationMemberLeftEvent = {
   type: 'conversation.member_left';
   conversationId: string;
   userId: string;
+};
+
+// the group's admin added people (userIds): they're its members now. Sent to
+// the members who were already in it; the new ones get conversation.created
+export type ConversationMembersAddedEvent = {
+  type: 'conversation.members_added';
+  conversationId: string;
+  userIds: string[];
 };
 
 export type ConversationReadEvent = {
@@ -129,6 +138,7 @@ export type ServerEvent =
   | ServerErrorEvent
   | ConversationCreatedEvent
   | ConversationMemberLeftEvent
+  | ConversationMembersAddedEvent
   | ConversationReadEvent
   | NotificationNewEvent
   | NotificationRemovedEvent

@@ -54,6 +54,9 @@ export const BLOCKED_BAR_TEXT = 'You blocked this person.';
 // Groups
 export const LEAVE_GROUP_CONFIRM_TEXT =
   "Leave this group? You won't get its messages anymore.";
+export function REMOVE_MEMBER_CONFIRM_TEXT(name: string) {
+  return `Remove ${name} from this group?`;
+}
 
 // A person's page (not built yet: the members list already links to it)
 export function userPagePath(userId: string) {

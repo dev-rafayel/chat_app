@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import { memberAddedText } from '@/lib/messages';
 import type { MessageListProps } from './types';
 import { ReactionChips, ReactionPicker } from './MessageReactions';
 import { LOAD_OLDER_AT, MESSAGE_REJECTED_TEXT } from '@/constants';
@@ -132,10 +133,31 @@ export function MessageList({
         </li>
       )}
       {messages.map((m, i) => {
+        // a group's "X added Y": a small centered line, no bubble or actions
+        if (m.kind === 'member_added') {
+          return (
+            <li
+              key={m.clientMsgId}
+              data-message-id={m.id}
+              className="self-center px-3 py-1 text-center text-xs text-zinc-500"
+            >
+              {memberAddedText(
+                m.authorId,
+                m.userIds ?? [],
+                myId,
+                authorName ?? (() => 'Someone'),
+              )}
+            </li>
+          );
+        }
         const mine = m.authorId === myId;
-        // groups: who wrote it, above the first of someone's messages in a row
+        // groups: who wrote it, above the first of someone's messages in a
+        // row (a line like "X added Y" in between starts a new row)
+        const prev = messages[i - 1];
         const showAuthor =
-          !!authorName && !mine && messages[i - 1]?.authorId !== m.authorId;
+          !!authorName &&
+          !mine &&
+          (prev?.authorId !== m.authorId || prev.kind !== 'text');
         const canChange = mine && m.status === 'sent' && m.id;
         // only emoji: no bubble, and bigger the fewer there are
         const bigEmoji = emojiOnlySize(m.body);

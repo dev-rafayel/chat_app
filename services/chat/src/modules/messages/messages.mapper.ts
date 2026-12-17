@@ -7,6 +7,8 @@ export function toChatMessage(row: Message): ChatMessage {
     id: row.id,
     conversationId: row.conversationId,
     authorId: row.authorId,
+    kind: row.kind,
+    ...(row.userIds ? { userIds: row.userIds } : {}),
     body: row.body,
     clientMsgId: row.clientMsgId,
     createdAt: row.createdAt.toISOString(),

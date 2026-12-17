@@ -1,3 +1,4 @@
+import type { MessageKind } from '@chat/shared';
 import type { Conversation } from '../../db/schema.js';
 
 // what toConversationView() needs from a conversations row
@@ -13,9 +14,13 @@ export type ConversationRow = Pick<
 > & {
   // groups: everyone in it, you included (direct chats don't need it)
   memberIds?: string[] | null;
+  // groups: the admin (participant with the `owner` role)
+  ownerId?: string | null;
   // only the list query fills these
   lastId?: string | null;
   lastBody?: string | null;
   lastAuthorId?: string | null;
+  lastKind?: MessageKind | null;
+  lastUserIds?: string[] | null;
   unreadCount?: number | null;
 };
