@@ -1,4 +1,4 @@
- import { and, eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { monotonicFactory } from 'ulid';
 import type {
   ChatMessage,
@@ -9,37 +9,53 @@ import { AppError } from '@chat/shared/http';
 import { db, type Tx } from '../../db/client.js';
 import { conversations, messages, type Message } from '../../db/schema.js';
 import { publishToUser } from '../../utils/deliver.js';
-import { findOrCreateConversation } from '../conversations/conversations.service.js';
+import {
+  findOrCreateConversation,
+  findRecipientIds,
+} from '../conversations/conversations.service.js';
 import { addToOutbox } from '../outbox/outbox.service.js';
 import { CLIENT_MSG_ID_REUSED } from './messages.constants.js';
 import { messageCreatedEvent } from './messages.events.js';
 import { toChatMessage } from './messages.mapper.js';
 import type { SaveMessageResult, SendMessageResult } from './messages.types.js';
 import { logger } from '../../utils/logger.js';
+import { addMembersToSet } from '../../utils/memberSets.js';
+import { assertParticipant } from './history.service.js';
 
 // monotonic: ids made in the same ms still sort in the order they were made
 const ulid = monotonicFactory();
 
-// Saves a message to `toUserId`. All or nothing: the conversation is
-// created together with its first message, and last_message_at is set
-// so the chat shows up in GET /conversations.
+// Saves a message to `toUserId` (a DM) or to `conversationId` (any chat
+// you're in). All or nothing: a DM's conversation is created together with
+// its first message, and last_message_at is set so the chat shows up in
+// GET /conversations.
 // A retry with the same clientMsgId returns the saved message (created: false).
 export async function saveMessage(
   authorId: string,
   input: SendMessageInput,
 ): Promise<SaveMessageResult> {
   return db.transaction(async (tx) => {
-    const { conversation } = await findOrCreateConversation(
-      tx,
-      authorId,
-      input.toUserId,
-    );
+    let conversationId: string;
+    if ('toUserId' in input) {
+      // first DM message: the chat is created together with it
+      const { conversation } = await findOrCreateConversation(
+        tx,
+        authorId,
+        input.toUserId,
+      );
+      conversationId = conversation.id;
+    } else {
+      // an existing chat (any group, or a DM after its first message).
+      // 404 if you're not in it
+      await assertParticipant(input.conversationId, authorId, tx);
+      conversationId = input.conversationId;
+    }
 
     const [inserted] = await tx
       .insert(messages)
       .values({
         id: ulid(),
-        conversationId: conversation.id,
+        conversationId,
         authorId,
         body: input.body,
         clientMsgId: input.clientMsgId,
@@ -50,19 +66,24 @@ export async function saveMessage(
       .returning();
 
     if (!inserted) {
-      const existing = await findRetry(tx, authorId, input, conversation.id);
-      return { message: existing, created: false };
+      const existing = await findRetry(tx, authorId, input, conversationId);
+      // a retry isn't delivered again: nobody to send it to
+      return { message: existing, created: false, recipientIds: [] };
     }
 
     await tx
       .update(conversations)
       .set({ lastMessageAt: inserted.createdAt })
-      .where(eq(conversations.id, conversation.id));
+      .where(eq(conversations.id, conversationId));
+
+    // loaded once, used twice: the Kafka event (notifications) and the
+    // live delivery after the commit
+    const recipientIds = await findRecipientIds(tx, conversationId, authorId);
 
     // only for a new message: a retry's event was saved the first time
-    await addToOutbox(tx, messageCreatedEvent(inserted, input.toUserId));
+    await addToOutbox(tx, messageCreatedEvent(inserted, recipientIds));
 
-    return { message: inserted, created: true };
+    return { message: inserted, created: true, recipientIds };
   });
 }
 
@@ -96,11 +117,14 @@ export async function sendMessage(
   authorId: string,
   input: SendMessageInput,
 ): Promise<SendMessageResult> {
-  const { message, created } = await saveMessage(authorId, input);
+  const { message, created, recipientIds } = await saveMessage(authorId, input);
   const chatMessage = toChatMessage(message);
 
   if (created) {
-    await deliverNewMessage(chatMessage, input.toUserId);
+    // keeps the typing set right: covers a DM made by this message, and
+    // refills a set lost when Redis restarted (SADD of existing ids: no-op)
+    await addMembersToSet(message.conversationId, [authorId, ...recipientIds]);
+    await deliverNewMessage(chatMessage, recipientIds);
   }
 
   return { message: chatMessage, created };
@@ -112,14 +136,16 @@ export async function sendMessage(
 // in the history.
 async function deliverNewMessage(
   message: ChatMessage,
-  toUserId: string,
+  recipientIds: string[],
 ): Promise<void> {
   const event: NewMessageEvent = { type: 'message.new', message };
 
-  const results = await Promise.allSettled([
-    publishToUser(toUserId, event),
-    publishToUser(message.authorId, event),
-  ]);
+  // the recipients, and the author's other tabs
+  const results = await Promise.allSettled(
+    [message.authorId, ...recipientIds].map((userId) =>
+      publishToUser(userId, event),
+    ),
+  );
 
   for (const result of results) {
     if (result.status === 'rejected') {

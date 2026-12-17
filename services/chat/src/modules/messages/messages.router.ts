@@ -22,7 +22,7 @@ import type {
 
 const messagesRouter = Router();
 
-// POST /messages { toUserId, clientMsgId, body }
+// POST /messages { toUserId | conversationId, clientMsgId, body }
 // 201 = saved now, 200 = a retry of an already saved message
 messagesRouter.post(
   '/',

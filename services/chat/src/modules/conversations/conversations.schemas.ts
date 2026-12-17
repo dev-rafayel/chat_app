@@ -1,10 +1,14 @@
-import { ulidSchema, uuidSchema } from '@chat/shared';
+import { ulidSchema, uuidSchema, createGroupSchema } from '@chat/shared';
 import { z } from 'zod';
 
 export const createConversationSchema = z.object({
   body: z.object({
     userId: uuidSchema,
   }),
+});
+
+export const createGroupRequestSchema = z.object({
+  body: createGroupSchema,
 });
 
 export type CreateConversationInput = z.infer<

@@ -1,4 +1,5 @@
-import { and, eq, isNotNull, desc, ne, gt, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, desc, ne, gt, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { AppError } from '@chat/shared/http';
 import { db, type DbOrTx, type Tx } from '../../db/client.js';
 import {
@@ -7,17 +8,21 @@ import {
   messages,
 } from '../../db/schema.js';
 import type { ConversationRow } from './conversations.types.js';
-import type { ConversationReadEvent } from '@chat/shared';
-import { publishToUser } from '../../utils/deliver.js';
+import type {
+  Conversation,
+  ConversationReadEvent,
+  CreateGroupInput,
+} from '@chat/shared';
+import { publishToParticipants, publishToUser } from '../../utils/deliver.js';
+import { addMembersToSet } from '../../utils/memberSets.js';
 import { addToOutbox } from '../outbox/outbox.service.js';
 import { conversationReadEvent } from '../messages/messages.events.js';
 
-function toConversationView(row: ConversationRow, myId: string) {
-  return {
+function toConversationView(row: ConversationRow, myId: string): Conversation {
+  const base = {
     id: row.id,
-    otherUserId: row.userAId === myId ? row.userBId : row.userAId,
-    lastMessageAt: row.lastMessageAt,
-    createdAt: row.createdAt,
+    lastMessageAt: row.lastMessageAt?.toISOString() ?? null,
+    createdAt: row.createdAt.toISOString(),
     // null in /with/:userId and POST: they don't load it.
     // id: lets the client tell whether an edited message is this one
     lastMessage:
@@ -26,6 +31,23 @@ function toConversationView(row: ConversationRow, myId: string) {
         : null,
     // 0-10; 10 means "9+". 0 in /with/:userId and POST: they don't count it
     unreadCount: row.unreadCount ?? 0,
+  };
+
+  if (row.type === 'group') {
+    // title: the conversations_shape check makes it non-null for groups
+    return {
+      ...base,
+      type: 'group',
+      title: row.title!,
+      memberIds: row.memberIds ?? [],
+    };
+  }
+
+  // direct: conversations_shape makes both users non-null
+  return {
+    ...base,
+    type: 'direct',
+    otherUserId: row.userAId === myId ? row.userBId! : row.userAId!,
   };
 }
 
@@ -82,10 +104,61 @@ export async function createConversation(myId: string, otherUserId: string) {
   const { conversation, created } = await db.transaction((tx) =>
     findOrCreateConversation(tx, myId, otherUserId),
   );
+  if (created) await addMembersToSet(conversation.id, [myId, otherUserId]);
   return {
     conversation: toConversationView(conversation, myId),
     created,
   };
+}
+
+// POST /conversations/groups: makes a group with you as its owner, then
+// tells every member (and your other tabs) so it shows in their chat list
+export async function createGroup(
+  myId: string,
+  input: CreateGroupInput,
+): Promise<Conversation> {
+  // memberIds = the others; the creator is added below as the owner
+  if (input.memberIds.includes(myId)) {
+    throw new AppError('memberIds must not include yourself', 400);
+  }
+
+  // all or nothing: never a group without its members
+  const created = await db.transaction(async (tx) => {
+    const [group] = await tx
+      .insert(conversations)
+      .values({ type: 'group', title: input.title, createdBy: myId })
+      .returning();
+
+    await tx.insert(conversationParticipants).values([
+      { conversationId: group!.id, userId: myId, role: 'owner' },
+      ...input.memberIds.map((userId) => ({
+        conversationId: group!.id,
+        userId,
+        role: 'member' as const,
+      })),
+    ]);
+
+    return group!;
+  });
+
+  // we know the members already: no need to query them back
+  const view = toConversationView(
+    { ...created, memberIds: [myId, ...input.memberIds] },
+    myId,
+  );
+
+  // for typing (see memberSets.ts)
+  await addMembersToSet(view.id, [myId, ...input.memberIds]);
+
+  // after the commit, so a member's tab never fetches a group that isn't
+  // saved yet. Never throws: a failed publish is logged, the group shows
+  // on their next reload
+  await publishToParticipants(view.id, {
+    type: 'conversation.created',
+    conversation: view,
+  });
+
+  return view;
 }
 
 export async function listConversations(myId: string) {
@@ -123,9 +196,23 @@ export async function listConversations(myId: string) {
     .from(unreadRows)
     .as('unread');
 
+  // everyone in the chat (only groups show it). Its own alias: the outer
+  // query already uses conversation_participants as "my row", and without
+  // one Postgres would read user_id from that row instead
+  const cp = alias(conversationParticipants, 'cp');
+  const members = db
+    .select({
+      ids: sql<string[]>`array_agg(${cp.userId})`.as('member_ids'),
+    })
+    .from(cp)
+    .where(eq(cp.conversationId, conversations.id))
+    .as('members');
+
   const conversationsList = await db
     .select({
       id: conversations.id,
+      type: conversations.type,
+      title: conversations.title,
       userAId: conversations.userAId,
       userBId: conversations.userBId,
       createdAt: conversations.createdAt,
@@ -134,6 +221,7 @@ export async function listConversations(myId: string) {
       lastBody: lastMessage.body,
       lastAuthorId: lastMessage.authorId,
       unreadCount: unread.count,
+      memberIds: members.ids,
     })
     .from(conversationParticipants)
     .innerJoin(
@@ -142,13 +230,24 @@ export async function listConversations(myId: string) {
     )
     .leftJoinLateral(lastMessage, sql`true`)
     .leftJoinLateral(unread, sql`true`)
+    .leftJoinLateral(members, sql`true`)
     .where(
       and(
         eq(conversationParticipants.userId, myId),
-        isNotNull(conversations.lastMessageAt),
+        // an empty direct chat is hidden (opening one doesn't save a chat
+        // worth listing); an empty group was made on purpose, so it shows
+        or(
+          eq(conversations.type, 'group'),
+          isNotNull(conversations.lastMessageAt),
+        ),
       ),
     )
-    .orderBy(desc(conversations.lastMessageAt));
+    // a new group with no messages yet sorts by when it was created
+    .orderBy(
+      desc(
+        sql`coalesce(${conversations.lastMessageAt}, ${conversations.createdAt})`,
+      ),
+    );
 
   return conversationsList.map((row) => toConversationView(row, myId));
 }
@@ -207,4 +306,22 @@ export async function markRead(
   };
 
   await publishToUser(userId, event);
+}
+
+// everyone in the chat except the author: who gets message.new + a notification
+export async function findRecipientIds(
+  executor: DbOrTx,
+  conversationId: string,
+  authorId: string,
+): Promise<string[]> {
+  const rows = await executor
+    .select({ userId: conversationParticipants.userId })
+    .from(conversationParticipants)
+    .where(
+      and(
+        eq(conversationParticipants.conversationId, conversationId),
+        ne(conversationParticipants.userId, authorId),
+      ),
+    );
+  return rows.map((row) => row.userId);
 }

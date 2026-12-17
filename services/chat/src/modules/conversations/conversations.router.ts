@@ -5,12 +5,14 @@ import {
   conversationWithUserSchema,
   createConversationSchema,
   markReadSchema,
+  createGroupRequestSchema,
 } from './conversations.schemas.js';
 import {
   createConversation,
   listConversations,
   findConversationWith,
   markRead,
+  createGroup,
 } from './conversations.service.js';
 
 const conversationRouter = Router();
@@ -59,10 +61,28 @@ conversationRouter.post(
     const { messageId } = req.body;
 
     await markRead(myId, conversationId, messageId);
-    req.log.info({ conversationId, userId: myId, messageId }, 'conversation read');
+    req.log.info(
+      { conversationId, userId: myId, messageId },
+      'conversation read',
+    );
     res.status(204).end();
   },
 );
 
-conversationRouter.post('/conversations/groups', )
+conversationRouter.post(
+  '/groups',
+  authenticate,
+  validate(createGroupRequestSchema),
+  async (req, res) => {
+    const myId = req.user!.userId;
+    const conversation = await createGroup(myId, req.body);
+
+    req.log.info(
+      { conversationId: conversation.id, members: req.body.memberIds.length },
+      'group created',
+    );
+    res.status(201).json({ conversation });
+  },
+);
+
 export { conversationRouter };

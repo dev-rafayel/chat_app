@@ -1,0 +1,2 @@
+DROP INDEX "notifications"."notifications_message_user_type_unique";--> statement-breakpoint
+CREATE UNIQUE INDEX "notifications_message_user_type_actor_unique" ON "notifications"."notifications" ("message_id","user_id","type","actor_id");

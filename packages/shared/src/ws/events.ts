@@ -1,4 +1,8 @@
-import type { ChatMessage, MessageReaction } from '../chat/types.js';
+import type {
+  ChatMessage,
+  Conversation,
+  MessageReaction,
+} from '../chat/types.js';
 import type { AppNotification } from '../notifications/types.js';
 
 // Events the server sends to clients. Messages are still sent with
@@ -56,6 +60,13 @@ export type ServerErrorEvent = {
   message: string;
 };
 
+// you were added to a new group: put it in the chat list.
+// Only for groups: a direct chat comes with its first message (message.new)
+export type ConversationCreatedEvent = {
+  type: 'conversation.created';
+  conversation: Conversation;
+};
+
 export type ConversationReadEvent = {
   type: 'conversation.read';
   conversationId: string;
@@ -101,6 +112,7 @@ export type ServerEvent =
   | TypingEvent
   | PresenceEvent
   | ServerErrorEvent
+  | ConversationCreatedEvent
   | ConversationReadEvent
   | NotificationNewEvent
   | NotificationRemovedEvent

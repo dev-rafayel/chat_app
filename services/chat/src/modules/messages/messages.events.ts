@@ -13,7 +13,7 @@ import type { Message } from '../../db/schema.js';
 
 export function messageCreatedEvent(
   message: Message,
-  recipientId: string,
+  recipientIds: string[],
 ): MessageCreatedKafkaEvent {
   return {
     eventId: randomUUID(),
@@ -22,7 +22,7 @@ export function messageCreatedEvent(
     conversationId: message.conversationId,
     messageId: message.id,
     authorId: message.authorId,
-    recipientId,
+    recipientIds,
     preview: toPreview(message.body),
   };
 }

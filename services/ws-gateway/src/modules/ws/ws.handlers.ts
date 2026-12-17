@@ -22,7 +22,7 @@ export function handleMessage(
 
   switch (event.type) {
     case 'typing':
-      handleTyping(ws, userId, event);
+      void handleTyping(ws, userId, event); // catches its own errors
       break;
     case 'presence.subscribe':
       void handlePresenceSubscribe(ws, event); // catches its own errors
