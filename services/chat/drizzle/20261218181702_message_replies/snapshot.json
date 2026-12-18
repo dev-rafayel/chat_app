@@ -1,0 +1,77 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "38350ef0-6581-4c29-ab19-14cd4fec0da6",
+  "prevIds": [
+    "536e4c58-dc7d-4388-a172-406d5acdc140"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "chat",
+        "messages",
+        "reply_to_id"
+      ],
+      "writes": [
+        "s|col|chat.messages.reply_to_id",
+        "n|col|chat.messages.reply_to_id",
+        "e|col|chat.messages.reply_to_id"
+      ],
+      "reads": [
+        "n|tbl|chat.messages",
+        "n|sch|chat"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "chat",
+        "messages"
+      ],
+      "writes": [
+        "s|ck|chat.messages.messages_reply_text_only",
+        "n|ck|chat.messages.messages_reply_text_only",
+        "e|ck|chat.messages.messages_reply_text_only",
+        "n|con|chat.messages.messages_reply_text_only"
+      ],
+      "reads": [
+        "n|tbl|chat.messages",
+        "n|sch|chat",
+        "n|col|chat.messages.reply_to_id",
+        "n|col|chat.messages.kind"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "messages",
+        "name": "reply_to_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "messages",
+        "name": "messages_reply_text_only",
+        "value": "\"reply_to_id\" IS NULL OR \"kind\" = 'text'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

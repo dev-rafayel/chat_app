@@ -6,7 +6,7 @@ import type {
   UiMessage,
   User,
 } from '@/lib/types';
-import type { AppNotification } from '@chat/shared';
+import type { AppNotification, ReplyPreview } from '@chat/shared';
 
 export type ChatSearchProps = {
   query: string;
@@ -34,6 +34,9 @@ export type MessageComposerProps = {
   editing?: { id: string; body: string } | null;
   onEdit?: (id: string, body: string) => void;
   onCancelEdit?: () => void;
+  // the message being answered: a bar above the input. ✕ / Escape cancel
+  replyingTo?: { id: string; name: string; body: string } | null;
+  onCancelReply?: () => void;
   disabled?: boolean;
 };
 
@@ -52,6 +55,11 @@ export type MessageListProps = {
   focusId?: string | null;
   onFocused?: () => void; // found (or not there at all): clear focusId
   onReact: (message: UiMessage, emoji: string) => void;
+  onReply: (message: UiMessage) => void; // "Reply" was pressed on it
+  // a quote was clicked: scroll to the message it quotes
+  onOpenQuote: (messageId: string) => void;
+  // anyone's name, for quotes ("You" for me): in direct chats too
+  personName: (userId: string) => string;
   // groups only: the name shown above someone's messages. Missing in a
   // direct chat (the header already says who it is)
   authorName?: (userId: string) => string;
@@ -60,6 +68,14 @@ export type MessageListProps = {
   // the chat's messages are being fetched (just opened): a skeleton instead
   // of "No messages yet"
   loading?: boolean;
+};
+
+// the quote at the top of a reply (see MessageList)
+export type QuoteProps = {
+  quote: ReplyPreview;
+  onMine: boolean; // inside my dark bubble: light colors
+  personName: (userId: string) => string;
+  onOpen: (messageId: string) => void;
 };
 
 // the badges on a bubble's bottom corner

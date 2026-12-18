@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { groupLineText } from '@/lib/messages';
 import { MessageListSkeleton } from './MessageListSkeleton';
-import type { MessageListProps } from './types';
+import type { MessageListProps, QuoteProps } from './types';
 import { ReactionChips, ReactionPicker } from './MessageReactions';
 import { LOAD_OLDER_AT, MESSAGE_REJECTED_TEXT } from '@/constants';
 import { emojiOnlySize } from '@/lib/emojiOnly';
@@ -26,6 +26,9 @@ export function MessageList({
   focusId,
   onFocused,
   onReact,
+  onReply,
+  onOpenQuote,
+  personName,
   authorName,
   readOnly = false,
   loading = false,
@@ -162,7 +165,8 @@ export function MessageList({
           !!authorName &&
           !mine &&
           (prev?.authorId !== m.authorId || prev.kind !== 'text');
-        const canChange = !readOnly && mine && m.status === 'sent' && m.id;
+        const canReply = !readOnly && m.status === 'sent' && !!m.id;
+        const canChange = canReply && mine;
         // only emoji: no bubble, and bigger the fewer there are
         const bigEmoji = emojiOnlySize(m.body);
         return (
@@ -200,6 +204,14 @@ export function MessageList({
                     m.id && m.id === editingId ? 'ring-2 ring-blue-400' : ''
                   }`}
                 >
+                  {m.replyTo && (
+                    <Quote
+                      quote={m.replyTo}
+                      onMine={mine && !bigEmoji}
+                      personName={personName}
+                      onOpen={onOpenQuote}
+                    />
+                  )}
                   {m.body}
                 </div>
                 <ReactionChips
@@ -220,29 +232,43 @@ export function MessageList({
               {m.status === 'sending' && 'Sending…'}
               {m.status === 'sent' && formatTime(m.createdAt)}
               {m.status === 'sent' && m.editedAt && ' · edited'}
-              {canChange && (
+              {canReply && (
                 // shown on hover (and keyboard focus) of this message
                 <span className="opacity-0 group-hover:opacity-100 focus-within:opacity-100">
                   {' · '}
                   <button
                     type="button"
-                    onClick={() => onStartEdit({ id: m.id!, body: m.body })}
+                    onClick={() => onReply(m)}
                     className="cursor-pointer underline"
                   >
-                    Edit
+                    Reply
                   </button>
-                  {' · '}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (window.confirm('Delete this message for everyone?')) {
-                        onDelete(m.id!);
-                      }
-                    }}
-                    className="cursor-pointer text-red-600 underline"
-                  >
-                    Delete
-                  </button>
+                  {canChange && (
+                    <>
+                      {' · '}
+                      <button
+                        type="button"
+                        onClick={() => onStartEdit({ id: m.id!, body: m.body })}
+                        className="cursor-pointer underline"
+                      >
+                        Edit
+                      </button>
+                      {' · '}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (
+                            window.confirm('Delete this message for everyone?')
+                          ) {
+                            onDelete(m.id!);
+                          }
+                        }}
+                        className="cursor-pointer text-red-600 underline"
+                      >
+                        Delete
+                      </button>
+                    </>
+                  )}
                 </span>
               )}
               {m.status === 'rejected' && (
@@ -266,5 +292,26 @@ export function MessageList({
       })}
       <li ref={bottomRef} aria-hidden="true" />
     </ul>
+  );
+}
+
+// The message a reply answers, at the top of its bubble. Clicking it
+// scrolls there; a deleted one only says so
+function Quote({ quote, onMine, personName, onOpen }: QuoteProps) {
+  const box = `mb-1 block w-full rounded-md border-l-2 px-2 py-1 text-left text-xs leading-snug ${
+    onMine ? 'border-white/60 bg-white/10' : 'border-zinc-400 bg-zinc-100'
+  }`;
+  if (quote.deleted) {
+    return <span className={`${box} italic opacity-70`}>Deleted message</span>;
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(quote.id)}
+      className={`${box} cursor-pointer`}
+    >
+      <span className="block font-medium">{personName(quote.authorId)}</span>
+      <span className="line-clamp-2 opacity-80">{quote.body}</span>
+    </button>
   );
 }

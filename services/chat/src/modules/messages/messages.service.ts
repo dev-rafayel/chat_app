@@ -17,7 +17,7 @@ import { BLOCKED_MESSAGE } from '../blocks/blocks.constants.js';
 import { isBlockedEitherWay } from '../blocks/blocks.service.js';
 import { CLIENT_MSG_ID_REUSED } from './messages.constants.js';
 import { messageCreatedEvent } from './messages.events.js';
-import { toChatMessage } from './messages.mapper.js';
+import { assertCanReplyTo, toChatMessageWithReply } from './replies.service.js';
 import type { SaveMessageResult, SendMessageResult } from './messages.types.js';
 import { logger } from '../../utils/logger.js';
 import { newMessageId } from '../../utils/messageId.js';
@@ -56,6 +56,11 @@ export async function saveMessage(
       if (otherUserId) await assertNotBlocked(tx, authorId, otherUserId);
     }
 
+    // a reply: the quoted message must be text in this chat (400)
+    if (input.replyToId) {
+      await assertCanReplyTo(tx, conversationId, input.replyToId);
+    }
+
     const [inserted] = await tx
       .insert(messages)
       .values({
@@ -64,6 +69,7 @@ export async function saveMessage(
         authorId,
         body: input.body,
         clientMsgId: input.clientMsgId,
+        replyToId: input.replyToId ?? null,
       })
       .onConflictDoNothing({
         target: [messages.authorId, messages.clientMsgId],
@@ -148,7 +154,8 @@ export async function sendMessage(
   input: SendMessageInput,
 ): Promise<SendMessageResult> {
   const { message, created, recipientIds } = await saveMessage(authorId, input);
-  const chatMessage = toChatMessage(message);
+  // + the quote, if it's a reply (also for a retry: the client shows it)
+  const chatMessage = await toChatMessageWithReply(db, message);
 
   if (created) {
     // keeps the typing set right: covers a DM made by this message, and

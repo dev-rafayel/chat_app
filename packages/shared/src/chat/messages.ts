@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { uuidSchema } from '../ids.js';
+import { ulidSchema, uuidSchema } from '../ids.js';
 import { MESSAGE_BODY_MAX } from '../ws/constants.js';
 
 // User-typed text: trimmed, not empty, at most `max` characters
@@ -27,16 +27,19 @@ const messageBodySchema = textSchema(MESSAGE_BODY_MAX);
 //   empty one.
 // - conversationId: a message to a chat that exists (groups always use this).
 // Strict objects: a body with both ids is rejected (400), not half-read.
+// replyToId (either kind): must be a text message in the same chat.
 export const sendMessageSchema = z.union([
   z.strictObject({
     toUserId: uuidSchema,
     clientMsgId: uuidSchema,
     body: messageBodySchema,
+    replyToId: ulidSchema.optional(), // a reply: the message it answers
   }),
   z.strictObject({
     conversationId: uuidSchema,
     clientMsgId: uuidSchema,
     body: messageBodySchema,
+    replyToId: ulidSchema.optional(), // a reply: the message it answers
   }),
 ]);
 

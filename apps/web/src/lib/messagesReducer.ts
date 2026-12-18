@@ -94,12 +94,19 @@ export function messagesReducer(
       return [...state, toUiMessage(message)]; // new: add at the bottom
     }
 
-    case 'edited':
+    case 'edited': {
       // only replaces, never adds: an edit of a message that isn't on
-      // screen (another chat, not loaded yet) changes nothing
-      return state.map((m) =>
-        m.id === action.message.id ? fromServer(action.message, m) : m,
-      );
+      // screen (another chat, not loaded yet) changes nothing.
+      // Replies quoting it show the new text too
+      const { message } = action;
+      return state.map((m) => {
+        if (m.id === message.id) return fromServer(message, m);
+        if (m.replyTo?.id === message.id && !m.replyTo.deleted) {
+          return { ...m, replyTo: { ...m.replyTo, body: message.body } };
+        }
+        return m;
+      });
+    }
 
     case 'reactionsChanged':
       return state.map((m) =>
@@ -107,7 +114,14 @@ export function messagesReducer(
       );
 
     case 'deleted':
-      return state.filter((m) => m.id !== action.messageId);
+      // gone; replies quoting it stay, and say it was deleted
+      return state.flatMap((m) =>
+        m.id === action.messageId
+          ? []
+          : m.replyTo?.id === action.messageId
+            ? [{ ...m, replyTo: { id: action.messageId, deleted: true } }]
+            : [m],
+      );
 
     case 'caughtUp':
       return action.replace

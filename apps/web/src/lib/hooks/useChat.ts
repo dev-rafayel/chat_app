@@ -303,6 +303,7 @@ export function useChat(myId: string | undefined, token: string | null) {
     target: SendTarget,
     clientMsgId: string,
     body: string,
+    replyToId?: string, // a reply: the message it answers
   ) {
     if (!token) return;
     const startedAt = performance.now();
@@ -311,6 +312,7 @@ export function useChat(myId: string | undefined, token: string | null) {
         ...target,
         clientMsgId,
         body,
+        ...(replyToId ? { replyToId } : {}),
       });
       dispatch({ type: 'sent', clientMsgId, message });
       // ids only, never the text. ms = how long the user saw "sending"
@@ -343,7 +345,8 @@ export function useChat(myId: string | undefined, token: string | null) {
     }
   }
 
-  function send(body: string) {
+  // replyTo: the message this one answers (its quote shows right away)
+  function send(body: string, replyTo?: UiMessage) {
     if (!active || !myId) return;
     const clientMsgId = crypto.randomUUID();
 
@@ -359,10 +362,18 @@ export function useChat(myId: string | undefined, token: string | null) {
         editedAt: null,
         status: 'sending',
         reactions: [],
+        ...(replyTo?.id && {
+          replyTo: {
+            id: replyTo.id,
+            deleted: false,
+            authorId: replyTo.authorId,
+            body: replyTo.body,
+          },
+        }),
       },
     });
 
-    deliver(targetOf(active), clientMsgId, body);
+    deliver(targetOf(active), clientMsgId, body, replyTo?.id);
   }
 
   function retry(clientMsgId: string) {
@@ -371,7 +382,7 @@ export function useChat(myId: string | undefined, token: string | null) {
 
     dispatch({ type: 'retrying', clientMsgId });
     logger.info('message retry', { clientMsgId });
-    deliver(targetOf(active), clientMsgId, failed.body);
+    deliver(targetOf(active), clientMsgId, failed.body, failed.replyTo?.id);
   }
 
   // for the socket events in page.tsx (message.updated / .reactions / .deleted)

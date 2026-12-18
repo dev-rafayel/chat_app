@@ -40,7 +40,11 @@ import { DELETE_REMOVED_GROUP_CONFIRM_TEXT, userPagePath } from '@/constants';
 import { errorContext, logger } from '@/lib/logger';
 import { formatLastSeen } from '@/lib/lastSeen';
 import { useNotifications } from '@/lib/hooks/useNotifications';
-import type { ConversationItem, GroupConversation } from '@/lib/types';
+import type {
+  ConversationItem,
+  GroupConversation,
+  UiMessage,
+} from '@/lib/types';
 import { nameOf, typingText } from '@/lib/users';
 
 export default function ChatPage() {
@@ -153,6 +157,35 @@ export default function ChatPage() {
   // the chat list: a direct chat with them, or a group they're in
   function actorOf(actorId: string) {
     return conversations.people.get(actorId) ?? null;
+  }
+
+  // anyone's name in the open chat, for quotes: "You", the other person of
+  // a direct chat, or a group member
+  function personName(userId: string) {
+    if (userId === user?.id) return 'You';
+    const person =
+      active?.type === 'direct' && active.user.id === userId
+        ? active.user
+        : actorOf(userId);
+    return person ? nameOf(person) : 'Someone';
+  }
+
+  // the message being answered, and its chat. Only shown while that chat is
+  // open; found in the loaded messages, so an edit shows and a delete ends it
+  const [replying, setReplying] = useState<{
+    chatId: string;
+    messageId: string;
+  } | null>(null);
+  const replyTo =
+    (replying?.chatId === active?.conversation?.id &&
+      messages.find((m) => m.id === replying?.messageId)) ||
+    null;
+
+  function startReply(message: UiMessage) {
+    const chatId = active?.conversation?.id;
+    if (!chatId || !message.id) return;
+    setEditing(null); // one at a time: answering or editing
+    setReplying({ chatId, messageId: message.id });
   }
 
   // a chat list row (or a notification's chat) was clicked: open it
@@ -494,7 +527,10 @@ export default function ChatPage() {
               hasOlder={hasOlder}
               loadingOlder={loadingOlder}
               onLoadOlder={loadOlder}
-              onStartEdit={setEditing}
+              onStartEdit={(m) => {
+                setReplying(null);
+                setEditing(m);
+              }}
               editingId={editing?.id}
               onDelete={(id) => {
                 if (editing?.id === id) setEditing(null);
@@ -503,6 +539,9 @@ export default function ChatPage() {
               focusId={focusMessageId}
               onFocused={() => setFocusMessageId(null)}
               onReact={react}
+              onReply={startReply}
+              onOpenQuote={setFocusMessageId}
+              personName={personName}
               readOnly={!!openGroup?.removed}
               loading={loadingHistory}
               authorName={
@@ -531,7 +570,18 @@ export default function ChatPage() {
                   edit(id, body);
                 }}
                 onCancelEdit={() => setEditing(null)}
-                onSend={send}
+                replyingTo={
+                  replyTo && {
+                    id: replyTo.id!,
+                    name: personName(replyTo.authorId),
+                    body: replyTo.body,
+                  }
+                }
+                onCancelReply={() => setReplying(null)}
+                onSend={(body) => {
+                  send(body, replyTo ?? undefined);
+                  setReplying(null);
+                }}
                 // a direct chat not saved yet has no id: no "typing" until
                 // its first message creates it
                 onTyping={() =>

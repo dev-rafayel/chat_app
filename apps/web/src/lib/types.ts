@@ -3,6 +3,7 @@ import type {
   LastMessage,
   MessageKind,
   MessageReaction,
+  ReplyPreview,
 } from '@chat/shared';
 
 // moved to shared (the chat service returns them); re-exported so the
@@ -65,6 +66,7 @@ export type UiMessage = {
   // it for good (403, e.g. blocked), so no Retry
   status: 'sending' | 'sent' | 'failed' | 'rejected';
   reactions: MessageReaction[];
+  replyTo?: ReplyPreview; // a reply: the quote of the message it answers
 };
 
 export type DirectConversation = Extract<Conversation, { type: 'direct' }>;

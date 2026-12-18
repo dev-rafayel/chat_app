@@ -44,7 +44,16 @@ export type ChatMessage = {
   // message.new / message.updated leave it out, and the client keeps what
   // it has. Reactions change only through message.reactions events.
   reactions?: MessageReaction[];
+  // the message this one answers (a quote above the bubble). Missing = not
+  // a reply. The quoted message can be deleted later: then deleted is true
+  // and only its id is left
+  replyTo?: ReplyPreview;
 };
+
+// What a reply shows of the message it answers
+export type ReplyPreview =
+  | { id: string; deleted: false; authorId: string; body: string }
+  | { id: string; deleted: true };
 
 export type MessageReaction = {
   emoji: string;

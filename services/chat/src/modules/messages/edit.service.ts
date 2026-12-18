@@ -10,7 +10,7 @@ import { db } from '../../db/client.js';
 import { messages } from '../../db/schema.js';
 import { publishToParticipants } from '../../utils/deliver.js';
 import { MESSAGE_NOT_FOUND } from './messages.constants.js';
-import { toChatMessage } from './messages.mapper.js';
+import { toChatMessageWithReply } from './replies.service.js';
 
 // PATCH /messages/:messageId: save the new text, then tell both people live
 export async function editMessage(
@@ -48,7 +48,8 @@ async function saveEdit(
   if (!edited) {
     throw new AppError(MESSAGE_NOT_FOUND, 404);
   }
-  return toChatMessage(edited);
+  // the quote too: message.updated replaces the whole message on screen
+  return toChatMessageWithReply(db, edited);
 }
 
 // To both people in the chat: the other one, and the author's other tabs.

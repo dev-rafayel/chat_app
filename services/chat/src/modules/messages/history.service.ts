@@ -11,7 +11,7 @@ import {
   CONVERSATION_NOT_FOUND,
   REMOVED_FROM_GROUP,
 } from './messages.constants.js';
-import { toChatMessage } from './messages.mapper.js';
+import { toChatMessages } from './replies.service.js';
 import type { HistoryQuery } from './messages.types.js';
 import { getReactions } from './reaction.service.js';
 
@@ -73,7 +73,7 @@ export async function getHistory(
     .orderBy(desc(messages.id)) // newest first
     .limit(limit + 1); // +1: tells us if there are more
 
-  const page = toPage(rows, limit);
+  const page = await toPage(rows, limit);
 
   // + their reactions
   const reactions = await getReactions(page.messages.map((m) => m.id));
@@ -84,12 +84,13 @@ export async function getHistory(
 }
 
 // limit + 1 rows (newest first) -> one page (oldest first) + the cursor
-function toPage(rows: Message[], limit: number): MessagesPage {
+// (+ the quotes of replies)
+async function toPage(rows: Message[], limit: number): Promise<MessagesPage> {
   const page = rows.slice(0, limit);
   const hasMore = rows.length > limit;
 
   return {
     nextCursor: hasMore ? page[page.length - 1]!.id : null, // oldest one sent
-    messages: page.reverse().map(toChatMessage), // oldest → newest
+    messages: await toChatMessages(db, page.reverse()), // oldest → newest
   };
 }

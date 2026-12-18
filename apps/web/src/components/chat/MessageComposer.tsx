@@ -1,4 +1,10 @@
-import { useRef, useState, type KeyboardEvent, type SubmitEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type SubmitEvent,
+} from 'react';
 import { usePopover } from '@/lib/hooks/usePopover';
 import { EmojiPickerPanel } from './EmojiPickerPanel';
 import { SmileyIcon } from './SmileyIcon';
@@ -10,6 +16,8 @@ export function MessageComposer({
   editing,
   onEdit,
   onCancelEdit,
+  replyingTo,
+  onCancelReply,
   disabled,
 }: MessageComposerProps) {
   const [draft, setDraft] = useState(editing?.body ?? '');
@@ -22,6 +30,12 @@ export function MessageComposer({
   } = usePopover();
 
   const body = draft.trim();
+
+  // "Reply" was pressed: start typing right away (the draft is kept)
+  const replyId = replyingTo?.id;
+  useEffect(() => {
+    if (replyId) inputRef.current?.focus();
+  }, [replyId]);
 
   function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault(); // stop the browser from reloading the page
@@ -40,7 +54,9 @@ export function MessageComposer({
 
   function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     // with the emoji picker open, Escape only closes the picker
-    if (e.key === 'Escape' && editing && !pickerOpen) onCancelEdit?.();
+    if (e.key !== 'Escape' || pickerOpen) return;
+    if (editing) onCancelEdit?.();
+    else if (replyingTo) onCancelReply?.();
   }
 
   // Puts the emoji where the cursor is (replacing selected text), then
@@ -71,6 +87,24 @@ export function MessageComposer({
             type="button"
             onClick={onCancelEdit}
             aria-label="Cancel editing"
+            className="ml-2 shrink-0 cursor-pointer px-1 text-zinc-500 hover:text-zinc-900"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      {replyingTo && !editing && (
+        <div className="flex items-center justify-between px-4 pt-2 text-xs text-zinc-500">
+          <span className="truncate">
+            Replying to{' '}
+            <span className="font-medium text-zinc-700">{replyingTo.name}</span>
+            : <span className="text-zinc-700">{replyingTo.body}</span>
+          </span>
+          <button
+            type="button"
+            onClick={onCancelReply}
+            aria-label="Cancel reply"
             className="ml-2 shrink-0 cursor-pointer px-1 text-zinc-500 hover:text-zinc-900"
           >
             ✕

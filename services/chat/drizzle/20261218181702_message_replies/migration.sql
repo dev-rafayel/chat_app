@@ -1,0 +1,2 @@
+ALTER TABLE "chat"."messages" ADD COLUMN "reply_to_id" text;--> statement-breakpoint
+ALTER TABLE "chat"."messages" ADD CONSTRAINT "messages_reply_text_only" CHECK ("reply_to_id" IS NULL OR "kind" = 'text');

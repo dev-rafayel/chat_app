@@ -99,6 +99,10 @@ export const messages = chatSchema.table(
       .defaultNow(),
     editedAt: timestamp('edited_at', { withTimezone: true }),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    // a reply: the message it answers (same chat, kind 'text'). No foreign
+    // key: deleting that message removes its row, and the reply keeps the
+    // id to show "Deleted message"
+    replyToId: text('reply_to_id'),
   },
   (t) => [
     unique('messages_author_client_msg_unique').on(t.authorId, t.clientMsgId),
@@ -120,6 +124,11 @@ export const messages = chatSchema.table(
         WHEN 'member_left' THEN ${t.body} = '' AND ${t.userIds} IS NULL
         ELSE ${t.body} = '' AND cardinality(${t.userIds}) >= 1
       END`,
+    ),
+    // only text can be a reply (a line answers nothing)
+    check(
+      'messages_reply_text_only',
+      sql`${t.replyToId} IS NULL OR ${t.kind} = 'text'`,
     ),
     index('messages_conversation_idx').on(t.conversationId, t.id.desc()),
   ],
