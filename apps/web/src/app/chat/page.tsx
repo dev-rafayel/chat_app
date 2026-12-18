@@ -24,6 +24,7 @@ import { handleChatEvent } from '@/lib/chatEvents';
 import { WelcomeName } from '@/components/chat/WelcomeName';
 import { Sidebar } from '@/components/chat/Sidebar';
 import { ProfilePanel } from '@/components/chat/ProfilePanel';
+import { AccountPanel } from '@/components/chat/AccountPanel';
 import { GroupInfoModal } from '@/components/chat/GroupInfoModal';
 import { useRouter } from 'next/navigation';
 import { addGroupMembers, leaveGroup, removeGroupMember } from '@/lib/api';
@@ -379,6 +380,7 @@ export default function ChatPage() {
             user={user}
             accessToken={accessToken}
             onClose={() => setSettingsView(null)}
+            onLogout={logout}
           />
         ) : rightPanel === 'favorites' ? (
           <FavoritesPanel
@@ -398,6 +400,11 @@ export default function ChatPage() {
             accessToken={accessToken}
             blockedIds={blocks.ids}
             onUnblock={blocks.unblock}
+            onClose={() => setSettingsView(null)}
+          />
+        ) : rightPanel === 'account' ? (
+          <AccountPanel
+            onLogout={logout}
             onClose={() => setSettingsView(null)}
           />
         ) : active && headerProps ? (
