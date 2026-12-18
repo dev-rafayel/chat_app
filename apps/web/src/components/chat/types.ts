@@ -113,6 +113,8 @@ export type GroupInfoModalProps = {
   // the people you could add (your direct chats); members are left out here
   contacts: SearchUser[];
   onOpenUser: (userId: string) => void; // a member was clicked
+  // under a member's name: online / last seen … / @username if unknown
+  statusOf: (person: SearchUser) => string;
   // admin only (conversation.ownerId === myId); both throw on failure
   onAddMembers: (userIds: string[]) => Promise<void>;
   onRemoveMember: (userId: string) => Promise<void>;
@@ -233,6 +235,7 @@ export type PanelHeaderProps = {
 // avatar + name + @username (your row in Settings, a row in Favorites)
 export type PersonInfoProps = {
   user: { displayName: string | null; username: string };
+  subtitle?: string; // under the name; @username if not given
 };
 
 export type StarIconProps = {
