@@ -31,7 +31,11 @@ export type MessagesAction =
       reactions: MessageReaction[];
     }
   // DELETE response or socket message.deleted
-  | { type: 'deleted'; messageId: string };
+  | { type: 'deleted'; messageId: string }
+  // after a reconnect: the newest page again, to pick up what was missed.
+  // replace: the page doesn't reach what's on screen (more than a page was
+  // missed), so it replaces the saved messages instead of merging
+  | { type: 'caughtUp'; messages: ChatMessage[]; replace: boolean };
 
 // Pure: the same list + action always gives the same new list. No API
 // calls, no logging, no awaiting: useChat does those, then dispatches.
@@ -105,6 +109,14 @@ export function messagesReducer(
     case 'deleted':
       return state.filter((m) => m.id !== action.messageId);
 
+    case 'caughtUp':
+      return action.replace
+        ? [
+            ...action.messages.map(toUiMessage),
+            ...unsent(state, action.messages),
+          ]
+        : mergeNewest(state, action.messages);
+
     default: {
       // if a new action type is added to MessagesAction without a case
       // here, this line stops compiling
@@ -138,4 +150,58 @@ function replaceByClientMsgId(
 function onlyNew(page: ChatMessage[], known: UiMessage[]): UiMessage[] {
   const seen = new Set(known.map((m) => m.clientMsgId));
   return page.filter((m) => !seen.has(m.clientMsgId)).map(toUiMessage);
+}
+
+// Does the newest page connect to what's on screen, so merging leaves no
+// hole? Yes if it reaches the chat's start (complete), or its oldest message
+// is one we already have.
+export function pageConnects(
+  state: UiMessage[],
+  page: ChatMessage[],
+  complete: boolean,
+): boolean {
+  if (complete) return true;
+  const oldest = page[0]?.id;
+  return !!oldest && state.some((m) => m.id === oldest);
+}
+
+// Bubbles the server doesn't have yet (sending / failed), unless the page
+// shows it saved them after all
+function unsent(state: UiMessage[], page: ChatMessage[]): UiMessage[] {
+  const saved = new Set(page.map((m) => m.clientMsgId));
+  return state.filter((m) => !m.id && !saved.has(m.clientMsgId));
+}
+
+// The newest page merged into what's on screen (it connects: pageConnects).
+// Within the page's range the page is the truth:
+// - in both: the page's copy (edits and reactions that were missed)
+// - only on screen: deleted while we were away, dropped
+// - only in the page: new, added in order
+// Older messages (above the page) and unsent bubbles stay as they are.
+function mergeNewest(state: UiMessage[], page: ChatMessage[]): UiMessage[] {
+  const fresh = new Map(page.map((m) => [m.clientMsgId, m]));
+  // ULIDs sort by time: "id >= oldest" = inside the page's range. An empty
+  // page (it reaches the start): every saved message is in range
+  const oldest = page[0]?.id ?? '';
+
+  const saved: UiMessage[] = [];
+  const pending: UiMessage[] = [];
+  for (const m of state) {
+    const copy = fresh.get(m.clientMsgId);
+    if (copy) {
+      saved.push(fromServer(copy, m));
+      fresh.delete(m.clientMsgId);
+    } else if (!m.id) {
+      pending.push(m); // not saved yet: still on its way
+    } else if (m.id < oldest) {
+      saved.push(m); // older than the page: nothing to compare with
+    }
+    // else: in the page's range but not in it = deleted
+  }
+
+  const added = [...fresh.values()].map(toUiMessage);
+  const ordered = [...saved, ...added].sort((a, b) =>
+    a.id! < b.id! ? -1 : a.id! > b.id! ? 1 : 0,
+  );
+  return [...ordered, ...pending];
 }

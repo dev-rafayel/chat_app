@@ -1,4 +1,4 @@
-import { useReducer, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import type { ChatMessage, MessageReaction } from '@chat/shared';
 import {
   deleteMessage,
@@ -11,7 +11,7 @@ import {
 } from '@/lib/api';
 import { ApiError } from '@/lib/apiError';
 import { errorContext, logger } from '@/lib/logger';
-import { messagesReducer } from '@/lib/messagesReducer';
+import { messagesReducer, pageConnects } from '@/lib/messagesReducer';
 import type {
   ActiveChat,
   DirectConversation,
@@ -58,6 +58,13 @@ export function useChat(myId: string | undefined, token: string | null) {
   // started with: if a different chat was opened since, it's thrown away
   // instead of showing one person's messages in someone else's chat.
   const openSeq = useRef(0);
+
+  // the messages as of the last render, for code that runs after an await
+  // (this render's `messages` may be old by then)
+  const messagesRef = useRef(messages);
+  useEffect(() => {
+    messagesRef.current = messages;
+  });
 
   // a different chat is opening: forget the previous one's messages and
   // paging. Returns this open's number (see openSeq)
@@ -174,6 +181,40 @@ export function useChat(myId: string | undefined, token: string | null) {
         loadingOlderRef.current = false;
         setLoadingOlder(false);
       }
+    }
+  }
+
+  // After a reconnect: fetch the open chat's newest page again and merge it
+  // in, so messages, edits, reactions and deletes sent while the socket was
+  // down show up. If more than a page was missed, the page replaces what's
+  // on screen and paging starts over from it.
+  async function catchUp() {
+    const conversationId = active?.conversation?.id;
+    if (!token || !conversationId) return; // nothing open, or a new empty DM
+    const seq = openSeq.current;
+
+    try {
+      const page = await getMessages(token, conversationId);
+      if (seq !== openSeq.current) return; // another chat was opened meanwhile
+
+      const complete = page.nextCursor === null;
+      const replace = !pageConnects(
+        messagesRef.current,
+        page.messages,
+        complete,
+      );
+      if (replace) {
+        // like opening it again: an older page still loading is thrown away
+        // (it would land above a hole), and "load older" starts from here
+        openSeq.current += 1;
+        loadingOlderRef.current = false;
+        setLoadingOlder(false);
+        setNextCursor(page.nextCursor);
+      }
+      dispatch({ type: 'caughtUp', messages: page.messages, replace });
+    } catch (err) {
+      // the chat still works; the next reconnect (or reopening it) retries
+      logger.warn('catch-up failed', { conversationId, ...errorContext(err) });
     }
   }
 
@@ -364,6 +405,7 @@ export function useChat(myId: string | undefined, token: string | null) {
     selectUser,
     selectGroup,
     loadOlder,
+    catchUp,
     send,
     receive,
     retry,

@@ -7,7 +7,7 @@ import { useFavorites } from '@/lib/hooks/useFavorites';
 import { useBlocks } from '@/lib/hooks/useBlocks';
 import { BlockedBar } from '@/components/chat/BlockedBar';
 import type { AppNotification } from '@chat/shared';
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Spinner } from '@/components/ui/Spinner';
 import { ChatHeader } from '@/components/chat/ChatHeader';
 import { MessageList } from '@/components/chat/MessageList';
@@ -59,6 +59,7 @@ export default function ChatPage() {
     selectUser,
     selectGroup,
     loadOlder,
+    catchUp,
     send,
     receive,
     retry,
@@ -209,7 +210,7 @@ export default function ChatPage() {
 
   // every live event goes through handleChatEvent (lib/chatEvents.ts),
   // with what it needs from this page
-  const { sendEvent, connected } = useChatSocket(accessToken, (e) =>
+  const { sendEvent, connected, reconnects } = useChatSocket(accessToken, (e) =>
     handleChatEvent(e, {
       myId: user?.id,
       openConversationId: active?.conversation?.id,
@@ -237,6 +238,21 @@ export default function ChatPage() {
       openNotification,
     }),
   );
+
+  // After a reconnect, live events from while the socket was down are lost:
+  // fetch the chat list and the open chat again. Through a ref: the effect
+  // must run once per reconnect, not whenever these functions change (they
+  // are new on every render)
+  const catchUpRef = useRef(() => {});
+  useEffect(() => {
+    catchUpRef.current = () => {
+      conversations.refresh();
+      void catchUp();
+    };
+  });
+  useEffect(() => {
+    if (reconnects > 0) catchUpRef.current(); // 0: the first connect, nothing missed
+  }, [reconnects]);
 
   useEffect(() => {
     if (!connected) {
