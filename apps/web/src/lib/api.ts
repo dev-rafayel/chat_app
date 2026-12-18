@@ -169,6 +169,19 @@ export function updateAccount(
 }
 
 // Settings → Privacy; answers with your whole profile, saved
+// Settings → Account. Other devices are logged out, this one stays.
+export function changePassword(
+  accessToken: string,
+  currentPassword: string,
+  newPassword: string,
+) {
+  return api<void>('/auth/change-password', {
+    method: 'POST',
+    token: accessToken,
+    body: { currentPassword, newPassword },
+  });
+}
+
 export function updatePrivacy(accessToken: string, showOnline: boolean) {
   return api<{ user: Profile }>('/auth/me', {
     method: 'PATCH',

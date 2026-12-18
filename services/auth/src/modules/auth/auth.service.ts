@@ -6,15 +6,18 @@ import type {
   RegisterInput,
   LoginInput,
   UpdateMeInput,
+  ChangePasswordInput,
 } from './auth.schemas.js';
 import { hashToken } from './tokens.js';
-import { and, eq, isNotNull, isNull, sql, inArray } from 'drizzle-orm';
+import { hashPassword } from './password/utils.js';
+import { and, eq, isNotNull, isNull, ne, sql, inArray } from 'drizzle-orm';
 import { issueTokens } from './tokens.js';
 import {
   ACCOUNT_NOT_ACTIVATED,
   ACCOUNT_NOT_ACTIVATED_CODE,
   DUPLICATE_MESSAGES,
   PHONE_NOT_FOUND,
+  WRONG_CURRENT_PASSWORD,
   publicUserFields,
   searchUserFields,
 } from './constants.js';
@@ -167,6 +170,49 @@ export async function refreshSession(rawToken: string) {
     throw new AppError('Invalid refresh token', 401);
   }
   return issueTokens(user);
+}
+
+// Logged in: the current password proves it's really them (not someone at
+// an unlocked computer). Every OTHER session is logged out; this one stays.
+// currentRawToken: this browser's refresh cookie (undefined = log out all).
+export async function changePassword(
+  userId: string,
+  input: ChangePasswordInput,
+  currentRawToken: string | undefined,
+) {
+  const [user] = await db
+    .select({ passwordHash: users.passwordHash })
+    .from(users)
+    .where(and(eq(users.id, userId), isNull(users.deletedAt)));
+
+  if (!user) {
+    throw new AppError('User not found', 404);
+  }
+  if (!(await bcrypt.compare(input.currentPassword, user.passwordHash))) {
+    throw new AppError(WRONG_CURRENT_PASSWORD, 400);
+  }
+
+  const passwordHash = await hashPassword(input.newPassword);
+  const currentHash = currentRawToken ? hashToken(currentRawToken) : null;
+
+  // both or neither: a new password with old sessions still open is unsafe
+  await db.transaction(async (tx) => {
+    await tx
+      .update(users)
+      .set({ passwordHash, updatedAt: new Date() })
+      .where(eq(users.id, userId));
+
+    await tx
+      .update(refreshTokens)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(
+          eq(refreshTokens.userId, userId),
+          isNull(refreshTokens.revokedAt),
+          currentHash ? ne(refreshTokens.tokenHash, currentHash) : undefined,
+        ),
+      );
+  });
 }
 
 export async function getUserById(userId: string) {
