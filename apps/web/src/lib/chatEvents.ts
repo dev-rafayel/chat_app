@@ -36,6 +36,7 @@ export type ChatEventContext = {
     | 'onRenamed'
     | 'onAdminChanged'
     | 'onAdminDismissed'
+    | 'onMuted'
   >;
   typing: Pick<ReturnType<typeof useTyping>, 'onTyping' | 'clear'>;
   presence: Pick<ReturnType<typeof usePresence>, 'onPresence'>;
@@ -132,6 +133,11 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
       // by the admin: it stays open, read-only (the list says so once it's
       // fetched again)
       if (e.userId === ctx.myId && !e.removed) ctx.chat.close(e.conversationId);
+      return;
+
+    // you muted / unmuted a chat in another tab
+    case 'conversation.muted':
+      ctx.conversations.onMuted(e.conversationId, e.muted);
       return;
 
     case 'conversation.read':

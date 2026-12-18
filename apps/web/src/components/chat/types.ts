@@ -131,6 +131,10 @@ export type ChatHeaderProps = {
   // groups only: the ⓘ button that shows the group's info
   infoOpen?: boolean; // the info column is open: the button looks pressed
   onToggleInfo?: () => void;
+  // a saved chat you're in: the bell (crossed out when muted). Missing for
+  // a direct chat not saved yet, or a group you were removed from
+  muted?: boolean;
+  onToggleMute?: () => void;
 };
 
 // find someone by phone to put in a group (New group, Add members)

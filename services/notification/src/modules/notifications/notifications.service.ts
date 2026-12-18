@@ -19,16 +19,22 @@ import type { ListNotificationsQuery } from './notifications.types.js';
 const listPosition = sql`(${notifications.createdAt}, ${notifications.id})`;
 
 // message.created -> a notification for each recipient (everyone in the
-// chat but the author): "mention" for those it @mentions, else dm_received. The same event can arrive twice: the unique
+// chat but the author): "mention" for those it @mentions, else dm_received.
+// Recipients who muted the chat get none, unless it @mentions them. The same event can arrive twice: the unique
 // (message_id, user_id, type, actor_id) index makes a repeat insert skip the rows that
 // exist. Returns the new rows ([] if they all existed).
 export async function addMessageNotification(
   event: MessageCreatedKafkaEvent,
 ): Promise<Notification[]> {
+  const notified = event.recipientIds.filter(
+    (id) => !event.mutedIds.includes(id) || event.mentionIds.includes(id),
+  );
+  if (notified.length === 0) return []; // everyone muted it
+
   return db
     .insert(notifications)
     .values(
-      event.recipientIds.map((userId) => ({
+      notified.map((userId) => ({
         userId,
         type: event.mentionIds.includes(userId)
           ? ('mention' as const)

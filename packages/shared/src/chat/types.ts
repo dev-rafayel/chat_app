@@ -4,6 +4,7 @@ import type {
   createGroupSchema,
   renameGroupSchema,
   makeAdminSchema,
+  muteSchema,
 } from './conversations.js';
 import type { editMessageSchema, sendMessageSchema } from './messages.js';
 
@@ -74,6 +75,7 @@ export type CreateGroupInput = z.infer<typeof createGroupSchema>;
 export type AddMembersInput = z.infer<typeof addMembersSchema>;
 export type RenameGroupInput = z.infer<typeof renameGroupSchema>;
 export type MakeAdminInput = z.infer<typeof makeAdminSchema>;
+export type MuteInput = z.infer<typeof muteSchema>;
 
 // Response of GET /conversations/:conversationId/messages
 export type MessagesPage = {
@@ -98,6 +100,8 @@ type ConversationBase = {
   createdAt: string;
   lastMessage: LastMessage | null; // null until the first message is saved
   unreadCount: number;
+  // you muted it: no notifications from it (a mention still gets through)
+  muted: boolean;
 };
 
 // A chat in GET /conversations. `type` says which kind:

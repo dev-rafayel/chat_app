@@ -104,6 +104,7 @@ export default function ChatPage() {
     onRenamed,
     onAdminChanged,
     onAdminDismissed,
+    onMuted,
     ...conversations
   } = useConversations(accessToken);
 
@@ -150,9 +151,11 @@ export default function ChatPage() {
   const notifications = useNotifications(accessToken);
   // the badge on the Chats tab: chats (people) with something unread,
   // counted from the full list, not the search-filtered one
+  // (muted chats don't count: they don't ask for attention)
   const unreadChats =
-    conversations.items?.filter((i) => i.conversation.unreadCount > 0).length ??
-    0;
+    conversations.items?.filter(
+      (i) => i.conversation.unreadCount > 0 && !i.conversation.muted,
+    ).length ?? 0;
 
   // the person behind a notification (or a group message), if they're in
   // the chat list: a direct chat with them, or a group they're in
@@ -336,6 +339,7 @@ export default function ChatPage() {
         onRenamed,
         onAdminChanged,
         onAdminDismissed,
+        onMuted,
       },
       typing,
       presence: { onPresence },
@@ -404,8 +408,26 @@ export default function ChatPage() {
         : [],
     ) ?? [];
 
+  // the bell in the header: the open chat as the list has it (whether it's
+  // muted lives there). None for a direct chat not saved yet, or a group
+  // you were removed from
+  const openListed = active?.conversation
+    ? conversations.items?.find(
+        (i) => i.conversation.id === active.conversation!.id,
+      )?.conversation
+    : undefined;
+  const muteProps =
+    openListed && !openGroup?.removed
+      ? {
+          muted: openListed.muted,
+          onToggleMute: () =>
+            void conversations.setMuted(openListed.id, !openListed.muted),
+        }
+      : {};
+
   const headerProps = openGroup
     ? {
+        ...muteProps,
         title: openGroup.title,
         status: openGroup.removed
           ? 'You were removed'
@@ -415,6 +437,7 @@ export default function ChatPage() {
       }
     : active?.type === 'direct'
       ? {
+          ...muteProps,
           title: nameOf(active.user),
           // typing… beats online, online beats last seen, then @username
           status: directStatus(active.user),

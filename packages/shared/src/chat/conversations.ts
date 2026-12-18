@@ -39,3 +39,9 @@ export const makeAdminSchema = z.object({
 export const renameGroupSchema = z.object({
   title: textSchema(GROUP_TITLE_MAX),
 });
+
+// Request body of PUT /conversations/:conversationId/mute: true = no
+// notifications from this chat (except when someone @mentions you)
+export const muteSchema = z.object({
+  muted: z.boolean(),
+});

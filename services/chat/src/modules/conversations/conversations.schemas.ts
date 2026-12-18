@@ -3,6 +3,7 @@ import {
   createGroupSchema,
   renameGroupSchema,
   makeAdminSchema,
+  muteSchema,
   ulidSchema,
   uuidSchema,
 } from '@chat/shared';
@@ -58,4 +59,9 @@ export const makeAdminRequestSchema = z.object({
 
 export const dismissAdminSchema = z.object({
   params: z.object({ conversationId: uuidSchema, userId: uuidSchema }),
+});
+
+export const muteRequestSchema = z.object({
+  params: z.object({ conversationId: uuidSchema }),
+  body: muteSchema,
 });

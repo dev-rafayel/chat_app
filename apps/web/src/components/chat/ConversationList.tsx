@@ -5,6 +5,7 @@ import { groupLineText } from '@/lib/messages';
 import { ConversationListSkeleton } from './ConversationListSkeleton';
 import type { ConversationListProps } from './types';
 import { nameOf } from '@/lib/users';
+import { BellIcon } from './BellIcon';
 import { GroupIcon } from './GroupIcon';
 
 // today: "14:05"; earlier: "Dec 3"
@@ -150,14 +151,22 @@ export function ConversationList({
               <span className="flex shrink-0 flex-col items-end gap-1">
                 {/* null until the first message is saved */}
                 {conversation.lastMessageAt && (
-                  <span className="text-xs text-zinc-400">
+                  <span className="flex items-center gap-1 text-xs text-zinc-400">
+                    {conversation.muted && (
+                      <span aria-label="muted" title="Muted">
+                        <BellIcon off className="h-3 w-3" />
+                      </span>
+                    )}
                     {formatWhen(conversation.lastMessageAt)}
                   </span>
                 )}
+                {/* muted: grey, it doesn't ask for attention */}
                 {unread > 0 && (
                   <span
                     aria-label={`${unread > 9 ? 'more than 9' : unread} unread`}
-                    className="min-w-5 rounded-full bg-zinc-900 px-1.5 text-center text-xs leading-5 font-medium text-white"
+                    className={`min-w-5 rounded-full px-1.5 text-center text-xs leading-5 font-medium text-white ${
+                      conversation.muted ? 'bg-zinc-400' : 'bg-zinc-900'
+                    }`}
                   >
                     {unread > 9 ? '9+' : unread}
                   </span>

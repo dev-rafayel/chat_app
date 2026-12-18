@@ -410,6 +410,20 @@ export function getBlocks(token: string) {
   return api<{ userIds: string[] }>('/blocks', { token });
 }
 
+// turn a chat's notifications off (muted: true) or back on (204). Your
+// other tabs get conversation.muted
+export function setConversationMuted(
+  token: string,
+  conversationId: string,
+  muted: boolean,
+) {
+  return api<void>(`/conversations/${conversationId}/mute`, {
+    method: 'PUT',
+    token,
+    body: { muted },
+  });
+}
+
 export function blockUser(token: string, userId: string) {
   return api<void>(`/blocks/${userId}`, { method: 'PUT', token });
 }

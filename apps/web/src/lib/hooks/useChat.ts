@@ -533,6 +533,7 @@ function newDirectConversation(
     otherUserId,
     lastMessageAt: message.createdAt,
     createdAt: message.createdAt,
+    muted: false, // brand new: nobody muted it yet
     lastMessage: {
       id: message.id,
       body: message.body,

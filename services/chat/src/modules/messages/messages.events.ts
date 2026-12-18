@@ -15,6 +15,7 @@ import type { Message } from '../../db/schema.js';
 export function messageCreatedEvent(
   message: Message,
   recipientIds: string[],
+  mutedIds: string[] = [],
 ): MessageCreatedKafkaEvent {
   return {
     eventId: randomUUID(),
@@ -26,6 +27,7 @@ export function messageCreatedEvent(
     recipientIds,
     preview: toPreview(message.body),
     mentionIds: message.mentionIds ?? [],
+    mutedIds,
   };
 }
 

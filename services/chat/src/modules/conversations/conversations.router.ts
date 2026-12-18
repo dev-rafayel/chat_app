@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { validate } from '@chat/shared/http';
 import { authenticate } from '../../middleware/authenticate.js';
+import { setMuted } from './mute.service.js';
 import {
   conversationWithUserSchema,
   createConversationSchema,
@@ -12,6 +13,7 @@ import {
   renameGroupRequestSchema,
   makeAdminRequestSchema,
   dismissAdminSchema,
+  muteRequestSchema,
 } from './conversations.schemas.js';
 import {
   createConversation,
@@ -216,6 +218,26 @@ conversationRouter.delete(
       'group admin dismissed',
     );
     res.json({ conversation });
+  },
+);
+
+// PUT /conversations/:conversationId/mute { muted } -> 204. Only for you:
+// no notifications from this chat while muted (@mentions still come).
+// 404 if you're not in it
+conversationRouter.put(
+  '/:conversationId/mute',
+  authenticate,
+  validate(muteRequestSchema),
+  async (req, res) => {
+    const myId = req.user!.userId;
+    const { conversationId } = req.params as { conversationId: string };
+
+    await setMuted(myId, conversationId, req.body);
+    req.log.info(
+      { conversationId, userId: myId, muted: req.body.muted },
+      'conversation mute set',
+    );
+    res.status(204).end();
   },
 );
 
