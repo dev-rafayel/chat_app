@@ -141,7 +141,7 @@ export function PhoneField({
           autoComplete="tel-national"
           required
           maxLength={24}
-          placeholder="91 234567"
+          placeholder="Phone"
           value={number}
           onChange={(e) => handleNumber(e.target.value)}
           onKeyDown={(e) => {

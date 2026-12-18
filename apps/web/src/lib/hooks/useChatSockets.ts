@@ -12,6 +12,7 @@ export function useChatSocket(
   onEvent: (event: ServerEvent) => void,
 ) {
   const [connected, setConnected] = useState(false);
+  const [reconnects, setReconnects] = useState(0);
   // the newest onEvent, read when an event arrives
   const onEventRef = useRef(onEvent);
   useEffect(() => {
@@ -29,6 +30,7 @@ export function useChatSocket(
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     let retryDelay = FIRST_RETRY_MS;
     let stopped = false; // set by the cleanup: logout, leaving the page, token change
+    let everOpened = false;
 
     function scheduleReconnect() {
       if (stopped) return;
@@ -54,6 +56,8 @@ export function useChatSocket(
 
       ws.onopen = () => {
         retryDelay = FIRST_RETRY_MS;
+        if (everOpened) setReconnects((n) => n + 1);
+        everOpened = true;
         setConnected(true);
       };
 
@@ -104,5 +108,5 @@ export function useChatSocket(
     }
   }, []);
 
-  return { sendEvent, connected };
+  return { sendEvent, connected, reconnects };
 }

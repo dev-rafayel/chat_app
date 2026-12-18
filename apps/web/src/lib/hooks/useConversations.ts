@@ -115,10 +115,16 @@ export function useConversations(token: string | null) {
     }
   }
 
+  // fetch the list again: previews, unread counts, and chats that appeared
+  // or went away (also after a reconnect: events were missed meanwhile)
+  function refresh() {
+    setReloadKey((k) => k + 1);
+  }
+
   // you were added to a new group (or made one, in another tab): fetch the
   // list again, which also loads its members' names
   function onCreated() {
-    setReloadKey((k) => k + 1);
+    refresh();
   }
 
   function onMessage(message: ChatMessage, countAsUnread: boolean) {
@@ -246,5 +252,6 @@ export function useConversations(token: string | null) {
     onMemberLeft,
     onRenamed,
     loadPeople,
+    refresh,
   };
 }

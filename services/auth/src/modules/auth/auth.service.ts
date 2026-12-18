@@ -6,15 +6,18 @@ import type {
   RegisterInput,
   LoginInput,
   UpdateMeInput,
+  ChangePasswordInput,
 } from './auth.schemas.js';
 import { hashToken } from './tokens.js';
-import { and, eq, isNotNull, isNull, sql, inArray } from 'drizzle-orm';
+import { hashPassword } from './password/utils.js';
+import { and, eq, isNotNull, isNull, ne, sql, inArray } from 'drizzle-orm';
 import { issueTokens } from './tokens.js';
 import {
   ACCOUNT_NOT_ACTIVATED,
   ACCOUNT_NOT_ACTIVATED_CODE,
   DUPLICATE_MESSAGES,
   PHONE_NOT_FOUND,
+  WRONG_CURRENT_PASSWORD,
   publicUserFields,
   searchUserFields,
 } from './constants.js';
@@ -28,6 +31,20 @@ import { setShowOnline } from './privacy.js';
 function isUniqueViolation(error: unknown): boolean {
   const err = error as { code?: string; cause?: { code?: string } };
   return err?.code === '23505' || err?.cause?.code === '23505';
+}
+
+// a unique rule was broken (register, PATCH /me): 409 saying which one
+function throwIfDuplicate(error: unknown): void {
+  if (!isUniqueViolation(error)) return;
+  const err = error as {
+    constraint?: string;
+    cause?: { constraint?: string };
+  };
+  const constraint = err.constraint ?? err.cause?.constraint ?? '';
+  throw new AppError(
+    DUPLICATE_MESSAGES[constraint] ?? 'Account already exists',
+    409,
+  );
 }
 
 // Creates the account NOT activated, and emails an activation link.
@@ -55,17 +72,7 @@ export async function registerUser(input: RegisterInput) {
       return { user: user!, link };
     }));
   } catch (error) {
-    if (isUniqueViolation(error)) {
-      const err = error as {
-        constraint?: string;
-        cause?: { constraint?: string };
-      };
-      const constraint = err.constraint ?? err.cause?.constraint ?? '';
-      throw new AppError(
-        DUPLICATE_MESSAGES[constraint] ?? 'Account already exists',
-        409,
-      );
-    }
+    throwIfDuplicate(error);
     throw error;
   }
 
@@ -165,6 +172,49 @@ export async function refreshSession(rawToken: string) {
   return issueTokens(user);
 }
 
+// Logged in: the current password proves it's really them (not someone at
+// an unlocked computer). Every OTHER session is logged out; this one stays.
+// currentRawToken: this browser's refresh cookie (undefined = log out all).
+export async function changePassword(
+  userId: string,
+  input: ChangePasswordInput,
+  currentRawToken: string | undefined,
+) {
+  const [user] = await db
+    .select({ passwordHash: users.passwordHash })
+    .from(users)
+    .where(and(eq(users.id, userId), isNull(users.deletedAt)));
+
+  if (!user) {
+    throw new AppError('User not found', 404);
+  }
+  if (!(await bcrypt.compare(input.currentPassword, user.passwordHash))) {
+    throw new AppError(WRONG_CURRENT_PASSWORD, 400);
+  }
+
+  const passwordHash = await hashPassword(input.newPassword);
+  const currentHash = currentRawToken ? hashToken(currentRawToken) : null;
+
+  // both or neither: a new password with old sessions still open is unsafe
+  await db.transaction(async (tx) => {
+    await tx
+      .update(users)
+      .set({ passwordHash, updatedAt: new Date() })
+      .where(eq(users.id, userId));
+
+    await tx
+      .update(refreshTokens)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(
+          eq(refreshTokens.userId, userId),
+          isNull(refreshTokens.revokedAt),
+          currentHash ? ne(refreshTokens.tokenHash, currentHash) : undefined,
+        ),
+      );
+  });
+}
+
 export async function getUserById(userId: string) {
   const [user] = await db
     .select(publicUserFields)
@@ -181,16 +231,25 @@ export async function getUserById(userId: string) {
 // returns whose session ended, or null if the token was unknown or already revoked
 // PATCH /auth/me: changes your own profile (display name, privacy)
 export async function updateMe(userId: string, input: UpdateMeInput) {
-  const [user] = await db
-    .update(users)
-    // undefined fields are left out of the UPDATE (drizzle skips them)
-    .set({
-      displayName: input.displayName,
-      showOnline: input.showOnline,
-      updatedAt: new Date(),
-    })
-    .where(and(eq(users.id, userId), isNull(users.deletedAt)))
-    .returning(publicUserFields);
+  let user;
+  try {
+    [user] = await db
+      .update(users)
+      // undefined fields are left out of the UPDATE (drizzle skips them)
+      .set({
+        displayName: input.displayName,
+        showOnline: input.showOnline,
+        username: input.username,
+        phone: input.phone, // already E.164 (auth.schemas.ts)
+        updatedAt: new Date(),
+      })
+      .where(and(eq(users.id, userId), isNull(users.deletedAt)))
+      .returning(publicUserFields);
+  } catch (error) {
+    // someone else has that username / phone: 409 with the register message
+    throwIfDuplicate(error);
+    throw error;
+  }
 
   if (!user) {
     throw new AppError('User not found', 404);
