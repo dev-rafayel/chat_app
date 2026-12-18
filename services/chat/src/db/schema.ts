@@ -115,7 +115,7 @@ export const messages = chatSchema.table(
     check('messages_id_ulid_length', sql`char_length(${t.id}) = 26`),
     check(
       'messages_kind_valid',
-      sql`${t.kind} IN ('text', 'member_added', 'member_removed', 'member_left', 'title_changed', 'group_created', 'admin_changed', 'admin_dismissed')`,
+      sql`${t.kind} IN ('text', 'member_added', 'member_removed', 'member_left', 'title_changed', 'group_created', 'admin_changed', 'admin_dismissed', 'message_pinned')`,
     ),
     // text: 1-1000 characters. title_changed / group_created: the title (1-64).
     // member_added / member_removed / admin_changed / admin_dismissed:
@@ -128,13 +128,15 @@ export const messages = chatSchema.table(
         WHEN 'title_changed' THEN char_length(${t.body}) BETWEEN 1 AND 64 AND ${t.userIds} IS NULL
         WHEN 'group_created' THEN char_length(${t.body}) BETWEEN 1 AND 64 AND ${t.userIds} IS NULL
         WHEN 'member_left' THEN ${t.body} = '' AND ${t.userIds} IS NULL
+        WHEN 'message_pinned' THEN ${t.body} = '' AND ${t.userIds} IS NULL AND ${t.replyToId} IS NOT NULL
         ELSE ${t.body} = '' AND cardinality(${t.userIds}) >= 1
       END`,
     ),
-    // only text can be a reply (a line answers nothing)
+    // a reply is text; the only line with one is "pinned" (the pinned
+    // message)
     check(
       'messages_reply_text_only',
-      sql`${t.replyToId} IS NULL OR ${t.kind} = 'text'`,
+      sql`${t.replyToId} IS NULL OR ${t.kind} IN ('text', 'message_pinned')`,
     ),
     // only text mentions anyone
     check(
@@ -174,6 +176,35 @@ export const messageReactions = chatSchema.table(
 
 export type MessageReaction = typeof messageReactions.$inferSelect;
 export type NewMessageReaction = typeof messageReactions.$inferInsert;
+
+// Pinned messages of a chat: any number, shown newest pin first. Any
+// member can pin and unpin. Deleting the message (or the chat) removes
+// its pin (cascade)
+export const pinnedMessages = chatSchema.table(
+  'pinned_messages',
+  {
+    // a message is pinned once
+    messageId: text('message_id')
+      .primaryKey()
+      .references(() => messages.id, { onDelete: 'cascade' }),
+    conversationId: uuid('conversation_id')
+      .notNull()
+      .references(() => conversations.id, { onDelete: 'cascade' }),
+    pinnedBy: uuid('pinned_by').notNull(),
+    pinnedAt: timestamp('pinned_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    // a chat's pins, newest first
+    index('pinned_messages_conversation_idx').on(
+      t.conversationId,
+      t.pinnedAt.desc(),
+    ),
+  ],
+);
+
+export type PinnedMessageRow = typeof pinnedMessages.$inferSelect;
 
 // Your favorite people: a filter on your chat list. Only you see your list.
 export const favorites = chatSchema.table(

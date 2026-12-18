@@ -28,6 +28,9 @@ export function MessageList({
   onFocused,
   onReact,
   onReply,
+  pinnedIds,
+  onPin,
+  onUnpin,
   onOpenQuote,
   personName,
   usernameOf,
@@ -149,13 +152,29 @@ export function MessageList({
         // a group's line ("X added Y", "X left", …): small and centered, no
         // bubble or actions
         if (m.kind !== 'text') {
+          const text = groupLineText(m, myId, authorName ?? personName);
+          // "Ann pinned “…”": clicking it scrolls to the pinned message
+          const pinned =
+            m.kind === 'message_pinned' && m.replyTo && !m.replyTo.deleted
+              ? m.replyTo.id
+              : null;
           return (
             <li
               key={m.clientMsgId}
               data-message-id={m.id}
               className="self-center px-3 py-1 text-center text-xs text-zinc-500"
             >
-              {groupLineText(m, myId, authorName ?? (() => 'Someone'))}
+              {pinned ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenQuote(pinned)}
+                  className="cursor-pointer hover:underline"
+                >
+                  {text}
+                </button>
+              ) : (
+                text
+              )}
             </li>
           );
         }
@@ -251,6 +270,24 @@ export function MessageList({
                   >
                     Reply
                   </button>
+                  {' · '}
+                  {pinnedIds.has(m.id!) ? (
+                    <button
+                      type="button"
+                      onClick={() => onUnpin(m.id!)}
+                      className="cursor-pointer underline"
+                    >
+                      Unpin
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onPin(m.id!)}
+                      className="cursor-pointer underline"
+                    >
+                      Pin
+                    </button>
+                  )}
                   {canChange && (
                     <>
                       {' · '}

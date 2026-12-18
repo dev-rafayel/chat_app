@@ -15,6 +15,8 @@ export const GROUP_MEMBERS_MAX = 50; // including the creator
 export const GROUP_TITLE_MAX = 64;
 // @mention suggestions shown at once above the message input
 export const MENTION_SUGGESTIONS_MAX = 6;
+// "Ann pinned “…”": how much of the pinned message the line quotes
+export const PINNED_LINE_QUOTE_MAX = 40;
 
 // Account activation. Must match ACTIVATION_RESEND_COOLDOWN_MS and
 // ACCOUNT_NOT_ACTIVATED_CODE in services/auth/src/modules/auth/constants.ts

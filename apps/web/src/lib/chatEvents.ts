@@ -2,6 +2,7 @@ import type { AppNotification, ServerEvent } from '@chat/shared';
 import type { useChat } from './hooks/useChat';
 import type { useConversations } from './hooks/useConversations';
 import type { useNotifications } from './hooks/useNotifications';
+import type { usePins } from './hooks/usePins';
 import type { usePresence } from './hooks/usePresence';
 import type { useTyping } from './hooks/useTyping';
 import { logger } from './logger';
@@ -37,6 +38,10 @@ export type ChatEventContext = {
     | 'onAdminChanged'
     | 'onAdminDismissed'
     | 'onMuted'
+  >;
+  pins: Pick<
+    ReturnType<typeof usePins>,
+    'onPinned' | 'onUnpinned' | 'onEdited' | 'onDeleted'
   >;
   typing: Pick<ReturnType<typeof useTyping>, 'onTyping' | 'clear'>;
   presence: Pick<ReturnType<typeof usePresence>, 'onPresence'>;
@@ -75,12 +80,23 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
       ctx.chat.forget(e.message.conversationId);
       ctx.chat.applyEdit(e.message);
       ctx.conversations.onMessageUpdated(e.message);
+      ctx.pins.onEdited(e.message); // a pinned one shows the new text
       return;
 
     case 'message.deleted':
       ctx.chat.forget(e.conversationId);
       ctx.chat.onDeleted(e.messageId);
       ctx.conversations.onMessageDeleted(e.conversationId, e.messageId);
+      ctx.pins.onDeleted(e.conversationId, e.messageId); // its pin is gone
+      return;
+
+    // pins of the open chat (the "pinned" line comes as message.new)
+    case 'message.pinned':
+      ctx.pins.onPinned(e.conversationId, e.pin);
+      return;
+
+    case 'message.unpinned':
+      ctx.pins.onUnpinned(e.conversationId, e.messageId);
       return;
 
     case 'message.reactions':

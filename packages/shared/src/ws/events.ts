@@ -2,6 +2,7 @@ import type {
   ChatMessage,
   Conversation,
   MessageReaction,
+  PinnedMessage,
 } from '../chat/types.js';
 import type { AppNotification } from '../notifications/types.js';
 
@@ -108,6 +109,21 @@ export type ConversationAdminDismissedEvent = {
   userId: string; // no longer an admin
 };
 
+// someone pinned a message: to everyone in its chat. The chat also gets
+// a "pinned" line (message.new)
+export type MessagePinnedEvent = {
+  type: 'message.pinned';
+  conversationId: string;
+  pin: PinnedMessage;
+};
+
+// someone unpinned it (or it was deleted: then only message.deleted comes)
+export type MessageUnpinnedEvent = {
+  type: 'message.unpinned';
+  conversationId: string;
+  messageId: string;
+};
+
 // you muted or unmuted a chat (to your own tabs: the others follow)
 export type ConversationMutedEvent = {
   type: 'conversation.muted';
@@ -174,6 +190,8 @@ export type ServerEvent =
   | ConversationAdminChangedEvent
   | ConversationAdminDismissedEvent
   | ConversationMutedEvent
+  | MessagePinnedEvent
+  | MessageUnpinnedEvent
   | ConversationReadEvent
   | NotificationNewEvent
   | NotificationRemovedEvent

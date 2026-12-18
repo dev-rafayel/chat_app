@@ -22,7 +22,9 @@ import { usePresence } from '@/lib/hooks/usePresence';
 import { useVisible } from '@/lib/hooks/useVisible';
 import { useMarkRead } from '@/lib/hooks/useMarkRead';
 import { handleChatEvent } from '@/lib/chatEvents';
+import { usePins } from '@/lib/hooks/usePins';
 import { WelcomeName } from '@/components/chat/WelcomeName';
+import { PinnedBar } from '@/components/chat/PinnedBar';
 import { Sidebar } from '@/components/chat/Sidebar';
 import { ProfilePanel } from '@/components/chat/ProfilePanel';
 import { AccountPanel } from '@/components/chat/AccountPanel';
@@ -149,6 +151,9 @@ export default function ChatPage() {
   const typing = useTyping();
   const { isOnline, lastSeen, onPresence, reset } = usePresence();
   const notifications = useNotifications(accessToken);
+  // the open chat's pinned messages (the bar under the header)
+  const pins = usePins(accessToken, active?.conversation?.id);
+  const pinnedIds = new Set(pins.pins.map((p) => p.message.id));
   // the badge on the Chats tab: chats (people) with something unread,
   // counted from the full list, not the search-filtered one
   // (muted chats don't count: they don't ask for attention)
@@ -341,6 +346,7 @@ export default function ChatPage() {
         onAdminDismissed,
         onMuted,
       },
+      pins,
       typing,
       presence: { onPresence },
       notifications,
@@ -360,6 +366,7 @@ export default function ChatPage() {
       conversations.refresh();
       void catchUp();
       void notifications.refresh(); // the bell: count and Activity
+      pins.reload(); // pins and unpins that were missed
     };
   });
   useEffect(() => {
@@ -566,6 +573,14 @@ export default function ChatPage() {
         ) : active && headerProps ? (
           <>
             <ChatHeader {...headerProps} />
+            <PinnedBar
+              // a new pin: start again at the newest
+              key={pins.pins[0]?.message.id ?? 'none'}
+              pins={pins.pins}
+              personName={personName}
+              onOpen={setFocusMessageId}
+              onUnpin={openGroup?.removed ? undefined : pins.unpin}
+            />
             <MessageList
               messages={messages}
               myId={user.id}
@@ -586,6 +601,9 @@ export default function ChatPage() {
               onFocused={() => setFocusMessageId(null)}
               onReact={react}
               onReply={startReply}
+              pinnedIds={pinnedIds}
+              onPin={pins.pin}
+              onUnpin={pins.unpin}
               onOpenQuote={setFocusMessageId}
               personName={personName}
               usernameOf={active.type === 'group' ? usernameOf : undefined}

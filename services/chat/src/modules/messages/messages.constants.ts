@@ -5,6 +5,7 @@ export const HISTORY_PAGE_MAX = 100;
 // error messages
 export const CONVERSATION_NOT_FOUND = 'Conversation not found';
 export const MESSAGE_NOT_FOUND = 'Message not found';
+export const NOT_PINNED = "This message isn't pinned";
 // the quoted message is gone, in another chat, or a group line
 export const CANNOT_REPLY = "Can't reply to this message";
 export const CLIENT_MSG_ID_REUSED = 'clientMsgId already used in another chat';

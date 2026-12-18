@@ -13,6 +13,8 @@ import { logger } from './logger';
 import { getAccessToken, refreshSession } from './session';
 import type {
   ChatMessage,
+  PinnedMessage,
+  PinsResponse,
   CreateGroupInput,
   MessagesPage,
   SendMessageInput,
@@ -408,6 +410,23 @@ export function removeFavorite(token: string, userId: string) {
 // blocks: user ids I blocked, newest first
 export function getBlocks(token: string) {
   return api<{ userIds: string[] }>('/blocks', { token });
+}
+
+// a chat's pinned messages, newest pin first
+export function getPins(token: string, conversationId: string) {
+  return api<PinsResponse>(`/conversations/${conversationId}/pins`, { token });
+}
+
+// pin a message (any member). Already pinned: the same pin back
+export function pinMessage(token: string, messageId: string) {
+  return api<{ pin: PinnedMessage }>(`/messages/${messageId}/pin`, {
+    method: 'PUT',
+    token,
+  });
+}
+
+export function unpinMessage(token: string, messageId: string) {
+  return api<void>(`/messages/${messageId}/pin`, { method: 'DELETE', token });
 }
 
 // turn a chat's notifications off (muted: true) or back on (204). Your
