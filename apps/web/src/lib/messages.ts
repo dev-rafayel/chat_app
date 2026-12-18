@@ -45,6 +45,12 @@ export function groupLineText(
       return `${actor} left`;
     case 'title_changed':
       return `${actor} renamed the group to “${line.body}”`;
+    case 'admin_changed':
+      return `${actor} made ${list} an admin`;
+    case 'admin_dismissed':
+      return `${actor} dismissed ${list} as admin`;
+    case 'group_created':
+      return `${actor} created the group “${line.body}”`;
     case 'text':
       return line.body;
   }

@@ -134,6 +134,28 @@ export function useNotifications(token: string | null) {
     }
   }
 
+  // After a reconnect: notifications sent while the socket was down were
+  // never pushed here. Fetch the unread count again, and the first page if
+  // Activity was already loaded (it replaces what's shown: older pages come
+  // back with "Load more"). Not loaded yet: opening the bell fetches it.
+  async function refresh() {
+    if (!token) return;
+    try {
+      const [{ count }, page] = await Promise.all([
+        getUnreadCount(token),
+        items !== null ? getNotifications(token) : null,
+      ]);
+      setUnreadCount(count);
+      if (page) {
+        setItems(page.notifications);
+        setNextCursor(page.nextCursor);
+      }
+    } catch (err) {
+      // the bell stays as it was; the next reconnect (or a reload) retries
+      logger.warn('notifications refresh failed', errorContext(err));
+    }
+  }
+
   async function loadMore() {
     if (!token || !nextCursor) return;
     try {
@@ -152,6 +174,7 @@ export function useNotifications(token: string | null) {
     freshIds,
     open,
     loadMore,
+    refresh,
     onNew,
     onRemoved,
     onReadElsewhere,

@@ -99,6 +99,14 @@ export type ChatHeaderProps = {
   onToggleInfo?: () => void;
 };
 
+// find someone by phone to put in a group (New group, Add members)
+export type FindByPhoneProps = {
+  id: string; // the phone input's id (unique on the page)
+  // people who can't be picked, and why ("That's you", "Already in the group")
+  excluded: ReadonlyMap<string, string>;
+  onFound: (user: SearchUser) => void; // found and allowed: add and tick them
+};
+
 // a checklist of people for a group (New group, Add members)
 export type PeoplePickerProps = {
   people: SearchUser[]; // who can be picked
@@ -118,10 +126,12 @@ export type GroupInfoModalProps = {
   onOpenUser: (userId: string) => void; // a member was clicked
   // under a member's name: online / last seen … / @username if unknown
   statusOf: (person: SearchUser) => string;
-  // admin only (conversation.ownerId === myId); both throw on failure
+  // admins only (conversation.adminIds has myId); all throw on failure
   onAddMembers: (userIds: string[]) => Promise<void>;
   onRemoveMember: (userId: string) => Promise<void>;
-  onRename: (title: string) => Promise<void>; // admin only; throws on failure
+  onMakeAdmin: (userId: string) => Promise<void>; // one more admin
+  onDismissAdmin: (userId: string) => Promise<void>; // one admin fewer
+  onRename: (title: string) => Promise<void>; // admins only; throws on failure
   onLeave: () => Promise<void>; // "Leave group" (after it confirms); throws on failure
   onClose: () => void; // ×, Escape, or a click outside
 };
@@ -301,6 +311,7 @@ export type SidebarProps = {
   openError: string | null; // a chat failed to open: shown above the list
   onSelectUser: (user: SearchUser) => void; // open the chat with them
   onOpenItem: (item: ConversationItem) => void; // a chat list row was clicked
+  contacts: SearchUser[]; // who "New group" can pick (see the page)
 };
 
 export type ActivityPanelProps = {

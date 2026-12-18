@@ -1,0 +1,1 @@
+ALTER TABLE "chat"."messages" DROP CONSTRAINT "messages_kind_valid", ADD CONSTRAINT "messages_kind_valid" CHECK ("kind" IN ('text', 'member_added', 'member_removed', 'member_left', 'title_changed', 'group_created', 'admin_changed'));

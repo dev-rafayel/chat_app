@@ -28,6 +28,12 @@ export const addMembersSchema = z.object({
   memberIds: memberIdsSchema,
 });
 
+// Request body of POST /conversations/:conversationId/admin (the group's
+// admins only): the member who becomes an admin too
+export const makeAdminSchema = z.object({
+  userId: uuidSchema,
+});
+
 // Request body of PATCH /conversations/:conversationId (the group's admin
 // only): a new title, checked like the one a group is created with
 export const renameGroupSchema = z.object({

@@ -34,6 +34,8 @@ export type ChatEventContext = {
     | 'onCreated'
     | 'onMemberLeft'
     | 'onRenamed'
+    | 'onAdminChanged'
+    | 'onAdminDismissed'
   >;
   typing: Pick<ReturnType<typeof useTyping>, 'onTyping' | 'clear'>;
   presence: Pick<ReturnType<typeof usePresence>, 'onPresence'>;
@@ -100,6 +102,14 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
     case 'conversation.members_added':
       // new people in a group you're in: fetch the list again (their names)
       ctx.conversations.onCreated();
+      return;
+
+    case 'conversation.admin_changed':
+      ctx.conversations.onAdminChanged(e.conversationId, e.userId);
+      return;
+
+    case 'conversation.admin_dismissed':
+      ctx.conversations.onAdminDismissed(e.conversationId, e.userId);
       return;
 
     case 'conversation.renamed':

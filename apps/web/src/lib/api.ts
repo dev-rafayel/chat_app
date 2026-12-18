@@ -276,6 +276,31 @@ export function renameGroup(
   );
 }
 
+// the group's admin hands the role to another member; returns the group
+export function makeGroupAdmin(
+  token: string,
+  conversationId: string,
+  userId: string,
+) {
+  return api<{ conversation: Conversation }>(
+    `/conversations/${conversationId}/admin`,
+    { method: 'POST', token, body: { userId } },
+  );
+}
+
+// an admin takes the role away from another admin (still a member);
+// returns the group
+export function dismissGroupAdmin(
+  token: string,
+  conversationId: string,
+  userId: string,
+) {
+  return api<{ conversation: Conversation }>(
+    `/conversations/${conversationId}/admin/${userId}`,
+    { method: 'DELETE', token },
+  );
+}
+
 // the group's admin removes someone (204)
 export function removeGroupMember(
   token: string,

@@ -1,4 +1,4 @@
-import { and, desc, eq, or } from 'drizzle-orm';
+import { and, desc, eq, inArray, or } from 'drizzle-orm';
 import { PRESENCE_CHANNEL, blockedKey } from '@chat/shared';
 import { AppError } from '@chat/shared/http';
 import { db, type Tx } from '../../db/client.js';
@@ -38,6 +38,30 @@ export async function unblockUser(myId: string, userId: string): Promise<void> {
     .where(and(eq(blocks.userId, myId), eq(blocks.blockedUserId, userId)));
   await redis.srem(blockedKey(myId), userId);
   await announce(myId, userId);
+}
+
+// Which of `userIds` blocked me, or were blocked by me (one query). Used
+// when putting people into a group: a block keeps them out of yours
+export async function blockedAmong(
+  tx: Tx,
+  myId: string,
+  userIds: string[],
+): Promise<string[]> {
+  if (userIds.length === 0) return [];
+  const rows = await tx
+    .select({ userId: blocks.userId, blockedUserId: blocks.blockedUserId })
+    .from(blocks)
+    .where(
+      or(
+        and(eq(blocks.userId, myId), inArray(blocks.blockedUserId, userIds)),
+        and(inArray(blocks.userId, userIds), eq(blocks.blockedUserId, myId)),
+      ),
+    );
+  return [
+    ...new Set(
+      rows.map((r) => (r.userId === myId ? r.blockedUserId : r.userId)),
+    ),
+  ];
 }
 
 // Did either one block the other? (used when sending a message)

@@ -6,6 +6,7 @@ import type {
   conversationReadKafkaEventSchema,
   reactionSetKafkaEventSchema,
   reactionRemovedKafkaEventSchema,
+  conversationDeletedKafkaEventSchema,
 } from './schemas.js';
 
 export type MessageCreatedKafkaEvent = z.infer<
@@ -20,6 +21,9 @@ export type ConversationReadKafkaEvent = z.infer<
 export type ReactionSetKafkaEvent = z.infer<typeof reactionSetKafkaEventSchema>;
 export type ReactionRemovedKafkaEvent = z.infer<
   typeof reactionRemovedKafkaEventSchema
+>;
+export type ConversationDeletedKafkaEvent = z.infer<
+  typeof conversationDeletedKafkaEventSchema
 >;
 // any event from the chat.messages topic
 export type ChatMessagesKafkaEvent = z.infer<

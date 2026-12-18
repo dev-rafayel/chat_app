@@ -93,6 +93,21 @@ export type ConversationMembersAddedEvent = {
   userIds: string[];
 };
 
+// an admin made userId an admin too (the ones before stay admins). To all
+// its members
+export type ConversationAdminChangedEvent = {
+  type: 'conversation.admin_changed';
+  conversationId: string;
+  userId: string; // the new admin
+};
+
+// an admin took the role away from userId (a member now). To all its members
+export type ConversationAdminDismissedEvent = {
+  type: 'conversation.admin_dismissed';
+  conversationId: string;
+  userId: string; // no longer an admin
+};
+
 // the group's admin gave it a new title. To all its members
 export type ConversationRenamedEvent = {
   type: 'conversation.renamed';
@@ -149,6 +164,8 @@ export type ServerEvent =
   | ConversationMemberLeftEvent
   | ConversationMembersAddedEvent
   | ConversationRenamedEvent
+  | ConversationAdminChangedEvent
+  | ConversationAdminDismissedEvent
   | ConversationReadEvent
   | NotificationNewEvent
   | NotificationRemovedEvent

@@ -10,6 +10,8 @@ import {
   addMembersRequestSchema,
   removeMemberSchema,
   renameGroupRequestSchema,
+  makeAdminRequestSchema,
+  dismissAdminSchema,
 } from './conversations.schemas.js';
 import {
   createConversation,
@@ -21,6 +23,8 @@ import {
   addMembers,
   removeMember,
   renameGroup,
+  makeAdmin,
+  dismissAdmin,
 } from './conversations.service.js';
 
 const conversationRouter = Router();
@@ -110,7 +114,7 @@ conversationRouter.post(
 );
 
 // POST /conversations/:conversationId/members { memberIds } -> 200
-// { conversation }. The group's admin only (403); ids already in it are
+// { conversation }. Admins only (403); ids already in it are
 // skipped; 400 when it would pass GROUP_MEMBERS_MAX
 conversationRouter.post(
   '/:conversationId/members',
@@ -134,7 +138,7 @@ conversationRouter.post(
 );
 
 // DELETE /conversations/:conversationId/members/:userId -> 204. The group's
-// admin only (403); 400 for yourself (leave instead); 404 if not a member
+// admins only (403); 400 for yourself (leave instead); 404 if not a member
 conversationRouter.delete(
   '/:conversationId/members/:userId',
   authenticate,
@@ -156,7 +160,7 @@ conversationRouter.delete(
 );
 
 // PATCH /conversations/:conversationId { title } -> 200 { conversation }.
-// The group's admin only (403); 400 for a direct chat
+// Admins only (403); 400 for a direct chat
 conversationRouter.patch(
   '/:conversationId',
   authenticate,
@@ -168,6 +172,49 @@ conversationRouter.patch(
     const conversation = await renameGroup(myId, conversationId, req.body);
     // no title in the log: it's user content
     req.log.info({ conversationId, userId: myId }, 'group renamed');
+    res.json({ conversation });
+  },
+);
+
+// POST /conversations/:conversationId/admin { userId } -> 200
+// { conversation }. Admins only (403): userId becomes an admin too (you stay
+// one). 400 for yourself; 404 if they're not a member
+conversationRouter.post(
+  '/:conversationId/admin',
+  authenticate,
+  validate(makeAdminRequestSchema),
+  async (req, res) => {
+    const myId = req.user!.userId;
+    const { conversationId } = req.params as { conversationId: string };
+
+    const conversation = await makeAdmin(myId, conversationId, req.body);
+    req.log.info(
+      { conversationId, userId: myId, newAdminId: req.body.userId },
+      'group admin added',
+    );
+    res.json({ conversation });
+  },
+);
+
+// DELETE /conversations/:conversationId/admin/:userId -> 200
+// { conversation }. Admins only (403): userId is no longer an admin (still
+// a member). 400 for yourself; 404 if they're not a member
+conversationRouter.delete(
+  '/:conversationId/admin/:userId',
+  authenticate,
+  validate(dismissAdminSchema),
+  async (req, res) => {
+    const myId = req.user!.userId;
+    const { conversationId, userId } = req.params as {
+      conversationId: string;
+      userId: string;
+    };
+
+    const conversation = await dismissAdmin(myId, conversationId, userId);
+    req.log.info(
+      { conversationId, userId: myId, dismissedUserId: userId },
+      'group admin dismissed',
+    );
     res.json({ conversation });
   },
 );

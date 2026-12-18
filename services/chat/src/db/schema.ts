@@ -105,16 +105,18 @@ export const messages = chatSchema.table(
     check('messages_id_ulid_length', sql`char_length(${t.id}) = 26`),
     check(
       'messages_kind_valid',
-      sql`${t.kind} IN ('text', 'member_added', 'member_removed', 'member_left', 'title_changed')`,
+      sql`${t.kind} IN ('text', 'member_added', 'member_removed', 'member_left', 'title_changed', 'group_created', 'admin_changed', 'admin_dismissed')`,
     ),
-    // text: 1-1000 characters. title_changed: the new title (1-64).
-    // member_added / member_removed: empty body, 1+ ids. member_left: empty
+    // text: 1-1000 characters. title_changed / group_created: the title (1-64).
+    // member_added / member_removed / admin_changed / admin_dismissed:
+    // empty body, 1+ ids. member_left: empty
     // body (authorId is who left)
     check(
       'messages_kind_shape',
       sql`CASE ${t.kind}
         WHEN 'text' THEN char_length(${t.body}) BETWEEN 1 AND 1000 AND ${t.userIds} IS NULL
         WHEN 'title_changed' THEN char_length(${t.body}) BETWEEN 1 AND 64 AND ${t.userIds} IS NULL
+        WHEN 'group_created' THEN char_length(${t.body}) BETWEEN 1 AND 64 AND ${t.userIds} IS NULL
         WHEN 'member_left' THEN ${t.body} = '' AND ${t.userIds} IS NULL
         ELSE ${t.body} = '' AND cardinality(${t.userIds}) >= 1
       END`,

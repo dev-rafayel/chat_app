@@ -78,6 +78,48 @@ export function useConversations(token: string | null) {
     };
   }, [token, reloadKey]);
 
+  // a group has one more admin (the others stay admins)
+  function onAdminChanged(conversationId: string, userId: string) {
+    setItems(
+      (prev) =>
+        prev?.map((i) =>
+          i.conversation.id === conversationId &&
+          i.conversation.type === 'group' &&
+          !i.conversation.removed &&
+          !i.conversation.adminIds.includes(userId)
+            ? {
+                ...i,
+                conversation: {
+                  ...i.conversation,
+                  adminIds: [...i.conversation.adminIds, userId],
+                },
+              }
+            : i,
+        ) ?? prev,
+    );
+  }
+
+  // someone in a group is no longer an admin (still a member)
+  function onAdminDismissed(conversationId: string, userId: string) {
+    setItems(
+      (prev) =>
+        prev?.map((i) =>
+          i.conversation.id === conversationId &&
+          i.conversation.type === 'group'
+            ? {
+                ...i,
+                conversation: {
+                  ...i.conversation,
+                  adminIds: i.conversation.adminIds.filter(
+                    (id) => id !== userId,
+                  ),
+                },
+              }
+            : i,
+        ) ?? prev,
+    );
+  }
+
   // a group got a new title (by its admin, maybe in another tab)
   function onRenamed(conversationId: string, title: string) {
     setItems(
@@ -251,6 +293,8 @@ export function useConversations(token: string | null) {
     onCreated,
     onMemberLeft,
     onRenamed,
+    onAdminChanged,
+    onAdminDismissed,
     loadPeople,
     refresh,
   };

@@ -1,5 +1,16 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq, isNotNull, isNull, desc, ne, gt, or, sql } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { AppError } from '@chat/shared/http';
 import { db, type DbOrTx, type Tx } from '../../db/client.js';
@@ -17,6 +28,9 @@ import type {
   ConversationMemberLeftEvent,
   ConversationMembersAddedEvent,
   ConversationRenamedEvent,
+  ConversationAdminChangedEvent,
+  ConversationAdminDismissedEvent,
+  MakeAdminInput,
   ConversationReadEvent,
   CreateGroupInput,
   MessageKind,
@@ -30,6 +44,9 @@ import {
 } from '../../utils/memberSets.js';
 import { GROUP_MEMBERS_MAX } from '@chat/shared';
 import {
+  ALREADY_ADMIN,
+  CANNOT_DISMISS_SELF,
+  CANNOT_ADD_BLOCKED,
   CANNOT_LEAVE_DIRECT,
   CANNOT_REMOVE_SELF,
   CONVERSATION_NOT_FOUND,
@@ -41,9 +58,13 @@ import {
 import { addToOutbox } from '../outbox/outbox.service.js';
 import { toChatMessage } from '../messages/messages.mapper.js';
 import { newMessageId } from '../../utils/messageId.js';
-import { conversationReadEvent } from '../messages/messages.events.js';
+import {
+  conversationDeletedEvent,
+  conversationReadEvent,
+} from '../messages/messages.events.js';
 import { logger } from '../../utils/logger.js';
 import { isMember } from './membership.js';
+import { blockedAmong } from '../blocks/blocks.service.js';
 
 function toConversationView(row: ConversationRow, myId: string): Conversation {
   const base = {
@@ -77,8 +98,9 @@ function toConversationView(row: ConversationRow, myId: string): Conversation {
       type: 'group',
       title: row.title!,
       memberIds: removed ? [] : (row.memberIds ?? []),
-      // every group has one (createGroup sets it, leaveGroup hands it on)
-      ownerId: removed ? '' : (row.ownerId ?? ''),
+      // never empty for a member (createGroup sets one, leaveGroup makes
+      // sure one stays)
+      adminIds: removed ? [] : (row.adminIds ?? []),
       removed,
     };
   }
@@ -162,8 +184,11 @@ export async function createGroup(
     throw new AppError('memberIds must not include yourself', 400);
   }
 
-  // all or nothing: never a group without its members
-  const created = await db.transaction(async (tx) => {
+  // all or nothing: never a group without its members (or its first line)
+  const { created, line } = await db.transaction(async (tx) => {
+    // a block either way keeps someone out of your group, like out of your DMs
+    await assertNoneBlocked(tx, myId, input.memberIds);
+
     const [group] = await tx
       .insert(conversations)
       .values({ type: 'group', title: input.title, createdBy: myId })
@@ -178,12 +203,27 @@ export async function createGroup(
       })),
     ]);
 
-    return group!;
+    // "<me> created the group "<title>"": its first line (the title as it
+    // was then; later names come with "renamed" lines)
+    const line = await saveLine(tx, group!.id, myId, 'group_created', {
+      body: input.title,
+    });
+    return { created: group!, line };
   });
 
-  // we know the members already: no need to query them back
+  // we know the members and the line already: no need to query them back
   const view = toConversationView(
-    { ...created, memberIds: [myId, ...input.memberIds], ownerId: myId },
+    {
+      ...created,
+      lastMessageAt: line.createdAt,
+      memberIds: [myId, ...input.memberIds],
+      adminIds: [myId],
+      lastId: line.id,
+      lastBody: line.body,
+      lastAuthorId: line.authorId,
+      lastKind: line.kind,
+      lastUserIds: line.userIds,
+    },
     myId,
   );
 
@@ -250,11 +290,10 @@ export async function listConversations(myId: string) {
   const members = db
     .select({
       ids: sql<string[]>`array_agg(${cp.userId})`.as('member_ids'),
-      // Postgres has no max() for uuid: take the first (only) owner instead
-      ownerId: sql<
-        string | null
-      >`(array_agg(${cp.userId}) filter (where ${cp.role} = 'owner'))[1]`.as(
-        'owner_id',
+      adminIds: sql<
+        string[] | null
+      >`array_agg(${cp.userId}) filter (where ${cp.role} = 'owner')`.as(
+        'admin_ids',
       ),
     })
     .from(cp)
@@ -279,7 +318,7 @@ export async function listConversations(myId: string) {
       lastUserIds: lastMessage.userIds,
       unreadCount: unread.count,
       memberIds: members.ids,
-      ownerId: members.ownerId,
+      adminIds: members.adminIds,
       removedLineId: conversationParticipants.removedLineId,
     })
     .from(conversationParticipants)
@@ -386,9 +425,11 @@ export async function findRecipientIds(
   return rows.map((row) => row.userId);
 }
 
-// POST /conversations/:conversationId/leave: you're no longer in the group.
-// Its messages stay (others still see what you wrote). The last one to leave
-// deletes the group: nobody could ever open it again.
+// POST /conversations/:conversationId/leave: you're no longer in the group,
+// and it's gone from your list. Its messages stay (others still see what you
+// wrote). Someone already removed by an admin only deletes their read-only
+// copy ("Delete chat"). The group itself is deleted when nobody has it in
+// their list anymore: no members, and no removed people keeping a copy.
 export async function leaveGroup(
   myId: string,
   conversationId: string,
@@ -418,23 +459,32 @@ export async function leaveGroup(
     // 404 (not 403) when you're not in it, like everywhere else
     if (!left) throw new AppError(CONVERSATION_NOT_FOUND, 404);
     // already removed by the admin: this only deletes the group from your
-    // list ("Delete chat"). The members aren't told: nothing changed for them
-    if (left.removedLineId) return 'cleared' as const;
+    // list ("Delete chat"). The members aren't told: nothing changed for
+    // them. If you were the last one keeping it, it goes
+    if (left.removedLineId) {
+      await deleteIfUnused(tx, conversationId);
+      return 'cleared' as const;
+    }
 
     const rest = await memberIdsOf(tx, conversationId);
     if (rest.length > 0) {
-      // the admin left: the member who joined earliest takes over, so a
-      // group always has someone who can manage it
-      if (left.role === 'owner') await promoteOldestMember(tx, conversationId);
+      // the last admin left: the member who joined earliest becomes one, so
+      // a group always has someone who can manage it
+      if (left.role === 'owner' && !(await hasAdmin(tx, conversationId))) {
+        await promoteOldestMember(tx, conversationId);
+      }
       const line = await saveLine(tx, conversationId, myId, 'member_left');
       return { line, rest };
     }
 
-    // its messages, reactions and so on go with it (ON DELETE CASCADE)
-    await tx.delete(conversations).where(eq(conversations.id, conversationId));
-    return null;
+    // no members left. People removed earlier may still keep their
+    // read-only copy: then it stays for them (nobody can write in it)
+    return (await deleteIfUnused(tx, conversationId))
+      ? null
+      : ('emptied' as const);
   });
-  const deleted = result === null;
+  // no members left to tell (deleted, or only removed people keep it)
+  const deleted = result === null || result === 'emptied';
 
   // your other tabs drop it from the list too
   const forMe: ConversationMemberLeftEvent = {
@@ -460,7 +510,44 @@ export async function leaveGroup(
     logger.error({ err, conversationId }, 'member_left publish failed'),
   );
   // "<me> left", to the ones still in it
-  if (result) await deliverLine(result.line, result.rest);
+  if (result && result !== 'emptied') {
+    await deliverLine(result.line, result.rest);
+  }
+}
+
+// Deletes the group if nobody has it in their list anymore (no rows left:
+// no members, no removed people keeping a copy). Its messages, reactions and
+// so on go with it (ON DELETE CASCADE); the outbox event tells the other
+// services (notifications), in the same transaction. true = deleted
+async function deleteIfUnused(
+  tx: Tx,
+  conversationId: string,
+): Promise<boolean> {
+  const [anyone] = await tx
+    .select({ userId: conversationParticipants.userId })
+    .from(conversationParticipants)
+    .where(eq(conversationParticipants.conversationId, conversationId))
+    .limit(1);
+  if (anyone) return false;
+  await tx.delete(conversations).where(eq(conversations.id, conversationId));
+  await addToOutbox(tx, conversationDeletedEvent(conversationId));
+  return true;
+}
+
+// does the group still have an admin (among its members)?
+async function hasAdmin(tx: Tx, conversationId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ userId: conversationParticipants.userId })
+    .from(conversationParticipants)
+    .where(
+      and(
+        eq(conversationParticipants.conversationId, conversationId),
+        eq(conversationParticipants.role, 'owner'),
+        isMember,
+      ),
+    )
+    .limit(1);
+  return !!row;
 }
 
 // The member who joined earliest becomes the admin (ties: by id, so it's
@@ -489,8 +576,16 @@ async function promoteOldestMember(tx: Tx, conversationId: string) {
     );
 }
 
+// 403 if I blocked any of them or any of them blocked me. The message
+// doesn't say who, or which way: that would reveal who blocked me
+async function assertNoneBlocked(tx: Tx, myId: string, userIds: string[]) {
+  if ((await blockedAmong(tx, myId, userIds)).length > 0) {
+    throw new AppError(CANNOT_ADD_BLOCKED, 403);
+  }
+}
+
 // Before changing who's in a group: it must be a group (400), you must be in
-// it (404, as everywhere) and be its admin (403). Returns its member ids.
+// it (404, as everywhere) and be one of its admins (403). Returns its member ids.
 async function assertGroupAdmin(
   tx: Tx,
   conversationId: string,
@@ -547,7 +642,7 @@ async function groupView(
     {
       ...row!,
       memberIds: people.map((p) => p.userId),
-      ownerId: people.find((p) => p.role === 'owner')?.userId ?? null,
+      adminIds: people.filter((p) => p.role === 'owner').map((p) => p.userId),
     },
     myId,
   );
@@ -567,6 +662,9 @@ export async function addMembers(
     if (before.length + added.length > GROUP_MEMBERS_MAX) {
       throw new AppError(GROUP_FULL, 400);
     }
+    // only between me (who adds) and them: the other members' blocks don't
+    // matter, a block hides one person's DMs, not a whole group
+    await assertNoneBlocked(tx, myId, added);
     if (added.length > 0) {
       await tx
         .insert(conversationParticipants)
@@ -746,10 +844,11 @@ export async function removeMember(
     const line = await saveLine(tx, conversationId, myId, 'member_removed', {
       userIds: [userId],
     });
-    // their row stays (the group stays in their list, read-only)
+    // their row stays (the group stays in their list, read-only); an admin
+    // removed is no admin anymore. You're an admin, so one is left
     await tx
       .update(conversationParticipants)
-      .set({ removedLineId: line.id })
+      .set({ removedLineId: line.id, role: 'member' })
       .where(
         and(
           eq(conversationParticipants.conversationId, conversationId),
@@ -776,4 +875,94 @@ export async function removeMember(
   // "<me> removed <them>": to everyone, them included (it's the last line
   // they see)
   await deliverLine(line, [...rest, userId]);
+}
+
+// POST /conversations/:conversationId/admin: an admin makes another member
+// an admin too (and stays one). 400 for yourself, 404 if they're not a
+// member; already an admin: nothing changes. Returns the group
+export async function makeAdmin(
+  myId: string,
+  conversationId: string,
+  { userId }: MakeAdminInput,
+): Promise<Conversation> {
+  if (userId === myId) throw new AppError(ALREADY_ADMIN, 400);
+
+  const { view, line, members } = await db.transaction(async (tx) => {
+    const members = await assertGroupAdmin(tx, conversationId, myId);
+    if (!members.includes(userId)) throw new AppError(NOT_A_MEMBER, 404);
+
+    // they become an admin too; you stay one. Already one: nothing changes
+    const [promoted] = await tx
+      .update(conversationParticipants)
+      .set({ role: 'owner' })
+      .where(
+        and(
+          eq(conversationParticipants.conversationId, conversationId),
+          eq(conversationParticipants.userId, userId),
+          eq(conversationParticipants.role, 'member'),
+        ),
+      )
+      .returning({ userId: conversationParticipants.userId });
+    const line = promoted
+      ? await saveLine(tx, conversationId, myId, 'admin_changed', {
+          userIds: [userId],
+        })
+      : null;
+    return { view: await groupView(tx, conversationId, myId), line, members };
+  });
+  if (!line) return view; // was an admin already: no line, nobody told
+
+  const event: ConversationAdminChangedEvent = {
+    type: 'conversation.admin_changed',
+    conversationId,
+    userId,
+  };
+  await Promise.allSettled(members.map((id) => publishToUser(id, event)));
+  await deliverLine(line, members);
+  return view;
+}
+
+// DELETE /conversations/:conversationId/admin/:userId: an admin takes the
+// role away from another admin, who stays a member. Not yourself (400): you
+// are an admin, so the group always keeps one. 404 if they're not a member;
+// not an admin: nothing changes. Returns the group
+export async function dismissAdmin(
+  myId: string,
+  conversationId: string,
+  userId: string,
+): Promise<Conversation> {
+  if (userId === myId) throw new AppError(CANNOT_DISMISS_SELF, 400);
+
+  const { view, line, members } = await db.transaction(async (tx) => {
+    const members = await assertGroupAdmin(tx, conversationId, myId);
+    if (!members.includes(userId)) throw new AppError(NOT_A_MEMBER, 404);
+
+    const [dismissed] = await tx
+      .update(conversationParticipants)
+      .set({ role: 'member' })
+      .where(
+        and(
+          eq(conversationParticipants.conversationId, conversationId),
+          eq(conversationParticipants.userId, userId),
+          eq(conversationParticipants.role, 'owner'),
+        ),
+      )
+      .returning({ userId: conversationParticipants.userId });
+    const line = dismissed
+      ? await saveLine(tx, conversationId, myId, 'admin_dismissed', {
+          userIds: [userId],
+        })
+      : null;
+    return { view: await groupView(tx, conversationId, myId), line, members };
+  });
+  if (!line) return view; // wasn't an admin: no line, nobody told
+
+  const event: ConversationAdminDismissedEvent = {
+    type: 'conversation.admin_dismissed',
+    conversationId,
+    userId,
+  };
+  await Promise.allSettled(members.map((id) => publishToUser(id, event)));
+  await deliverLine(line, members);
+  return view;
 }

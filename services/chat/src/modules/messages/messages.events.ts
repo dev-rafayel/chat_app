@@ -4,6 +4,7 @@ import {
   type MessageCreatedKafkaEvent,
   type MessageDeletedKafkaEvent,
   type ConversationReadKafkaEvent,
+  type ConversationDeletedKafkaEvent,
   type ReactionSetKafkaEvent,
   type ReactionRemovedKafkaEvent,
 } from '@chat/shared';
@@ -37,6 +38,18 @@ export function messageDeletedEvent(
     occurredAt: new Date().toISOString(),
     conversationId,
     messageId,
+  };
+}
+
+// a group is gone for everyone (see leaveGroup)
+export function conversationDeletedEvent(
+  conversationId: string,
+): ConversationDeletedKafkaEvent {
+  return {
+    eventId: randomUUID(),
+    type: 'conversation.deleted',
+    occurredAt: new Date().toISOString(),
+    conversationId,
   };
 }
 

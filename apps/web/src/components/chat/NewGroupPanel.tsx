@@ -6,6 +6,8 @@ import { createGroup } from '@/lib/api';
 import { getErrorMessage } from '@/lib/formErrors';
 import { errorContext, logger } from '@/lib/logger';
 import { GROUP_MEMBERS_MAX, GROUP_TITLE_MAX } from '@/constants';
+import type { SearchUser } from '@/lib/types';
+import { FindByPhone } from './FindByPhone';
 import { PeoplePicker } from './PeoplePicker';
 import type { NewGroupPanelProps } from './types';
 
@@ -17,9 +19,24 @@ export function NewGroupPanel({
   onCreated,
   onClose,
 }: NewGroupPanelProps) {
-  const { accessToken } = useAuth();
+  const { accessToken, user } = useAuth();
   const [title, setTitle] = useState('');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  // people found by phone (not in your chats): listed first, ticked
+  const [found, setFound] = useState<SearchUser[]>([]);
+  const people = [
+    ...found,
+    ...contacts.filter((c) => !found.some((f) => f.id === c.id)),
+  ];
+  const excluded = new Map(user ? [[user.id, "That's you"]] : []);
+
+  function addFound(person: SearchUser) {
+    setFound((prev) => [person, ...prev.filter((p) => p.id !== person.id)]);
+    setPicked((prev) =>
+      // you are one of the members too
+      prev.size >= GROUP_MEMBERS_MAX - 1 ? prev : new Set(prev).add(person.id),
+    );
+  }
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -95,13 +112,18 @@ export function NewGroupPanel({
           className="rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-900"
         />
 
+        <FindByPhone
+          id="new-group-phone"
+          excluded={excluded}
+          onFound={addFound}
+        />
         <PeoplePicker
-          people={contacts}
+          people={people}
           picked={picked}
           onToggle={toggle}
           // you are one of the members too
           max={GROUP_MEMBERS_MAX - 1}
-          emptyText="Members come from your chats. Start a chat with someone first (New chat), then add them here."
+          emptyText="No chats yet: find people by their phone number above."
         />
 
         {error && <p className="px-1 text-sm text-red-600">{error}</p>}

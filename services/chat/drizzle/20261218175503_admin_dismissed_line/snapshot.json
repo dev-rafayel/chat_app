@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "536e4c58-dc7d-4388-a172-406d5acdc140",
+  "prevIds": [
+    "1008562f-ee9d-4ba7-9607-0f6579140b92"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "chat",
+        "messages"
+      ],
+      "writes": [
+        "s|ck|chat.messages.messages_kind_valid"
+      ],
+      "reads": [
+        "n|tbl|chat.messages",
+        "n|sch|chat",
+        "n|col|chat.messages.kind",
+        "e|col|chat.messages.kind"
+      ],
+      "sqlHash": "3c26cacffd79c87e"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"chat\",\"messages\",\"messages_kind_valid\"]",
+      "set": {
+        "value": "\"kind\" IN ('text', 'member_added', 'member_removed', 'member_left', 'title_changed', 'group_created', 'admin_changed', 'admin_dismissed')"
+      }
+    }
+  ]
+}

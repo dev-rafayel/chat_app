@@ -13,6 +13,7 @@ import {
   addMessageNotification,
   countUnread,
   markConversationRead,
+  removeConversationNotifications,
   removeMessageNotification,
   removeReactionNotification,
   setReactionNotification,
@@ -139,6 +140,17 @@ async function handleMessage(message: KafkaMessage): Promise<void> {
     if (removed.length === 0) {
       // no notification for it (or this event came twice)
       logger.debug({ messageId: event.messageId }, 'nothing to remove');
+      return;
+    }
+    await sendRemoved(removed);
+  } else if (event.type === 'conversation.deleted') {
+    const removed = await removeConversationNotifications(event);
+    if (removed.length === 0) {
+      // none left for it (or this event came twice)
+      logger.debug(
+        { conversationId: event.conversationId },
+        'nothing to remove',
+      );
       return;
     }
     await sendRemoved(removed);

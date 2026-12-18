@@ -31,6 +31,8 @@ import { useRouter } from 'next/navigation';
 import {
   addGroupMembers,
   leaveGroup,
+  dismissGroupAdmin,
+  makeGroupAdmin,
   removeGroupMember,
   renameGroup,
 } from '@/lib/api';
@@ -92,6 +94,8 @@ export default function ChatPage() {
     onCreated,
     onMemberLeft,
     onRenamed,
+    onAdminChanged,
+    onAdminDismissed,
     ...conversations
   } = useConversations(accessToken);
 
@@ -261,6 +265,8 @@ export default function ChatPage() {
         onCreated,
         onMemberLeft,
         onRenamed,
+        onAdminChanged,
+        onAdminDismissed,
       },
       typing,
       presence: { onPresence },
@@ -279,6 +285,7 @@ export default function ChatPage() {
     catchUpRef.current = () => {
       conversations.refresh();
       void catchUp();
+      void notifications.refresh(); // the bell: count and Activity
     };
   });
   useEffect(() => {
@@ -317,10 +324,14 @@ export default function ChatPage() {
     return seenAt ? formatLastSeen(seenAt) : `@${person.username}`;
   }
 
-  // the people you have direct chats with: who you can add to a group
+  // who you can put in a group: the people you have direct chats with, but
+  // not ones you blocked (the server refuses them; someone who blocked YOU
+  // can't be hidden here, you don't know it: the server refuses those too)
   const contacts =
     conversations.items?.flatMap((i) =>
-      i.conversation.type === 'direct' && i.user ? [i.user] : [],
+      i.conversation.type === 'direct' && i.user && !blocks.ids.has(i.user.id)
+        ? [i.user]
+        : [],
     ) ?? [];
 
   const headerProps = openGroup
@@ -420,6 +431,7 @@ export default function ChatPage() {
         openError={openError}
         onSelectUser={selectUser}
         onOpenItem={openItem}
+        contacts={contacts}
       />
 
       <main className="flex min-w-0 flex-1 flex-col">
@@ -535,6 +547,14 @@ export default function ChatPage() {
           onRemoveMember={async (userId) => {
             await removeGroupMember(accessToken, groupInfo.id, userId);
             onCreated();
+          }}
+          onMakeAdmin={async (userId) => {
+            await makeGroupAdmin(accessToken, groupInfo.id, userId);
+            onAdminChanged(groupInfo.id, userId); // the socket event does too
+          }}
+          onDismissAdmin={async (userId) => {
+            await dismissGroupAdmin(accessToken, groupInfo.id, userId);
+            onAdminDismissed(groupInfo.id, userId); // the socket event does too
           }}
           onRename={async (title) => {
             await renameGroup(accessToken, groupInfo.id, title);

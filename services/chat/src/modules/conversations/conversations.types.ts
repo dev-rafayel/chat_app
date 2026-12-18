@@ -14,8 +14,8 @@ export type ConversationRow = Pick<
 > & {
   // groups: everyone in it, you included (direct chats don't need it)
   memberIds?: string[] | null;
-  // groups: the admin (participant with the `owner` role)
-  ownerId?: string | null;
+  // groups: the admins (members with the `owner` role)
+  adminIds?: string[] | null;
   // groups: set when the admin removed you (see conversation_participants)
   removedLineId?: string | null;
   // only the list query fills these

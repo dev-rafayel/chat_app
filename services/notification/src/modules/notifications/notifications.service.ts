@@ -2,6 +2,7 @@ import { and, count, desc, eq, isNull, lte, sql } from 'drizzle-orm';
 import type {
   MessageCreatedKafkaEvent,
   MessageDeletedKafkaEvent,
+  ConversationDeletedKafkaEvent,
   ConversationReadKafkaEvent,
   NotificationsPage,
   ReactionRemovedKafkaEvent,
@@ -58,6 +59,16 @@ export async function removeMessageNotification(
   return db
     .delete(notifications)
     .where(eq(notifications.messageId, event.messageId))
+    .returning();
+}
+
+// A group was deleted: all its notifications go (for everyone)
+export async function removeConversationNotifications(
+  event: ConversationDeletedKafkaEvent,
+): Promise<Notification[]> {
+  return db
+    .delete(notifications)
+    .where(eq(notifications.conversationId, event.conversationId))
     .returning();
 }
 

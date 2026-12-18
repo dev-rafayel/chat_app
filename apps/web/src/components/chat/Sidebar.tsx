@@ -38,6 +38,7 @@ export function Sidebar({
   openError,
   onSelectUser,
   onOpenItem,
+  contacts,
 }: SidebarProps) {
   // the chat search text: filters the loaded chat list, nothing is fetched
   const [query, setQuery] = useState('');
@@ -61,12 +62,6 @@ export function Sidebar({
       if (searching && !(user && matchesSearch(user, query))) return false;
       return true;
     }) ?? null;
-
-  // who can be added to a new group: the people you have direct chats with
-  const contacts =
-    conversations.items?.flatMap((i) =>
-      i.conversation.type === 'direct' && i.user ? [i.user] : [],
-    ) ?? [];
 
   return (
     <aside className="flex w-80 shrink-0 flex-col border-r border-zinc-200 bg-white">

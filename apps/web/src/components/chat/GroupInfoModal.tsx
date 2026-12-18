@@ -9,16 +9,19 @@ import {
   REMOVED_BAR_TEXT,
   REMOVE_MEMBER_CONFIRM_TEXT,
 } from '@/constants';
+import { ApiError } from '@/lib/apiError';
 import { matchesSearch, nameOf } from '@/lib/users';
 import type { SearchUser } from '@/lib/types';
 import { GroupIcon } from './GroupIcon';
+import { FindByPhone } from './FindByPhone';
 import { PeoplePicker } from './PeoplePicker';
 import { PersonInfo } from './PersonInfo';
 import type { GroupInfoModalProps } from './types';
 
 // A group's info in a dialog over the chat (opened with ⓘ in its header):
 // its name, its members (searchable; click one to open their page) and
-// "Leave group". The admin also gets "Add members" and Remove.
+// "Leave group". Admins also get "Add members", Make / Dismiss admin and
+// Remove.
 // Closes with ×, Escape, or a click outside.
 export function GroupInfoModal({
   conversation,
@@ -29,6 +32,8 @@ export function GroupInfoModal({
   statusOf,
   onAddMembers,
   onRemoveMember,
+  onMakeAdmin,
+  onDismissAdmin,
   onRename,
   onLeave,
   onClose,
@@ -44,9 +49,30 @@ export function GroupInfoModal({
   // the title being typed (admin, after ✎), or null: not renaming
   const [draftTitle, setDraftTitle] = useState<string | null>(null);
 
-  const isAdmin = conversation.ownerId === myId;
+  const admins = new Set(conversation.adminIds);
+  const isAdmin = admins.has(myId);
   const memberSet = new Set(conversation.memberIds);
-  const addable = contacts.filter((c) => !memberSet.has(c.id));
+  // people found by phone (not in your chats): listed first, ticked
+  const [found, setFound] = useState<SearchUser[]>([]);
+  const addable = [
+    ...found,
+    ...contacts.filter((c) => !found.some((f) => f.id === c.id)),
+  ].filter((c) => !memberSet.has(c.id));
+  const excluded = new Map(
+    conversation.memberIds.map((id) => [
+      id,
+      id === myId ? "That's you" : 'Already in the group',
+    ]),
+  );
+
+  function addFound(person: SearchUser) {
+    setFound((prev) => [person, ...prev.filter((p) => p.id !== person.id)]);
+    setPicked((prev) =>
+      prev.size >= GROUP_MEMBERS_MAX - conversation.memberIds.length
+        ? prev
+        : new Set(prev).add(person.id),
+    );
+  }
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -56,7 +82,7 @@ export function GroupInfoModal({
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  // you first, then the admin, then everyone by name; the search filters
+  // you first, then the admins, then everyone by name; the search filters
   // by name/@username
   const members = conversation.memberIds
     .map((id) => ({ id, person: people.get(id) ?? null }))
@@ -71,7 +97,7 @@ export function GroupInfoModal({
 
   function rank(id: string) {
     if (id === myId) return 0;
-    return id === conversation.ownerId ? 1 : 2;
+    return admins.has(id) ? 1 : 2;
   }
 
   // runs one save; on failure shows `failText` and stays open
@@ -85,8 +111,12 @@ export function GroupInfoModal({
     try {
       await action();
       return true;
-    } catch {
-      setError(failText);
+    } catch (err) {
+      // refused (e.g. "Some of these people can't be added"): say why;
+      // anything else (network, 5xx): the generic text with "Try again"
+      setError(
+        err instanceof ApiError && err.status < 500 ? err.message : failText,
+      );
       return false;
     } finally {
       setBusy(null);
@@ -114,6 +144,26 @@ export function GroupInfoModal({
       : LEAVE_GROUP_CONFIRM_TEXT;
     if (!window.confirm(text)) return;
     await run('leave', onLeave, "Couldn't leave the group. Try again.");
+  }
+
+  async function handleMakeAdmin(person: SearchUser, userId: string) {
+    // no confirm: it adds a right, nobody loses anything
+    const who = nameOf(person);
+    await run(
+      `admin:${userId}`,
+      () => onMakeAdmin(userId),
+      `Couldn't make ${who} an admin. Try again.`,
+    );
+  }
+
+  async function handleDismissAdmin(person: SearchUser, userId: string) {
+    // no confirm, like Make admin: making them admin again undoes it
+    const who = nameOf(person);
+    await run(
+      `admin:${userId}`,
+      () => onDismissAdmin(userId),
+      `Couldn't dismiss ${who} as admin. Try again.`,
+    );
   }
 
   async function handleRemove(person: SearchUser | null, userId: string) {
@@ -187,13 +237,18 @@ export function GroupInfoModal({
 
         {view === 'add' ? (
           <>
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-2">
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-2">
+              <FindByPhone
+                id="add-members-phone"
+                excluded={excluded}
+                onFound={addFound}
+              />
               <PeoplePicker
                 people={addable}
                 picked={picked}
                 onToggle={toggle}
                 max={GROUP_MEMBERS_MAX - conversation.memberIds.length}
-                emptyText="Everyone from your chats is already here. Start a chat with someone new first (New chat)."
+                emptyText="Everyone from your chats is already here. Find someone else by phone number above."
               />
             </div>
             <footer className="border-t border-zinc-200 p-3">
@@ -329,7 +384,7 @@ export function GroupInfoModal({
                             subtitle={id === myId ? 'online' : statusOf(person)}
                           />
                           <span className="flex shrink-0 items-center gap-1.5 text-xs">
-                            {id === conversation.ownerId && (
+                            {admins.has(id) && (
                               <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-medium text-zinc-600">
                                 Admin
                               </span>
@@ -344,6 +399,25 @@ export function GroupInfoModal({
                         <span className="flex-1 px-2 py-2 text-sm text-zinc-500 italic">
                           Unknown user
                         </span>
+                      )}
+                      {/* another member: Make admin; another admin: Dismiss */}
+                      {isAdmin && id !== myId && person && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            admins.has(id)
+                              ? handleDismissAdmin(person, id)
+                              : handleMakeAdmin(person, id)
+                          }
+                          disabled={busy !== null}
+                          className="shrink-0 cursor-pointer rounded-md px-2 py-1 text-xs text-zinc-600 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {busy === `admin:${id}`
+                            ? 'Saving…'
+                            : admins.has(id)
+                              ? 'Dismiss admin'
+                              : 'Make admin'}
+                        </button>
                       )}
                       {isAdmin && id !== myId && (
                         <button

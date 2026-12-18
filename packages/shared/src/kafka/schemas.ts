@@ -65,10 +65,20 @@ export const reactionRemovedKafkaEventSchema = z.object({
 });
 
 // Every event in the chat.messages topic; `type` says which one.
+// A group was deleted (nobody has it in their list anymore): everything
+// about it goes, e.g. its notifications
+export const conversationDeletedKafkaEventSchema = z.object({
+  eventId: z.uuid(),
+  type: z.literal('conversation.deleted'),
+  occurredAt: z.iso.datetime(),
+  conversationId: z.uuid(),
+});
+
 export const chatMessagesKafkaEventSchema = z.discriminatedUnion('type', [
   messageCreatedKafkaEventSchema,
   messageDeletedKafkaEventSchema,
   conversationReadKafkaEventSchema,
   reactionSetKafkaEventSchema,
   reactionRemovedKafkaEventSchema,
+  conversationDeletedKafkaEventSchema,
 ]);
