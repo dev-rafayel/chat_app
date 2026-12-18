@@ -1,0 +1,77 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d3252a6d-35f4-4076-803b-bf942fb6460a",
+  "prevIds": [
+    "38350ef0-6581-4c29-ab19-14cd4fec0da6"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "chat",
+        "messages",
+        "mention_ids"
+      ],
+      "writes": [
+        "s|col|chat.messages.mention_ids",
+        "n|col|chat.messages.mention_ids",
+        "e|col|chat.messages.mention_ids"
+      ],
+      "reads": [
+        "n|tbl|chat.messages",
+        "n|sch|chat"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "chat",
+        "messages"
+      ],
+      "writes": [
+        "s|ck|chat.messages.messages_mentions_text_only",
+        "n|ck|chat.messages.messages_mentions_text_only",
+        "e|ck|chat.messages.messages_mentions_text_only",
+        "n|con|chat.messages.messages_mentions_text_only"
+      ],
+      "reads": [
+        "n|tbl|chat.messages",
+        "n|sch|chat",
+        "n|col|chat.messages.mention_ids",
+        "n|col|chat.messages.kind"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "messages",
+        "name": "mention_ids",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "messages",
+        "name": "messages_mentions_text_only",
+        "value": "\"mention_ids\" IS NULL OR \"kind\" = 'text'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

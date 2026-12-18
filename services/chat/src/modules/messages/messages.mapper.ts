@@ -9,6 +9,7 @@ export function toChatMessage(row: Message): ChatMessage {
     authorId: row.authorId,
     kind: row.kind,
     ...(row.userIds ? { userIds: row.userIds } : {}),
+    ...(row.mentionIds ? { mentionIds: row.mentionIds } : {}),
     body: row.body,
     clientMsgId: row.clientMsgId,
     createdAt: row.createdAt.toISOString(),

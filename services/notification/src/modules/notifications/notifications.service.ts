@@ -19,7 +19,7 @@ import type { ListNotificationsQuery } from './notifications.types.js';
 const listPosition = sql`(${notifications.createdAt}, ${notifications.id})`;
 
 // message.created -> a notification for each recipient (everyone in the
-// chat but the author). The same event can arrive twice: the unique
+// chat but the author): "mention" for those it @mentions, else dm_received. The same event can arrive twice: the unique
 // (message_id, user_id, type, actor_id) index makes a repeat insert skip the rows that
 // exist. Returns the new rows ([] if they all existed).
 export async function addMessageNotification(
@@ -30,7 +30,9 @@ export async function addMessageNotification(
     .values(
       event.recipientIds.map((userId) => ({
         userId,
-        type: 'dm_received' as const,
+        type: event.mentionIds.includes(userId)
+          ? ('mention' as const)
+          : ('dm_received' as const),
         actorId: event.authorId,
         conversationId: event.conversationId,
         messageId: event.messageId,

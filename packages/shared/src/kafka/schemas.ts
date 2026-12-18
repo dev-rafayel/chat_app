@@ -16,6 +16,12 @@ export const messageCreatedKafkaEventSchema = z.object({
     .min(1)
     .max(GROUP_MEMBERS_MAX - 1),
   preview: z.string().max(EVENT_PREVIEW_MAX), // start of the body
+  // recipients the message @mentions: their notification is a "mention".
+  // default: events written before mentions existed have none
+  mentionIds: z
+    .array(z.uuid())
+    .max(GROUP_MEMBERS_MAX - 1)
+    .default([]),
 });
 
 // A message was deleted. Notification removes its notification.

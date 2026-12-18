@@ -7,6 +7,7 @@ import type {
   User,
 } from '@/lib/types';
 import type { AppNotification, ReplyPreview } from '@chat/shared';
+import type { Mentionable } from '@/lib/mentions';
 
 export type ChatSearchProps = {
   query: string;
@@ -37,6 +38,8 @@ export type MessageComposerProps = {
   // the message being answered: a bar above the input. ✕ / Escape cancel
   replyingTo?: { id: string; name: string; body: string } | null;
   onCancelReply?: () => void;
+  // groups: who @ can suggest (the members, not you). Missing: no @ list
+  mentionable?: Mentionable[];
   disabled?: boolean;
 };
 
@@ -60,6 +63,12 @@ export type MessageListProps = {
   onOpenQuote: (messageId: string) => void;
   // anyone's name, for quotes ("You" for me): in direct chats too
   personName: (userId: string) => string;
+  // "Seen" / "Seen by …" next to the time of one message (my newest);
+  // title: everyone who saw it, shown on hover
+  seen?: { messageId: string; text: string; title: string } | null;
+  // groups: anyone's username (yours too), to highlight @mentions. null =
+  // not known (their @ stays plain text)
+  usernameOf?: (userId: string) => string | null;
   // groups only: the name shown above someone's messages. Missing in a
   // direct chat (the header already says who it is)
   authorName?: (userId: string) => string;
@@ -68,6 +77,15 @@ export type MessageListProps = {
   // the chat's messages are being fetched (just opened): a skeleton instead
   // of "No messages yet"
   loading?: boolean;
+};
+
+// a message's text, with its @mentions highlighted (see MessageList)
+export type MessageTextProps = {
+  body: string;
+  mentionIds?: string[];
+  myId: string;
+  onDark: boolean; // my own bubble: light colors
+  usernameOf?: (userId: string) => string | null;
 };
 
 // the quote at the top of a reply (see MessageList)

@@ -12,6 +12,8 @@ type NotificationBase = {
 export type AppNotification =
   // someone sent you a message
   | (NotificationBase & { type: 'dm_received'; emoji: null })
+  // someone @mentioned you in a group (instead of dm_received)
+  | (NotificationBase & { type: 'mention'; emoji: null })
   // someone reacted to your message
   | (NotificationBase & { type: 'reaction'; emoji: string });
 

@@ -13,6 +13,8 @@ export const TYPING_SHOW_MS = 5_000; // hide "typing…" after this long without
 // packages/shared/src/chat/constants.ts (copied, like the typing ones)
 export const GROUP_MEMBERS_MAX = 50; // including the creator
 export const GROUP_TITLE_MAX = 64;
+// @mention suggestions shown at once above the message input
+export const MENTION_SUGGESTIONS_MAX = 6;
 
 // Account activation. Must match ACTIVATION_RESEND_COOLDOWN_MS and
 // ACCOUNT_NOT_ACTIVATED_CODE in services/auth/src/modules/auth/constants.ts

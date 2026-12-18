@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3e66d67d-0876-49af-8e93-35e40fc32716",
+  "prevIds": [
+    "0cfabd4f-c7ed-485d-be3a-119918d4a520"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "notifications",
+        "notifications"
+      ],
+      "writes": [
+        "s|ck|notifications.notifications.notifications_type_valid"
+      ],
+      "reads": [
+        "n|tbl|notifications.notifications",
+        "n|sch|notifications",
+        "n|col|notifications.notifications.type",
+        "e|col|notifications.notifications.type"
+      ],
+      "sqlHash": "61c6fa56326bfeb2"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"notifications\",\"notifications\",\"notifications_type_valid\"]",
+      "set": {
+        "value": "\"type\" IN ('dm_received', 'mention', 'reaction')"
+      }
+    }
+  ]
+}

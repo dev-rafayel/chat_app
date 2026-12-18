@@ -32,6 +32,7 @@ import type {
   ConversationAdminDismissedEvent,
   MakeAdminInput,
   ConversationReadEvent,
+  ConversationSeenEvent,
   CreateGroupInput,
   MessageKind,
   NewMessageEvent,
@@ -383,6 +384,7 @@ export async function markRead(
       .returning({
         conversationId: conversationParticipants.conversationId,
         lastReadMessageId: conversationParticipants.lastReadMessageId,
+        removedLineId: conversationParticipants.removedLineId,
       });
 
     if (!row) {
@@ -404,6 +406,18 @@ export async function markRead(
   };
 
   await publishToUser(userId, event);
+
+  // "Seen by" for the others. Not from someone the admin removed: they're
+  // no longer in the group
+  if (!row.removedLineId) {
+    const seen: ConversationSeenEvent = {
+      type: 'conversation.seen',
+      conversationId,
+      userId,
+      messageId: row.lastReadMessageId!,
+    };
+    await publishToParticipants(conversationId, seen);
+  }
 }
 
 // everyone in the chat except the author: who gets message.new + a notification

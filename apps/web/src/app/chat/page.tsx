@@ -46,6 +46,8 @@ import type {
   UiMessage,
 } from '@/lib/types';
 import { nameOf, typingText } from '@/lib/users';
+import { mentionedIds, type Mentionable } from '@/lib/mentions';
+import { seenText } from '@/lib/messages';
 
 export default function ChatPage() {
   const { user, accessToken, loading, logout } = useRequireAuth();
@@ -77,6 +79,8 @@ export default function ChatPage() {
     selectGroup,
     loadOlder,
     catchUp,
+    reads,
+    applySeen,
     send,
     receive,
     retry,
@@ -253,6 +257,50 @@ export default function ChatPage() {
   const groupInfo =
     openGroup && openGroup.id === infoFor && !rightPanel ? openGroup : null;
 
+  // anyone's username, for @mentions: yours, or someone the list knows
+  function usernameOf(userId: string) {
+    if (userId === user?.id) return user.username;
+    return actorOf(userId)?.username ?? null;
+  }
+
+  // who you can @mention in the open group: the members but you (ones
+  // whose names are loaded). None if you were removed (you can't write)
+  const mentionable: Mentionable[] | undefined =
+    openGroup && !openGroup.removed
+      ? openGroup.memberIds.flatMap((id) => {
+          const person = id === user?.id ? null : actorOf(id);
+          return person
+            ? [{ id, username: person.username, name: nameOf(person) }]
+            : [];
+        })
+      : undefined;
+  // "Seen" / "Seen by …" under my newest sent message: the others whose
+  // read position reached it (in a group, only current members)
+  const lastMine = messages.findLast(
+    (m) => m.id && m.kind === 'text' && m.authorId === user?.id,
+  );
+  const seenBy = lastMine
+    ? Object.keys(reads).filter(
+        (id) =>
+          reads[id]! >= lastMine.id! &&
+          (!openGroup || openGroup.memberIds.includes(id)),
+      )
+    : [];
+  const seenNames = seenBy.map(personName);
+  const seen =
+    lastMine && seenBy.length > 0
+      ? {
+          messageId: lastMine.id!,
+          text: seenText(seenNames, active?.type === 'direct'),
+          title: `Seen by ${seenNames.join(', ')}`,
+        }
+      : null;
+
+  // who a text you wrote @mentions (groups only)
+  function mentionsIn(body: string) {
+    return mentionable ? mentionedIds(body, mentionable) : undefined;
+  }
+
   // An open group can mention people the list doesn't know: someone who
   // left but wrote messages, or "Ann removed Bob". Load their names. Through
   // a ref: run when the ids change, not on every render
@@ -301,6 +349,7 @@ export default function ChatPage() {
         applyReactions,
         close,
         forget,
+        applySeen,
         onDeleted: handleDeleted,
       },
       conversations: {
@@ -542,6 +591,8 @@ export default function ChatPage() {
               onReply={startReply}
               onOpenQuote={setFocusMessageId}
               personName={personName}
+              seen={seen}
+              usernameOf={active.type === 'group' ? usernameOf : undefined}
               readOnly={!!openGroup?.removed}
               loading={loadingHistory}
               authorName={
@@ -567,7 +618,7 @@ export default function ChatPage() {
                 editing={editing}
                 onEdit={(id, body) => {
                   setEditing(null);
-                  edit(id, body);
+                  edit(id, body, mentionsIn(body));
                 }}
                 onCancelEdit={() => setEditing(null)}
                 replyingTo={
@@ -578,8 +629,9 @@ export default function ChatPage() {
                   }
                 }
                 onCancelReply={() => setReplying(null)}
+                mentionable={mentionable}
                 onSend={(body) => {
-                  send(body, replyTo ?? undefined);
+                  send(body, replyTo ?? undefined, mentionsIn(body));
                   setReplying(null);
                 }}
                 // a direct chat not saved yet has no id: no "typing" until

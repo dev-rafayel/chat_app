@@ -103,6 +103,9 @@ export const messages = chatSchema.table(
     // key: deleting that message removes its row, and the reply keeps the
     // id to show "Deleted message"
     replyToId: text('reply_to_id'),
+    // groups: who the text @mentions (members only, never the author).
+    // NULL = nobody
+    mentionIds: uuid('mention_ids').array(),
   },
   (t) => [
     unique('messages_author_client_msg_unique').on(t.authorId, t.clientMsgId),
@@ -129,6 +132,11 @@ export const messages = chatSchema.table(
     check(
       'messages_reply_text_only',
       sql`${t.replyToId} IS NULL OR ${t.kind} = 'text'`,
+    ),
+    // only text mentions anyone
+    check(
+      'messages_mentions_text_only',
+      sql`${t.mentionIds} IS NULL OR ${t.kind} = 'text'`,
     ),
     index('messages_conversation_idx').on(t.conversationId, t.id.desc()),
   ],

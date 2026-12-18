@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef } from 'react';
 import { groupLineText } from '@/lib/messages';
 import { MessageListSkeleton } from './MessageListSkeleton';
-import type { MessageListProps, QuoteProps } from './types';
+import type { MessageListProps, MessageTextProps, QuoteProps } from './types';
+import { splitMentions } from '@/lib/mentions';
 import { ReactionChips, ReactionPicker } from './MessageReactions';
 import { LOAD_OLDER_AT, MESSAGE_REJECTED_TEXT } from '@/constants';
 import { emojiOnlySize } from '@/lib/emojiOnly';
@@ -29,6 +30,8 @@ export function MessageList({
   onReply,
   onOpenQuote,
   personName,
+  seen,
+  usernameOf,
   authorName,
   readOnly = false,
   loading = false,
@@ -212,7 +215,13 @@ export function MessageList({
                       onOpen={onOpenQuote}
                     />
                   )}
-                  {m.body}
+                  <MessageText
+                    body={m.body}
+                    mentionIds={m.mentionIds}
+                    myId={myId}
+                    onDark={mine && !bigEmoji}
+                    usernameOf={usernameOf}
+                  />
                 </div>
                 <ReactionChips
                   message={m}
@@ -232,6 +241,9 @@ export function MessageList({
               {m.status === 'sending' && 'Sending…'}
               {m.status === 'sent' && formatTime(m.createdAt)}
               {m.status === 'sent' && m.editedAt && ' · edited'}
+              {seen && seen.messageId === m.id && (
+                <span title={seen.title}> · {seen.text}</span>
+              )}
               {canReply && (
                 // shown on hover (and keyboard focus) of this message
                 <span className="opacity-0 group-hover:opacity-100 focus-within:opacity-100">
@@ -313,5 +325,40 @@ function Quote({ quote, onMine, personName, onOpen }: QuoteProps) {
       <span className="block font-medium">{personName(quote.authorId)}</span>
       <span className="line-clamp-2 opacity-80">{quote.body}</span>
     </button>
+  );
+}
+
+// The text, with the people it @mentions highlighted (yours stands out).
+// Only ids the server confirmed: "@someone" typed by hand stays plain
+function MessageText({
+  body,
+  mentionIds,
+  myId,
+  onDark,
+  usernameOf,
+}: MessageTextProps) {
+  if (!mentionIds?.length || !usernameOf) return body;
+
+  const usernames = new Set(
+    mentionIds.flatMap((id) => usernameOf(id)?.toLowerCase() ?? []),
+  );
+  const mine = usernameOf(myId)?.toLowerCase();
+  return splitMentions(body, usernames).map((piece, i) =>
+    piece.username ? (
+      <span
+        key={i}
+        className={
+          piece.username === mine
+            ? 'rounded bg-amber-100 px-0.5 font-medium text-amber-900'
+            : onDark
+              ? 'font-semibold text-sky-300'
+              : 'font-medium text-sky-700'
+        }
+      >
+        {piece.text}
+      </span>
+    ) : (
+      piece.text
+    ),
   );
 }
