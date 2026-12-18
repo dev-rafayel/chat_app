@@ -155,6 +155,19 @@ export function getProfile(accessToken: string) {
   return api<{ user: Profile }>('/auth/me', { token: accessToken });
 }
 
+// Settings → Account: a new username or phone ("+374 91 234567");
+// answers with your whole profile, saved
+export function updateAccount(
+  accessToken: string,
+  changes: { username: string } | { phone: string },
+) {
+  return api<{ user: Profile }>('/auth/me', {
+    method: 'PATCH',
+    token: accessToken,
+    body: changes,
+  });
+}
+
 // Settings → Privacy; answers with your whole profile, saved
 // Settings → Account. Other devices are logged out, this one stays.
 export function changePassword(

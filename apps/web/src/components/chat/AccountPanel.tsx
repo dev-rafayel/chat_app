@@ -3,11 +3,13 @@
 import { useState } from 'react';
 import { PASSWORD_CHANGED_TEXT } from '@/constants';
 import { styles } from '@/components/auth/styles';
+import { AccountDetails } from './AccountDetails';
 import { ChangePasswordForm } from './ChangePasswordForm';
 import { PanelHeader } from './PanelHeader';
 import type { AccountPanelProps } from './types';
 
-// Settings → Account, on the right side: Change password and Log out.
+// Settings → Account, on the right side: username and phone, Change
+// password, and Log out.
 export function AccountPanel({
   accessToken,
   onLogout,
@@ -22,6 +24,8 @@ export function AccountPanel({
       <PanelHeader title="Account" onClose={onClose} />
 
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-3 overflow-y-auto p-4">
+        <AccountDetails accessToken={accessToken} />
+
         {changing ? (
           <ChangePasswordForm
             accessToken={accessToken}
