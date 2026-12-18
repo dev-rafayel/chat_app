@@ -155,8 +155,16 @@ export type SettingsView = 'profile' | 'favorites' | 'privacy' | 'account';
 
 // Settings → Account, on the right side
 export type AccountPanelProps = {
+  accessToken: string; // for Change password
   onLogout: () => void; // the Log out button
   onClose: () => void; // the × button
+};
+
+// Settings → Account → Change password
+export type ChangePasswordFormProps = {
+  accessToken: string;
+  onDone: () => void; // saved
+  onCancel: () => void;
 };
 
 // Settings → Privacy, on the right side
