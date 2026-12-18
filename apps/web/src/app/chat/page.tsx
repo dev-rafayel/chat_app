@@ -47,6 +47,7 @@ import type {
 } from '@/lib/types';
 import { nameOf, typingText } from '@/lib/users';
 import { mentionedIds, type Mentionable } from '@/lib/mentions';
+import { seenText } from '@/lib/messages';
 
 export default function ChatPage() {
   const { user, accessToken, loading, logout } = useRequireAuth();
@@ -78,6 +79,8 @@ export default function ChatPage() {
     selectGroup,
     loadOlder,
     catchUp,
+    reads,
+    applySeen,
     send,
     receive,
     retry,
@@ -271,6 +274,28 @@ export default function ChatPage() {
             : [];
         })
       : undefined;
+  // "Seen" / "Seen by …" under my newest sent message: the others whose
+  // read position reached it (in a group, only current members)
+  const lastMine = messages.findLast(
+    (m) => m.id && m.kind === 'text' && m.authorId === user?.id,
+  );
+  const seenBy = lastMine
+    ? Object.keys(reads).filter(
+        (id) =>
+          reads[id]! >= lastMine.id! &&
+          (!openGroup || openGroup.memberIds.includes(id)),
+      )
+    : [];
+  const seenNames = seenBy.map(personName);
+  const seen =
+    lastMine && seenBy.length > 0
+      ? {
+          messageId: lastMine.id!,
+          text: seenText(seenNames, active?.type === 'direct'),
+          title: `Seen by ${seenNames.join(', ')}`,
+        }
+      : null;
+
   // who a text you wrote @mentions (groups only)
   function mentionsIn(body: string) {
     return mentionable ? mentionedIds(body, mentionable) : undefined;
@@ -324,6 +349,7 @@ export default function ChatPage() {
         applyReactions,
         close,
         forget,
+        applySeen,
         onDeleted: handleDeleted,
       },
       conversations: {
@@ -565,6 +591,7 @@ export default function ChatPage() {
               onReply={startReply}
               onOpenQuote={setFocusMessageId}
               personName={personName}
+              seen={seen}
               usernameOf={active.type === 'group' ? usernameOf : undefined}
               readOnly={!!openGroup?.removed}
               loading={loadingHistory}

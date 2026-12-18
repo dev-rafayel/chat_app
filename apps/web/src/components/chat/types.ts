@@ -63,6 +63,9 @@ export type MessageListProps = {
   onOpenQuote: (messageId: string) => void;
   // anyone's name, for quotes ("You" for me): in direct chats too
   personName: (userId: string) => string;
+  // "Seen" / "Seen by …" next to the time of one message (my newest);
+  // title: everyone who saw it, shown on hover
+  seen?: { messageId: string; text: string; title: string } | null;
   // groups: anyone's username (yours too), to highlight @mentions. null =
   // not known (their @ stays plain text)
   usernameOf?: (userId: string) => string | null;

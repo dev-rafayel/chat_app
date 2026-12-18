@@ -1,4 +1,4 @@
-import { and, desc, eq, lt, lte } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, lt, lte, ne } from 'drizzle-orm';
 import type { MessagesPage } from '@chat/shared';
 import { AppError } from '@chat/shared/http';
 import { db, type DbOrTx } from '../../db/client.js';
@@ -12,6 +12,7 @@ import {
   REMOVED_FROM_GROUP,
 } from './messages.constants.js';
 import { toChatMessages } from './replies.service.js';
+import { isMember } from '../conversations/membership.js';
 import type { HistoryQuery } from './messages.types.js';
 import { getReactions } from './reaction.service.js';
 
@@ -75,6 +76,11 @@ export async function getHistory(
 
   const page = await toPage(rows, limit);
 
+  // the newest page, for a member: how far the others have read
+  if (!before && !removedLineId) {
+    page.reads = await getReads(conversationId, userId);
+  }
+
   // + their reactions
   const reactions = await getReactions(page.messages.map((m) => m.id));
   for (const message of page.messages) {
@@ -93,4 +99,27 @@ async function toPage(rows: Message[], limit: number): Promise<MessagesPage> {
     nextCursor: hasMore ? page[page.length - 1]!.id : null, // oldest one sent
     messages: await toChatMessages(db, page.reverse()), // oldest → newest
   };
+}
+
+// { userId: the newest message they read } for the chat's other members
+// (not people the admin removed). Someone who never read it isn't included
+async function getReads(
+  conversationId: string,
+  myId: string,
+): Promise<Record<string, string>> {
+  const rows = await db
+    .select({
+      userId: conversationParticipants.userId,
+      lastReadMessageId: conversationParticipants.lastReadMessageId,
+    })
+    .from(conversationParticipants)
+    .where(
+      and(
+        eq(conversationParticipants.conversationId, conversationId),
+        ne(conversationParticipants.userId, myId),
+        isMember,
+        isNotNull(conversationParticipants.lastReadMessageId),
+      ),
+    );
+  return Object.fromEntries(rows.map((r) => [r.userId, r.lastReadMessageId!]));
 }

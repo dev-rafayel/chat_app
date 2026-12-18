@@ -74,3 +74,16 @@ export function groupReactions(
   }
   return [...reactionChips.values()];
 }
+
+// Under my newest message: who read it. A direct chat: "Seen". A group:
+// "Seen by Ann", "Seen by Ann and Bob", "Seen by Ann, Bob and Cid",
+// "Seen by Ann, Bob and 3 others"
+export function seenText(names: string[], direct: boolean): string {
+  if (direct) return 'Seen';
+  if (names.length <= 3) {
+    const last = names[names.length - 1];
+    const rest = names.slice(0, -1);
+    return `Seen by ${rest.length ? `${rest.join(', ')} and ${last}` : last}`;
+  }
+  return `Seen by ${names.slice(0, 2).join(', ')} and ${names.length - 2} others`;
+}

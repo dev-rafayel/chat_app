@@ -30,6 +30,7 @@ export function MessageList({
   onReply,
   onOpenQuote,
   personName,
+  seen,
   usernameOf,
   authorName,
   readOnly = false,
@@ -240,6 +241,9 @@ export function MessageList({
               {m.status === 'sending' && 'Sending…'}
               {m.status === 'sent' && formatTime(m.createdAt)}
               {m.status === 'sent' && m.editedAt && ' · edited'}
+              {seen && seen.messageId === m.id && (
+                <span title={seen.title}> · {seen.text}</span>
+              )}
               {canReply && (
                 // shown on hover (and keyboard focus) of this message
                 <span className="opacity-0 group-hover:opacity-100 focus-within:opacity-100">

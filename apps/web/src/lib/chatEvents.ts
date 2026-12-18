@@ -20,7 +20,12 @@ export type ChatEventContext = {
   pageVisible: boolean; // tab visible at all
   chat: Pick<
     ReturnType<typeof useChat>,
-    'receive' | 'applyEdit' | 'applyReactions' | 'close' | 'forget'
+    | 'receive'
+    | 'applyEdit'
+    | 'applyReactions'
+    | 'close'
+    | 'forget'
+    | 'applySeen'
   > & {
     // a deleted message (the page also leaves edit mode if it was being edited)
     onDeleted: (messageId: string) => void;
@@ -136,6 +141,12 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
 
     case 'conversation.read':
       ctx.conversations.onRead(e.conversationId, e.messageId);
+      return;
+
+    // someone read a chat: "Seen by" in it
+    case 'conversation.seen':
+      ctx.chat.forget(e.conversationId); // its prefetched page has old reads
+      ctx.chat.applySeen(e.conversationId, e.userId, e.messageId);
       return;
 
     case 'notification.new': {

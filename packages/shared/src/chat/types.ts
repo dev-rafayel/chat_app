@@ -79,6 +79,10 @@ export type MakeAdminInput = z.infer<typeof makeAdminSchema>;
 export type MessagesPage = {
   messages: ChatMessage[]; // oldest → newest
   nextCursor: string | null; // ?before= for older ones; null = no more
+  // Only on the newest page (no ?before=), for members: how far each OTHER
+  // member has read, { userId: id of the newest message they saw }. Someone
+  // who never opened the chat isn't in it. Updated by conversation.seen
+  reads?: Record<string, string>;
 };
 
 // The newest message of a chat, shown under its name in the chat list

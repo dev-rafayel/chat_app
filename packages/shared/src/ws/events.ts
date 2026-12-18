@@ -115,6 +115,15 @@ export type ConversationRenamedEvent = {
   title: string;
 };
 
+// someone in a chat you're in read it up to messageId ("Seen by"). To the
+// chat's members (you get your own too: ignore it)
+export type ConversationSeenEvent = {
+  type: 'conversation.seen';
+  conversationId: string;
+  userId: string;
+  messageId: string;
+};
+
 export type ConversationReadEvent = {
   type: 'conversation.read';
   conversationId: string;
@@ -167,6 +176,7 @@ export type ServerEvent =
   | ConversationAdminChangedEvent
   | ConversationAdminDismissedEvent
   | ConversationReadEvent
+  | ConversationSeenEvent
   | NotificationNewEvent
   | NotificationRemovedEvent
   | NotificationReadEvent

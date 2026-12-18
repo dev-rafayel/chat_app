@@ -54,6 +54,9 @@ export function useChat(myId: string | undefined, token: string | null) {
   // history paging: the cursor for the next older page (null = reached the start)
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
+  // how far the open chat's other members have read: { userId: message id }
+  // (see MessagesPage.reads). For "Seen" / "Seen by"
+  const [reads, setReads] = useState<Record<string, string>>({});
   // a ref as well: scroll events fire faster than re-renders, and the state
   // value inside this render's closure could still say "not loading"
   const loadingOlderRef = useRef(false);
@@ -130,6 +133,7 @@ export function useChat(myId: string | undefined, token: string | null) {
     setLoadingHistory(true);
     dispatch({ type: 'cleared' }); // a different chat: drop the previous chat's bubbles
     setNextCursor(null);
+    setReads({});
     loadingOlderRef.current = false;
     setLoadingOlder(false);
     return seq;
@@ -150,6 +154,8 @@ export function useChat(myId: string | undefined, token: string | null) {
       if (seq !== openSeq.current) return;
       dispatch({ type: 'historyLoaded', messages: page.messages });
       setNextCursor(page.nextCursor);
+      // live conversation.seen events that came while it loaded stay too
+      setReads((prev) => newestReads(prev, page.reads));
     } catch (err) {
       if (seq !== openSeq.current) return;
       logger.warn('history load failed', {
@@ -291,6 +297,7 @@ export function useChat(myId: string | undefined, token: string | null) {
         setNextCursor(page.nextCursor);
       }
       dispatch({ type: 'caughtUp', messages: page.messages, replace });
+      setReads((prev) => newestReads(prev, page.reads)); // reads missed too
     } catch (err) {
       // the chat still works; the next reconnect (or reopening it) retries
       logger.warn('catch-up failed', { conversationId, ...errorContext(err) });
@@ -493,6 +500,18 @@ export function useChat(myId: string | undefined, token: string | null) {
     setActive(null);
     dispatch({ type: 'cleared' });
     setNextCursor(null);
+    setReads({});
+  }
+
+  // socket conversation.seen: someone read the open chat up to messageId
+  // (a read only moves forward; your own reads don't count)
+  function applySeen(
+    conversationId: string,
+    userId: string,
+    messageId: string,
+  ) {
+    if (active?.conversation?.id !== conversationId || userId === myId) return;
+    setReads((prev) => newestReads(prev, { [userId]: messageId }));
   }
 
   return {
@@ -518,7 +537,26 @@ export function useChat(myId: string | undefined, token: string | null) {
     applyDelete,
     applyReactions,
     react,
+    reads,
+    applySeen,
   };
+}
+
+// Two sets of reads merged: for each person, the newer position (message
+// ids are ULIDs: a later one sorts higher). The same object if nothing
+// moved, so React skips the re-render
+function newestReads(
+  prev: Record<string, string>,
+  next: Record<string, string> = {},
+): Record<string, string> {
+  let merged = prev;
+  for (const [userId, messageId] of Object.entries(next)) {
+    if ((prev[userId] ?? '') < messageId) {
+      if (merged === prev) merged = { ...prev };
+      merged[userId] = messageId;
+    }
+  }
+  return merged;
 }
 
 // the direct chat its first message just created (the open chat: nothing
