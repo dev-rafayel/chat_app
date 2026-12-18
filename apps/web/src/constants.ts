@@ -54,6 +54,13 @@ export const BLOCKED_BAR_TEXT = 'You blocked this person.';
 // Groups
 export const LEAVE_GROUP_CONFIRM_TEXT =
   "Leave this group? You won't get its messages anymore.";
+// Prefetching a chat's messages before it's clicked (see useChat.prefetch):
+// how long the pointer must rest on a row first (sweeping across the list
+// fetches nothing), how long a fetched page stays usable, and how many are kept
+export const PREFETCH_HOVER_MS = 100;
+export const PREFETCH_TTL_MS = 30_000;
+export const PREFETCH_CACHE_MAX = 30;
+
 export const REMOVED_BAR_TEXT = 'You were removed from this group';
 export const DELETE_REMOVED_GROUP_CONFIRM_TEXT =
   'Delete this chat? It will be gone from your list.';

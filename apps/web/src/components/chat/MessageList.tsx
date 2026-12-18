@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { groupLineText } from '@/lib/messages';
+import { MessageListSkeleton } from './MessageListSkeleton';
 import type { MessageListProps } from './types';
 import { ReactionChips, ReactionPicker } from './MessageReactions';
 import { LOAD_OLDER_AT, MESSAGE_REJECTED_TEXT } from '@/constants';
@@ -27,6 +28,7 @@ export function MessageList({
   onReact,
   authorName,
   readOnly = false,
+  loading = false,
 }: MessageListProps) {
   const listRef = useRef<HTMLUListElement>(null);
   const bottomRef = useRef<HTMLLIElement>(null);
@@ -98,6 +100,11 @@ export function MessageList({
       onFocused?.(); // whole chat loaded and it's not there: give up
     }
   }, [messages, focusId, hasOlder, loadingOlder, onLoadOlder, onFocused]);
+
+  // still loading: not "No messages yet" (that would be a lie for a moment)
+  if (loading && messages.length === 0) {
+    return <MessageListSkeleton />;
+  }
 
   if (messages.length === 0) {
     return (
