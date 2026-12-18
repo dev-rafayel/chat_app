@@ -161,12 +161,36 @@ export function getProfile(accessToken: string) {
 // answers with your whole profile, saved
 export function updateAccount(
   accessToken: string,
-  changes: { username: string } | { phone: string },
+  changes: { username: string },
 ) {
   return api<{ user: Profile }>('/auth/me', {
     method: 'PATCH',
     token: accessToken,
     body: changes,
+  });
+}
+
+// changing your phone, step 1: phone is the NEW number ("+374 91 234567");
+// a code is emailed to you. maskedEmail: where it went ("an•••@gmail.com").
+// The next one can be asked for after resendAfterSeconds
+export function requestPhoneCode(accessToken: string, phone: string) {
+  return api<{
+    maskedEmail: string;
+    resendAfterSeconds: number;
+    expiresInSeconds: number;
+  }>('/auth/me/phone/code', {
+    method: 'POST',
+    token: accessToken,
+    body: { phone },
+  });
+}
+
+// step 2: that code saves the number; answers with your profile
+export function confirmPhoneChange(accessToken: string, code: string) {
+  return api<{ user: Profile }>('/auth/me/phone', {
+    method: 'POST',
+    token: accessToken,
+    body: { code },
   });
 }
 

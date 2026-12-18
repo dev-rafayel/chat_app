@@ -34,7 +34,7 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 // a unique rule was broken (register, PATCH /me): 409 saying which one
-function throwIfDuplicate(error: unknown): void {
+export function throwIfDuplicate(error: unknown): void {
   if (!isUniqueViolation(error)) return;
   const err = error as {
     constraint?: string;
@@ -240,7 +240,6 @@ export async function updateMe(userId: string, input: UpdateMeInput) {
         displayName: input.displayName,
         showOnline: input.showOnline,
         username: input.username,
-        phone: input.phone, // already E.164 (auth.schemas.ts)
         updatedAt: new Date(),
       })
       .where(and(eq(users.id, userId), isNull(users.deletedAt)))

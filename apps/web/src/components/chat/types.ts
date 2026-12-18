@@ -2,6 +2,7 @@ import type { AVATAR_SIZE_CLASSES } from '@/constants';
 import type {
   ConversationItem,
   GroupConversation,
+  Profile,
   SearchUser,
   UiMessage,
   User,
@@ -242,6 +243,14 @@ export type AccountField = 'username' | 'phone';
 
 export type AccountDetailsProps = {
   accessToken: string;
+};
+
+// Settings → Account → Phone: new number, then the texted code
+export type PhoneChangeFormProps = {
+  accessToken: string;
+  currentPhone: string | null; // the field starts with it
+  onChanged: (profile: Profile) => void; // the code was right: number saved
+  onCancel: () => void;
 };
 
 export type AccountRowProps = {

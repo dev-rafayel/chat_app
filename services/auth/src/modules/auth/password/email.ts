@@ -3,6 +3,7 @@ import { env } from '../../../config/env.js';
 import type { Email } from './types.js';
 import {
   ACTIVATION_TTL_HOURS,
+  PHONE_CODE_TTL_MINUTES,
   RESET_CODE_TTL_MINUTES,
 } from '../constants.js';
 import { logger } from '../../../utils/logger.js';
@@ -61,6 +62,22 @@ async function sendEmail({ to, subject, text, html }: Email) {
   });
 }
 
+// a code email: a title, one line of explanation, the big code
+function codeHtml(title: string, explanation: string, code: string) {
+  return `
+<!DOCTYPE html>
+<html lang="en">
+<body style="margin:0;padding:40px 16px;background:#fafaf9;font-family:sans-serif;">
+  <div style="max-width:440px;margin:0 auto;background:#fff;border:1px solid #e4e4e7;border-radius:12px;padding:32px;">
+    <h1 style="margin:0 0 8px;font-size:20px;color:#18181b;">${title}</h1>
+    <p style="margin:0 0 24px;font-size:14px;color:#52525b;">${explanation}</p>
+    <p style="margin:0 0 24px;font-size:32px;font-weight:700;letter-spacing:6px;color:#18181b;">${code}</p>
+    <p style="margin:0;font-size:12px;color:#a1a1aa;">If you didn't ask for this, ignore this email.</p>
+  </div>
+</body>
+</html>`;
+}
+
 function resetCodeHtml(code: string) {
   return `
 <!DOCTYPE html>
@@ -106,5 +123,19 @@ export function sendPasswordResetEmail(to: string, code: string) {
     subject: 'Your password reset code',
     text: `Your password reset code is ${code}. It expires in ${RESET_CODE_TTL_MINUTES} minutes.`,
     html: resetCodeHtml(code),
+  });
+}
+
+// changing your phone number: the code that confirms it's you
+export function sendPhoneChangeEmail(to: string, code: string) {
+  return sendEmail({
+    to,
+    subject: 'Your code to change your phone number',
+    text: `Your code to change the phone number of your account is ${code}. It expires in ${PHONE_CODE_TTL_MINUTES} minutes. If you didn't ask for it, ignore this email.`,
+    html: codeHtml(
+      'Change your phone number',
+      `Enter this code in the app to save your new number. It expires in ${PHONE_CODE_TTL_MINUTES} minutes.`,
+      code,
+    ),
   });
 }
