@@ -60,22 +60,9 @@ export const updateMeSchema = z.object({
         .max(32, 'At most 32 characters')
         .optional(),
       showOnline: z.boolean().optional(), // Privacy: others see you online
-      // Settings → Account
+      // Settings → Account. (The phone number isn't here: a new one must
+      // be confirmed with an emailed code, see phone-change/)
       username: usernameField.optional(),
-      // international ("+374 91 234567"), saved as E.164 like at register
-      phone: z
-        .string()
-        .trim()
-        .max(32)
-        .transform((phone, ctx) => {
-          const e164 = toE164(phone);
-          if (!e164) {
-            ctx.addIssue({ code: 'custom', message: 'Invalid phone number' });
-            return z.NEVER;
-          }
-          return e164;
-        })
-        .optional(),
     })
     .refine((b) => Object.values(b).some((v) => v !== undefined), {
       message: 'Nothing to update',
@@ -146,3 +133,19 @@ export const findByPhoneSchema = z.object({
 });
 
 export type FindByPhoneInput = z.infer<typeof findByPhoneSchema>['body'];
+
+// POST /auth/me/phone/code: the new number ("+374 91 234567", or a local
+// one with its country), stored the same way as at register
+export const requestPhoneCodeSchema = z.object({
+  body: z.object(phoneFields).transform(normalizePhone),
+});
+
+// POST /auth/me/phone: the code from the email
+export const confirmPhoneSchema = z.object({
+  body: z.object({
+    code: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, 'Code must be 6 digits'),
+  }),
+});

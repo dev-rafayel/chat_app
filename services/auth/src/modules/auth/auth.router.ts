@@ -18,6 +18,8 @@ import {
   resendActivationSchema,
   updateMeSchema,
   registerSchema,
+  requestPhoneCodeSchema,
+  confirmPhoneSchema,
   usersByIdsSchema,
   type UsersByIdsQuery,
 } from './auth.schemas.js';
@@ -26,6 +28,10 @@ import { env } from '../../config/env.js';
 import { authenticate } from '../../middleware/authenticate.js';
 import { logout } from './auth.service.js';
 import { passwordResetRouter } from './password/password-reset.router.js';
+import {
+  confirmPhoneChange,
+  requestPhoneCode,
+} from './phone-change/phone-change.service.js';
 import {
   activateAccount,
   resendActivation,
@@ -137,8 +143,9 @@ authRouter.get('/me', authenticate, async (req, res) => {
   res.json({ user });
 });
 
-// PATCH /auth/me { displayName?, showOnline?, username?, phone? }: only the
-// fields sent change (welcome screen, Privacy, Account)
+// PATCH /auth/me { displayName?, showOnline?, username? }: only the
+// fields sent change (welcome screen, Privacy, Account). A new phone number
+// goes through POST /auth/me/phone/code + POST /auth/me/phone (emailed code)
 authRouter.patch(
   '/me',
   authenticate,
@@ -150,6 +157,35 @@ authRouter.patch(
       { userId: user.id, fields: Object.keys(req.body) },
       'me updated',
     );
+    res.json({ user });
+  },
+);
+
+// POST /auth/me/phone/code { phone, country? } -> 200 { maskedEmail,
+// resendAfterSeconds, expiresInSeconds }: phone is the NEW number; the code
+// is emailed to you. 400 your own number, 409 someone else's, 429 too soon /
+// too many today, 502 the email failed
+authRouter.post(
+  '/me/phone/code',
+  authenticate,
+  validate(requestPhoneCodeSchema),
+  async (req, res) => {
+    const userId = req.user!.userId;
+    const result = await requestPhoneCode(userId, req.body.phone);
+    req.log.info({ userId }, 'phone code sent'); // no number, no code
+    res.json(result);
+  },
+);
+
+// POST /auth/me/phone { code } -> 200 { user }: the emailed code saves the
+// new number. 400 wrong / expired, 429 too many wrong guesses
+authRouter.post(
+  '/me/phone',
+  authenticate,
+  validate(confirmPhoneSchema),
+  async (req, res) => {
+    const user = await confirmPhoneChange(req.user!.userId, req.body.code);
+    req.log.info({ userId: user.id }, 'phone changed');
     res.json({ user });
   },
 );
