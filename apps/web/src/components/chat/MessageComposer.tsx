@@ -6,6 +6,12 @@ import {
   type SubmitEvent,
 } from 'react';
 import { usePopover } from '@/lib/hooks/usePopover';
+import { MENTION_SUGGESTIONS_MAX } from '@/constants';
+import {
+  mentionAtCursor,
+  suggestMentions,
+  type Mentionable,
+} from '@/lib/mentions';
 import { EmojiPickerPanel } from './EmojiPickerPanel';
 import { SmileyIcon } from './SmileyIcon';
 import type { MessageComposerProps } from './types';
@@ -18,6 +24,7 @@ export function MessageComposer({
   onCancelEdit,
   replyingTo,
   onCancelReply,
+  mentionable,
   disabled,
 }: MessageComposerProps) {
   const [draft, setDraft] = useState(editing?.body ?? '');
@@ -30,6 +37,44 @@ export function MessageComposer({
   } = usePopover();
 
   const body = draft.trim();
+
+  // typing "@an": who to suggest, and which row the arrow keys are on
+  const [mention, setMention] = useState<{
+    start: number; // where the @ is
+    query: string; // what follows it
+  } | null>(null);
+  const [pick, setPick] = useState(0);
+  const suggestions =
+    mention && mentionable
+      ? suggestMentions(mentionable, mention.query, MENTION_SUGGESTIONS_MAX)
+      : [];
+  const suggesting = suggestions.length > 0;
+
+  // the text or the cursor changed: is an @mention being typed there?
+  function updateMention(text: string, cursor: number | null) {
+    const next = mentionable
+      ? mentionAtCursor(text, cursor ?? text.length)
+      : null;
+    if (next?.query !== mention?.query || next?.start !== mention?.start) {
+      setPick(0);
+    }
+    setMention(next);
+  }
+
+  // "@an" -> "@ann " (the cursor after the space)
+  function chooseMention(person: Mentionable) {
+    const input = inputRef.current;
+    if (!mention || !input) return;
+    const end = input.selectionStart ?? draft.length;
+    const inserted = `@${person.username} `;
+    setDraft(draft.slice(0, mention.start) + inserted + draft.slice(end));
+    setMention(null);
+    requestAnimationFrame(() => {
+      const cursor = mention.start + inserted.length;
+      input.focus();
+      input.setSelectionRange(cursor, cursor);
+    });
+  }
 
   // "Reply" was pressed: start typing right away (the draft is kept)
   const replyId = replyingTo?.id;
@@ -50,9 +95,28 @@ export function MessageComposer({
 
     onSend(body);
     setDraft('');
+    setMention(null);
   }
 
   function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    // the @ list is open: arrows move, Enter / Tab pick, Escape closes it
+    if (suggesting) {
+      const n = suggestions.length;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); // not the cursor
+        setPick((pick + (e.key === 'ArrowDown' ? 1 : n - 1)) % n);
+        return;
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault(); // not sending, not leaving the input
+        chooseMention(suggestions[Math.min(pick, n - 1)]!);
+        return;
+      }
+      if (e.key === 'Escape') {
+        setMention(null);
+        return;
+      }
+    }
     // with the emoji picker open, Escape only closes the picker
     if (e.key !== 'Escape' || pickerOpen) return;
     if (editing) onCancelEdit?.();
@@ -120,10 +184,27 @@ export function MessageComposer({
             value={draft}
             onChange={(e) => {
               setDraft(e.target.value);
+              updateMention(e.target.value, e.target.selectionStart);
               // "typing…" means a NEW message is coming: not while editing
               if (!editing && e.target.value.trim()) onTyping?.();
             }}
             onKeyDown={handleKeyDown}
+            // the cursor moved (click, arrow keys): maybe into or out of a mention
+            onSelect={(e) =>
+              updateMention(
+                e.currentTarget.value,
+                e.currentTarget.selectionStart,
+              )
+            }
+            onBlur={() => setMention(null)}
+            // in a group it's a combobox: typing @ opens a list of people
+            role={mentionable ? 'combobox' : undefined}
+            aria-autocomplete={mentionable ? 'list' : undefined}
+            aria-expanded={mentionable ? suggesting : undefined}
+            aria-controls={suggesting ? 'mention-suggestions' : undefined}
+            aria-activedescendant={
+              suggesting ? `mention-${suggestions[pick]?.id}` : undefined
+            }
             autoFocus={!!editing}
             placeholder="Message"
             aria-label="Message"
@@ -143,6 +224,41 @@ export function MessageComposer({
           >
             <SmileyIcon className="h-5 w-5" />
           </button>
+
+          {suggesting && (
+            <ul
+              id="mention-suggestions"
+              role="listbox"
+              aria-label="People to mention"
+              className="absolute bottom-full left-0 z-20 mb-2 w-64 overflow-hidden rounded-md bg-white py-1 shadow-lg ring-1 ring-zinc-200"
+            >
+              {suggestions.map((person, i) => (
+                <li
+                  key={person.id}
+                  id={`mention-${person.id}`}
+                  role="option"
+                  aria-selected={i === pick}
+                  // mousedown, not click: the input keeps focus (blur would
+                  // close the list before the click lands)
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    chooseMention(person);
+                  }}
+                  onMouseEnter={() => setPick(i)}
+                  className={`flex cursor-pointer items-baseline gap-2 px-3 py-1.5 text-sm ${
+                    i === pick ? 'bg-zinc-100' : ''
+                  }`}
+                >
+                  <span className="truncate font-medium text-zinc-900">
+                    {person.name}
+                  </span>
+                  <span className="shrink-0 text-xs text-zinc-500">
+                    @{person.username}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
 
           {pickerOpen && (
             <div

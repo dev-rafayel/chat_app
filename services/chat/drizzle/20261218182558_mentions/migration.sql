@@ -1,0 +1,2 @@
+ALTER TABLE "chat"."messages" ADD COLUMN "mention_ids" uuid[];--> statement-breakpoint
+ALTER TABLE "chat"."messages" ADD CONSTRAINT "messages_mentions_text_only" CHECK ("mention_ids" IS NULL OR "kind" = 'text');

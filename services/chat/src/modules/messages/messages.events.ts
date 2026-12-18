@@ -25,6 +25,7 @@ export function messageCreatedEvent(
     authorId: message.authorId,
     recipientIds,
     preview: toPreview(message.body),
+    mentionIds: message.mentionIds ?? [],
   };
 }
 

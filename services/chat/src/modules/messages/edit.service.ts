@@ -7,7 +7,11 @@ import type {
 import { AppError } from '@chat/shared/http';
 import { memberOf } from '../conversations/membership.js';
 import { db } from '../../db/client.js';
-import { messages } from '../../db/schema.js';
+import {
+  conversationParticipants,
+  conversations,
+  messages,
+} from '../../db/schema.js';
 import { publishToParticipants } from '../../utils/deliver.js';
 import { MESSAGE_NOT_FOUND } from './messages.constants.js';
 import { toChatMessageWithReply } from './replies.service.js';
@@ -28,11 +32,15 @@ export async function editMessage(
 async function saveEdit(
   authorId: string,
   messageId: string,
-  { body }: EditMessageInput,
+  { body, mentionIds }: EditMessageInput,
 ): Promise<ChatMessage> {
   const [edited] = await db
     .update(messages)
-    .set({ body, editedAt: sql`now()` })
+    .set({
+      body,
+      editedAt: sql`now()`,
+      ...(mentionIds && { mentionIds: mentionedMembers(mentionIds, authorId) }),
+    })
     .where(
       and(
         eq(messages.id, messageId),
@@ -56,4 +64,24 @@ async function saveEdit(
 async function deliverMessageUpdated(message: ChatMessage): Promise<void> {
   const event: MessageUpdatedEvent = { type: 'message.updated', message };
   await publishToParticipants(message.conversationId, event);
+}
+
+// SQL for the new mention_ids: the given ids that are members of this
+// message's group, without the author. NULL for none, or in a direct chat
+function mentionedMembers(mentionIds: string[], authorId: string) {
+  if (mentionIds.length === 0) return sql`NULL`;
+  return sql`(
+    SELECT array_agg(DISTINCT ${conversationParticipants.userId})
+    FROM ${conversationParticipants}
+    JOIN ${conversations}
+      ON ${conversations.id} = ${conversationParticipants.conversationId}
+    WHERE ${conversationParticipants.conversationId} = ${messages.conversationId}
+      AND ${conversations.type} = 'group'
+      AND ${conversationParticipants.removedLineId} IS NULL
+      AND ${conversationParticipants.userId} <> ${authorId}
+      AND ${conversationParticipants.userId} = ANY(${sql`ARRAY[${sql.join(
+        mentionIds.map((id) => sql`${id}`),
+        sql`, `,
+      )}]::uuid[]`})
+  )`;
 }

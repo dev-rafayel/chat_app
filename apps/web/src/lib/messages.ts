@@ -16,6 +16,7 @@ export function toUiMessage(m: ChatMessage): UiMessage {
     status: 'sent',
     reactions: m.reactions ?? [],
     replyTo: m.replyTo,
+    mentionIds: m.mentionIds,
   };
 }
 

@@ -48,6 +48,9 @@ export type ChatMessage = {
   // a reply. The quoted message can be deleted later: then deleted is true
   // and only its id is left
   replyTo?: ReplyPreview;
+  // groups: who the text @mentions (they get a "mentioned you"
+  // notification). Missing = nobody
+  mentionIds?: string[];
 };
 
 // What a reply shows of the message it answers
