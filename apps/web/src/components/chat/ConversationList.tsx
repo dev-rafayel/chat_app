@@ -1,5 +1,8 @@
+import { useEffect, useRef } from 'react';
 import type { ConversationItem } from '@/lib/types';
+import { PREFETCH_HOVER_MS } from '@/constants';
 import { groupLineText } from '@/lib/messages';
+import { ConversationListSkeleton } from './ConversationListSkeleton';
 import type { ConversationListProps } from './types';
 import { nameOf } from '@/lib/users';
 import { GroupIcon } from './GroupIcon';
@@ -20,11 +23,28 @@ export function ConversationList({
   error,
   activeId,
   onSelect,
+  onPrefetch,
   isOnline,
   emptyText,
   people,
   myId,
 }: ConversationListProps) {
+  // Hover = "probably about to open it": after the pointer rests on a row
+  // for PREFETCH_HOVER_MS, its messages are fetched. Leaving earlier cancels,
+  // so moving across the list doesn't fetch every chat on the way
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  useEffect(() => () => clearTimeout(hoverTimer.current), []);
+
+  function prefetchSoon(item: ConversationItem) {
+    clearTimeout(hoverTimer.current);
+    hoverTimer.current = setTimeout(
+      () => onPrefetch?.(item),
+      PREFETCH_HOVER_MS,
+    );
+  }
+
   // a group's preview says who wrote it: "You: hi", "Ann: hi"
   function previewOf({ conversation }: ConversationItem): string | null {
     const last = conversation.lastMessage;
@@ -42,7 +62,7 @@ export function ConversationList({
   }
 
   if (loading) {
-    return <p className="px-1 text-sm text-zinc-500">Loading chats…</p>;
+    return <ConversationListSkeleton />;
   }
 
   if (error) {
@@ -68,6 +88,11 @@ export function ConversationList({
             <button
               type="button"
               onClick={() => canOpen && onSelect(item)}
+              onMouseEnter={() => canOpen && prefetchSoon(item)}
+              onMouseLeave={() => clearTimeout(hoverTimer.current)}
+              // keyboard and touch: no hover to wait for, fetch right away
+              onFocus={() => canOpen && onPrefetch?.(item)}
+              onTouchStart={() => canOpen && onPrefetch?.(item)}
               disabled={!canOpen}
               className={`flex w-full items-start justify-between gap-2 rounded-md px-3 py-2 text-left disabled:cursor-default ${
                 isActive ? 'bg-zinc-100' : 'hover:bg-zinc-100'

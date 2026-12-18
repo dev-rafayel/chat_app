@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
-import type { ChatMessage, MessageReaction } from '@chat/shared';
+import type { ChatMessage, MessageReaction, MessagesPage } from '@chat/shared';
+import { PREFETCH_CACHE_MAX, PREFETCH_TTL_MS } from '@/constants';
 import {
   deleteMessage,
   editMessage,
@@ -46,6 +47,9 @@ export function useChat(myId: string | undefined, token: string | null) {
   const [active, setActive] = useState<ActiveChat | null>(null);
   const [messages, dispatch] = useReducer(messagesReducer, []);
   const [openError, setOpenError] = useState<string | null>(null);
+  // a chat is opening: from the click until its first page (or an error,
+  // or "no chat yet") — the message list shows a skeleton meanwhile
+  const [loadingHistory, setLoadingHistory] = useState(false);
 
   // history paging: the cursor for the next older page (null = reached the start)
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -59,6 +63,58 @@ export function useChat(myId: string | undefined, token: string | null) {
   // instead of showing one person's messages in someone else's chat.
   const openSeq = useRef(0);
 
+  // Newest pages fetched before a click (prefetch), by conversation id. The
+  // promise itself is kept, so opening a chat whose prefetch is still on its
+  // way waits for it instead of asking again. An entry is dropped when it's
+  // older than PREFETCH_TTL_MS, when a live event changes that chat
+  // (forget), or when its fetch fails
+  const pageCache = useRef(
+    new Map<string, { page: Promise<MessagesPage>; at: number }>(),
+  );
+
+  // another login (or logout): pages fetched for the previous one must go
+  useEffect(() => {
+    const cache = pageCache.current;
+    return () => cache.clear();
+  }, [token]);
+
+  function cachedPage(conversationId: string): Promise<MessagesPage> | null {
+    const entry = pageCache.current.get(conversationId);
+    if (!entry) return null;
+    if (Date.now() - entry.at > PREFETCH_TTL_MS) {
+      pageCache.current.delete(conversationId);
+      return null;
+    }
+    return entry.page;
+  }
+
+  // The pointer rests on a chat (or it's focused / touched): fetch its
+  // newest page now, so clicking it shows messages at once. No-op when
+  // it's already fetched (or on its way)
+  function prefetch(conversationId: string) {
+    if (!token || cachedPage(conversationId)) return;
+    const page = getMessages(token, conversationId);
+    // a failed prefetch is simply forgotten: opening the chat asks again
+    page.catch(() => {
+      if (pageCache.current.get(conversationId)?.page === page) {
+        pageCache.current.delete(conversationId);
+      }
+    });
+    pageCache.current.set(conversationId, { page, at: Date.now() });
+    // keep it small: drop the oldest (a Map keeps insertion order)
+    if (pageCache.current.size > PREFETCH_CACHE_MAX) {
+      const oldest = pageCache.current.keys().next().value;
+      if (oldest !== undefined) pageCache.current.delete(oldest);
+    }
+  }
+
+  // A chat changed (a live event for it): its prefetched page is out of
+  // date. No id: forget everything (after a reconnect, events were missed)
+  function forget(conversationId?: string) {
+    if (conversationId) pageCache.current.delete(conversationId);
+    else pageCache.current.clear();
+  }
+
   // the messages as of the last render, for code that runs after an await
   // (this render's `messages` may be old by then)
   const messagesRef = useRef(messages);
@@ -71,6 +127,7 @@ export function useChat(myId: string | undefined, token: string | null) {
   function startOpening(): number {
     const seq = ++openSeq.current;
     setOpenError(null);
+    setLoadingHistory(true);
     dispatch({ type: 'cleared' }); // a different chat: drop the previous chat's bubbles
     setNextCursor(null);
     loadingOlderRef.current = false;
@@ -87,7 +144,9 @@ export function useChat(myId: string | undefined, token: string | null) {
   ) {
     if (!token) return;
     try {
-      const page = await getMessages(token, conversationId);
+      // prefetched (hovered before the click): no request, often no wait
+      const page = await (cachedPage(conversationId) ??
+        getMessages(token, conversationId));
       if (seq !== openSeq.current) return;
       dispatch({ type: 'historyLoaded', messages: page.messages });
       setNextCursor(page.nextCursor);
@@ -98,17 +157,35 @@ export function useChat(myId: string | undefined, token: string | null) {
         ...errorContext(err),
       });
       setOpenError(errorText);
+    } finally {
+      // only for the chat still opening (a newer open has its own)
+      if (seq === openSeq.current) setLoadingHistory(false);
     }
   }
 
-  // open the direct chat with someone
-  async function selectUser(other: SearchUser) {
+  // open the direct chat with someone. `known`: its conversation, when the
+  // caller has it (a chat list row): then there's no need to ask the server
+  // whether one exists, and the messages are fetched right away
+  async function selectUser(other: SearchUser, known?: DirectConversation) {
     if (!token) return;
     // this chat is already open: keep it as it is, no reload and no flicker.
     // (Unless it failed to load: then clicking again is a retry.)
     if (active?.type === 'direct' && active.user.id === other.id && !openError)
       return;
     const seq = startOpening();
+    // their header right away (with the skeleton under it), not the previous
+    // chat's while we ask. Sending meanwhile is fine: by toUserId, the
+    // server finds the existing chat
+    setActive({ type: 'direct', conversation: known ?? null, user: other });
+
+    if (known) {
+      await loadFirstPage(
+        seq,
+        known.id,
+        `Couldn't load messages with ${nameOf(other)}`,
+      );
+      return;
+    }
 
     // 1. does a conversation exist? (only READS; a 404 means "empty chat",
     //    the first message creates it)
@@ -124,6 +201,7 @@ export function useChat(myId: string | undefined, token: string | null) {
       if (seq !== openSeq.current) return;
       if (error instanceof ApiError && error.status === 404) {
         setActive({ type: 'direct', conversation: null, user: other });
+        setLoadingHistory(false);
         return; // nothing saved yet, so no history to load
       }
       logger.warn('open chat failed', {
@@ -132,6 +210,7 @@ export function useChat(myId: string | undefined, token: string | null) {
       });
       setActive(null);
       setOpenError(`Couldn't open a chat with ${nameOf(other)}`);
+      setLoadingHistory(false);
       return;
     }
 
@@ -400,6 +479,9 @@ export function useChat(myId: string | undefined, token: string | null) {
     close,
     messages,
     openError,
+    loadingHistory,
+    prefetch,
+    forget,
     hasOlder: nextCursor !== null,
     loadingOlder,
     selectUser,

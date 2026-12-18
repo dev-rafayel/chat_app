@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ActivityListSkeleton } from './ActivityListSkeleton';
 import { notificationAction } from '@/lib/notificationText';
 import { nameOf } from '@/lib/users';
 import { BellIcon } from './BellIcon';
@@ -41,10 +42,7 @@ export function ActivityPanel({
       <h2 className="px-1 pb-2 text-sm font-semibold">Activity</h2>
 
       {items === null ? (
-        <div role="status" className="flex justify-center py-10">
-          <span className="size-6 animate-spin rounded-full border-2 border-zinc-200 border-t-zinc-900" />
-          <span className="sr-only">Loading activity…</span>
-        </div>
+        <ActivityListSkeleton />
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-12 text-center">
           <span className="rounded-full bg-zinc-100 p-3 text-zinc-400">
@@ -129,6 +127,9 @@ export function ActivityPanel({
           })}
         </ul>
       )}
+
+      {/* the next page on its way: a few fake rows where it will appear */}
+      {loadingMore && <ActivityListSkeleton rows={3} />}
 
       {items !== null && hasMore && (
         <button
