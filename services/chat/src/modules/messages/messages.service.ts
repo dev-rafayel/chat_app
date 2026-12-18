@@ -35,6 +35,7 @@ export async function saveMessage(
 ): Promise<SaveMessageResult> {
   return db.transaction(async (tx) => {
     let conversationId: string;
+    let isGroup = false; // mentions only count in groups
     if ('toUserId' in input) {
       // either one blocked the other: nothing is saved
       await assertNotBlocked(tx, authorId, input.toUserId);
@@ -54,7 +55,15 @@ export async function saveMessage(
       // Groups aren't: a block hides one person's DMs, not a whole group
       const otherUserId = await directPartner(tx, conversationId, authorId);
       if (otherUserId) await assertNotBlocked(tx, authorId, otherUserId);
+      else isGroup = true;
     }
+
+    // everyone in the chat but the author: loaded once, used three times
+    // (mentions, the Kafka event, the live delivery after the commit)
+    const recipientIds = await findRecipientIds(tx, conversationId, authorId);
+    const mentionIds = isGroup
+      ? keepMembers(input.mentionIds, recipientIds)
+      : null;
 
     // a reply: the quoted message must be text in this chat (400)
     if (input.replyToId) {
@@ -70,6 +79,7 @@ export async function saveMessage(
         body: input.body,
         clientMsgId: input.clientMsgId,
         replyToId: input.replyToId ?? null,
+        mentionIds,
       })
       .onConflictDoNothing({
         target: [messages.authorId, messages.clientMsgId],
@@ -87,15 +97,22 @@ export async function saveMessage(
       .set({ lastMessageAt: inserted.createdAt })
       .where(eq(conversations.id, conversationId));
 
-    // loaded once, used twice: the Kafka event (notifications) and the
-    // live delivery after the commit
-    const recipientIds = await findRecipientIds(tx, conversationId, authorId);
-
     // only for a new message: a retry's event was saved the first time
     await addToOutbox(tx, messageCreatedEvent(inserted, recipientIds));
 
     return { message: inserted, created: true, recipientIds };
   });
+}
+
+// The mentioned ids that are in the chat (no repeats), or null for none.
+// Others are dropped quietly: they may have left while you typed
+function keepMembers(
+  mentionIds: string[] | undefined,
+  recipientIds: string[],
+): string[] | null {
+  const members = new Set(recipientIds);
+  const kept = [...new Set(mentionIds)].filter((id) => members.has(id));
+  return kept.length ? kept : null;
 }
 
 // 403 if either one blocked the other

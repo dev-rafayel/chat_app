@@ -378,11 +378,17 @@ export function deleteMessage(token: string, messageId: string) {
   });
 }
 
-export function editMessage(token: string, messageId: string, body: string) {
+// mentionIds: who the new text @mentions (groups; missing = unchanged)
+export function editMessage(
+  token: string,
+  messageId: string,
+  body: string,
+  mentionIds?: string[],
+) {
   return api<{ message: ChatMessage }>(`/messages/${messageId}`, {
     method: 'PATCH',
     token,
-    body: { body },
+    body: { body, mentionIds },
   });
 }
 

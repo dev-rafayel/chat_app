@@ -17,5 +17,5 @@ export function toAppNotification(row: Notification): AppNotification {
     // the notifications_emoji_matches_type check makes null impossible here
     return { ...base, type: 'reaction', emoji: row.emoji ?? '' };
   }
-  return { ...base, type: 'dm_received', emoji: null };
+  return { ...base, type: row.type, emoji: null }; // dm_received / mention
 }

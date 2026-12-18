@@ -1,0 +1,1 @@
+ALTER TABLE "notifications"."notifications" DROP CONSTRAINT "notifications_type_valid", ADD CONSTRAINT "notifications_type_valid" CHECK ("type" IN ('dm_received', 'mention', 'reaction'));

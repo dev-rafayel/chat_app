@@ -6,6 +6,8 @@ export function notificationAction(n: AppNotification): string {
   switch (n.type) {
     case 'dm_received':
       return 'sent you a message';
+    case 'mention':
+      return 'mentioned you';
     case 'reaction':
       // the union type: here TypeScript knows emoji is a string
       return `reacted ${n.emoji} to your message`;

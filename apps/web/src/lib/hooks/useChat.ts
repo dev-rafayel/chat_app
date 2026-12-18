@@ -303,7 +303,8 @@ export function useChat(myId: string | undefined, token: string | null) {
     target: SendTarget,
     clientMsgId: string,
     body: string,
-    replyToId?: string, // a reply: the message it answers
+    // replyToId: the message it answers. mentionIds: who it @mentions
+    extra: { replyToId?: string; mentionIds?: string[] } = {},
   ) {
     if (!token) return;
     const startedAt = performance.now();
@@ -312,7 +313,7 @@ export function useChat(myId: string | undefined, token: string | null) {
         ...target,
         clientMsgId,
         body,
-        ...(replyToId ? { replyToId } : {}),
+        ...extra,
       });
       dispatch({ type: 'sent', clientMsgId, message });
       // ids only, never the text. ms = how long the user saw "sending"
@@ -345,8 +346,9 @@ export function useChat(myId: string | undefined, token: string | null) {
     }
   }
 
-  // replyTo: the message this one answers (its quote shows right away)
-  function send(body: string, replyTo?: UiMessage) {
+  // replyTo: the message this one answers (its quote shows right away).
+  // mentionIds: who it @mentions (groups)
+  function send(body: string, replyTo?: UiMessage, mentionIds?: string[]) {
     if (!active || !myId) return;
     const clientMsgId = crypto.randomUUID();
 
@@ -370,10 +372,14 @@ export function useChat(myId: string | undefined, token: string | null) {
             body: replyTo.body,
           },
         }),
+        ...(mentionIds?.length && { mentionIds }),
       },
     });
 
-    deliver(targetOf(active), clientMsgId, body, replyTo?.id);
+    deliver(targetOf(active), clientMsgId, body, {
+      replyToId: replyTo?.id,
+      mentionIds: mentionIds?.length ? mentionIds : undefined,
+    });
   }
 
   function retry(clientMsgId: string) {
@@ -382,7 +388,10 @@ export function useChat(myId: string | undefined, token: string | null) {
 
     dispatch({ type: 'retrying', clientMsgId });
     logger.info('message retry', { clientMsgId });
-    deliver(targetOf(active), clientMsgId, failed.body, failed.replyTo?.id);
+    deliver(targetOf(active), clientMsgId, failed.body, {
+      replyToId: failed.replyTo?.id,
+      mentionIds: failed.mentionIds,
+    });
   }
 
   // for the socket events in page.tsx (message.updated / .reactions / .deleted)
@@ -410,10 +419,11 @@ export function useChat(myId: string | undefined, token: string | null) {
     }
   }
 
-  async function edit(messageId: string, body: string) {
+  // mentionIds: who the new text @mentions (groups; missing = unchanged)
+  async function edit(messageId: string, body: string, mentionIds?: string[]) {
     if (!token) return;
     try {
-      const { message } = await editMessage(token, messageId, body);
+      const { message } = await editMessage(token, messageId, body, mentionIds);
       applyEdit(message);
       logger.info('message edited', { messageId });
     } catch (err) {

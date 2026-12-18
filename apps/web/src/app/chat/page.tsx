@@ -46,6 +46,7 @@ import type {
   UiMessage,
 } from '@/lib/types';
 import { nameOf, typingText } from '@/lib/users';
+import { mentionedIds, type Mentionable } from '@/lib/mentions';
 
 export default function ChatPage() {
   const { user, accessToken, loading, logout } = useRequireAuth();
@@ -252,6 +253,28 @@ export default function ChatPage() {
       : null;
   const groupInfo =
     openGroup && openGroup.id === infoFor && !rightPanel ? openGroup : null;
+
+  // anyone's username, for @mentions: yours, or someone the list knows
+  function usernameOf(userId: string) {
+    if (userId === user?.id) return user.username;
+    return actorOf(userId)?.username ?? null;
+  }
+
+  // who you can @mention in the open group: the members but you (ones
+  // whose names are loaded). None if you were removed (you can't write)
+  const mentionable: Mentionable[] | undefined =
+    openGroup && !openGroup.removed
+      ? openGroup.memberIds.flatMap((id) => {
+          const person = id === user?.id ? null : actorOf(id);
+          return person
+            ? [{ id, username: person.username, name: nameOf(person) }]
+            : [];
+        })
+      : undefined;
+  // who a text you wrote @mentions (groups only)
+  function mentionsIn(body: string) {
+    return mentionable ? mentionedIds(body, mentionable) : undefined;
+  }
 
   // An open group can mention people the list doesn't know: someone who
   // left but wrote messages, or "Ann removed Bob". Load their names. Through
@@ -542,6 +565,7 @@ export default function ChatPage() {
               onReply={startReply}
               onOpenQuote={setFocusMessageId}
               personName={personName}
+              usernameOf={active.type === 'group' ? usernameOf : undefined}
               readOnly={!!openGroup?.removed}
               loading={loadingHistory}
               authorName={
@@ -567,7 +591,7 @@ export default function ChatPage() {
                 editing={editing}
                 onEdit={(id, body) => {
                   setEditing(null);
-                  edit(id, body);
+                  edit(id, body, mentionsIn(body));
                 }}
                 onCancelEdit={() => setEditing(null)}
                 replyingTo={
@@ -578,8 +602,9 @@ export default function ChatPage() {
                   }
                 }
                 onCancelReply={() => setReplying(null)}
+                mentionable={mentionable}
                 onSend={(body) => {
-                  send(body, replyTo ?? undefined);
+                  send(body, replyTo ?? undefined, mentionsIn(body));
                   setReplying(null);
                 }}
                 // a direct chat not saved yet has no id: no "typing" until

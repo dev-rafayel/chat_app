@@ -17,7 +17,10 @@ export const notifications = notificationsSchema.table(
     id: uuid('id').primaryKey().defaultRandom(),
     userId: uuid('user_id').notNull(),
     // the check below allows only these values in the db
-    type: text('type').$type<'dm_received' | 'reaction'>().notNull(),
+    // mention: a message that @mentions you (instead of dm_received)
+    type: text('type')
+      .$type<'dm_received' | 'mention' | 'reaction'>()
+      .notNull(),
     actorId: uuid('actor_id').notNull(),
     conversationId: uuid('conversation_id').notNull(),
     messageId: text('message_id').notNull(),
@@ -33,7 +36,7 @@ export const notifications = notificationsSchema.table(
   (t) => [
     check(
       'notifications_type_valid',
-      sql`${t.type} IN ('dm_received', 'reaction')`,
+      sql`${t.type} IN ('dm_received', 'mention', 'reaction')`,
     ),
     // a reaction always has its emoji, a message notification never does
     check(

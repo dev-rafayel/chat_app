@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ulidSchema, uuidSchema } from '../ids.js';
 import { MESSAGE_BODY_MAX } from '../ws/constants.js';
+import { GROUP_MEMBERS_MAX } from './constants.js';
 
 // User-typed text: trimmed, not empty, at most `max` characters
 export function textSchema(max: number) {
@@ -21,6 +22,11 @@ export function textSchema(max: number) {
 // The text of a message: the same rules when sending and when editing
 const messageBodySchema = textSchema(MESSAGE_BODY_MAX);
 
+// Who the text @mentions (groups only). The server keeps only ids of
+// people in the group, and never the author: anything else is dropped,
+// not an error (someone may have left while you typed)
+const mentionIdsSchema = z.array(uuidSchema).max(GROUP_MEMBERS_MAX).optional();
+
 // Request body of POST /messages. Exactly one of:
 // - toUserId: a direct message to a person. The conversation is created
 //   together with the first message, so opening a chat never leaves an
@@ -34,16 +40,21 @@ export const sendMessageSchema = z.union([
     clientMsgId: uuidSchema,
     body: messageBodySchema,
     replyToId: ulidSchema.optional(), // a reply: the message it answers
+    mentionIds: mentionIdsSchema,
   }),
   z.strictObject({
     conversationId: uuidSchema,
     clientMsgId: uuidSchema,
     body: messageBodySchema,
     replyToId: ulidSchema.optional(), // a reply: the message it answers
+    mentionIds: mentionIdsSchema,
   }),
 ]);
 
 // Request body of PATCH /messages/:messageId (only the author can edit)
+// mentionIds: who the NEW text mentions (missing = unchanged). An edit
+// notifies nobody, even someone newly mentioned
 export const editMessageSchema = z.object({
   body: messageBodySchema,
+  mentionIds: mentionIdsSchema,
 });

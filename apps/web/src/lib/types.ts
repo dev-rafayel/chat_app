@@ -67,6 +67,7 @@ export type UiMessage = {
   status: 'sending' | 'sent' | 'failed' | 'rejected';
   reactions: MessageReaction[];
   replyTo?: ReplyPreview; // a reply: the quote of the message it answers
+  mentionIds?: string[]; // groups: who it @mentions
 };
 
 export type DirectConversation = Extract<Conversation, { type: 'direct' }>;
