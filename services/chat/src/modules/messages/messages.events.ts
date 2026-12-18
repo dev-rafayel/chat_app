@@ -16,6 +16,7 @@ export function messageCreatedEvent(
   message: Message,
   recipientIds: string[],
   mutedIds: string[] = [],
+  isGroup = false,
 ): MessageCreatedKafkaEvent {
   return {
     eventId: randomUUID(),
@@ -28,6 +29,7 @@ export function messageCreatedEvent(
     preview: toPreview(message.body),
     mentionIds: message.mentionIds ?? [],
     mutedIds,
+    isGroup,
   };
 }
 
@@ -78,6 +80,7 @@ export function reactionSetEvent(
   message: Pick<Message, 'id' | 'conversationId' | 'authorId' | 'body'>,
   actorId: string,
   emoji: string,
+  isGroup: boolean,
 ): ReactionSetKafkaEvent {
   return {
     eventId: randomUUID(),
@@ -89,6 +92,7 @@ export function reactionSetEvent(
     authorId: message.authorId,
     emoji,
     preview: toPreview(message.body),
+    isGroup,
   };
 }
 

@@ -5,6 +5,7 @@ import type {
   PinnedMessage,
 } from '../chat/types.js';
 import type { AppNotification } from '../notifications/types.js';
+import type { NotificationSettings } from '../notifications/settings.js';
 
 // Events the server sends to clients. Messages are still sent with
 // POST /messages; the chat service saves them and publishes message.new.
@@ -124,6 +125,12 @@ export type MessageUnpinnedEvent = {
   messageId: string;
 };
 
+// you changed Settings → Notifications (to your other tabs)
+export type NotificationSettingsEvent = {
+  type: 'notification.settings';
+  settings: NotificationSettings;
+};
+
 // you muted or unmuted a chat (to your own tabs: the others follow)
 export type ConversationMutedEvent = {
   type: 'conversation.muted';
@@ -194,6 +201,7 @@ export type ServerEvent =
   | MessageUnpinnedEvent
   | ConversationReadEvent
   | NotificationNewEvent
+  | NotificationSettingsEvent
   | NotificationRemovedEvent
   | NotificationReadEvent
   | NotificationChatReadEvent;

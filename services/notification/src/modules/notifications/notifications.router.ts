@@ -6,7 +6,9 @@ import { publishToUserSafe } from '../../utils/deliver.js';
 import {
   listNotificationsRequestSchema,
   markReadRequestSchema,
+  updateSettingsRequestSchema,
 } from './notifications.schemas.js';
+import { getSettings, updateSettings } from './settings.service.js';
 import {
   countUnread,
   listNotifications,
@@ -59,6 +61,29 @@ notificationsRouter.post(
 
     const body: UnreadCountResponse = { count };
     res.json(body);
+  },
+);
+
+// GET /notifications/settings -> { settings }: Settings → Notifications
+notificationsRouter.get('/settings', authenticate, async (req, res) => {
+  const settings = await getSettings(req.user!.userId);
+  res.json({ settings });
+});
+
+// PUT /notifications/settings { …only the ones that change } -> { settings }
+// (all of them). Your other tabs get notification.settings
+notificationsRouter.put(
+  '/settings',
+  authenticate,
+  validate(updateSettingsRequestSchema),
+  async (req, res) => {
+    const userId = req.user!.userId;
+    const settings = await updateSettings(userId, req.body);
+    req.log.info(
+      { userId, changed: Object.keys(req.body) },
+      'notification settings changed',
+    );
+    res.json({ settings });
   },
 );
 

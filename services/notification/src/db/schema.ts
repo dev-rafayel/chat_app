@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   uuid,
+  boolean,
   check,
   text,
   timestamp,
@@ -68,3 +69,21 @@ export const notifications = notificationsSchema.table(
 
 export type Notification = typeof notifications.$inferSelect;
 export type NewNotification = typeof notifications.$inferInsert;
+
+// Settings → Notifications: one row per user who changed something. No row
+// = everything on (DEFAULT_NOTIFICATION_SETTINGS in @chat/shared)
+export const notificationSettings = notificationsSchema.table(
+  'notification_settings',
+  {
+    userId: uuid('user_id').primaryKey(),
+    directMessages: boolean('direct_messages').notNull().default(true),
+    directReactions: boolean('direct_reactions').notNull().default(true),
+    groupMessages: boolean('group_messages').notNull().default(true),
+    groupReactions: boolean('group_reactions').notNull().default(true),
+    // an @mention notifies even with group messages off or the chat muted
+    groupMentions: boolean('group_mentions').notNull().default(true),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+);

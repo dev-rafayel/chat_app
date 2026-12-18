@@ -103,7 +103,7 @@ export async function saveMessage(
     const mutedIds = await findMutedIds(tx, conversationId, recipientIds);
     await addToOutbox(
       tx,
-      messageCreatedEvent(inserted, recipientIds, mutedIds),
+      messageCreatedEvent(inserted, recipientIds, mutedIds, isGroup),
     );
 
     return { message: inserted, created: true, recipientIds };

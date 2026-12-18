@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { updateNotificationSettingsSchema } from '@chat/shared';
 import {
   NOTIFICATIONS_PAGE_DEFAULT,
   NOTIFICATIONS_PAGE_MAX,
@@ -25,4 +26,9 @@ export const markReadRequestSchema = z.object({
     // in the list). A time, not an id: still works if that one was deleted.
     upTo: z.iso.datetime(),
   }),
+});
+
+// PUT /notifications/settings { directMessages?, …, groupMentions? }
+export const updateSettingsRequestSchema = z.object({
+  body: updateNotificationSettingsSchema,
 });

@@ -23,8 +23,10 @@ import { useVisible } from '@/lib/hooks/useVisible';
 import { useMarkRead } from '@/lib/hooks/useMarkRead';
 import { handleChatEvent } from '@/lib/chatEvents';
 import { usePins } from '@/lib/hooks/usePins';
+import { useNotificationSettings } from '@/lib/hooks/useNotificationSettings';
 import { WelcomeName } from '@/components/chat/WelcomeName';
 import { PinnedBar } from '@/components/chat/PinnedBar';
+import { NotificationsPanel } from '@/components/chat/NotificationsPanel';
 import { Sidebar } from '@/components/chat/Sidebar';
 import { ProfilePanel } from '@/components/chat/ProfilePanel';
 import { AccountPanel } from '@/components/chat/AccountPanel';
@@ -151,11 +153,31 @@ export default function ChatPage() {
   const typing = useTyping();
   const { isOnline, lastSeen, onPresence, reset } = usePresence();
   const notifications = useNotifications(accessToken);
+  // Settings → Notifications (the account's switches; the device's are in
+  // lib/deviceSettings)
+  const notificationSettings = useNotificationSettings(accessToken);
   // the open chat's pinned messages (the bar under the header)
   const pins = usePins(accessToken, active?.conversation?.id);
   const pinnedIds = new Set(pins.pins.map((p) => p.message.id));
   // the badge on the Chats tab: chats (people) with something unread,
   // counted from the full list, not the search-filtered one
+  // Settings → Notifications → Muted chats: their names
+  const mutedChats =
+    conversations.items?.flatMap(({ conversation, user }) =>
+      conversation.muted
+        ? [
+            {
+              id: conversation.id,
+              name:
+                conversation.type === 'group'
+                  ? conversation.title
+                  : user
+                    ? nameOf(user)
+                    : 'Deleted user',
+            },
+          ]
+        : [],
+    ) ?? [];
   // (muted chats don't count: they don't ask for attention)
   const unreadChats =
     conversations.items?.filter(
@@ -347,6 +369,10 @@ export default function ChatPage() {
         onMuted,
       },
       pins,
+      notificationSettings,
+      isGroupChat: (id) =>
+        conversations.items?.find((i) => i.conversation.id === id)?.conversation
+          .type === 'group',
       typing,
       presence: { onPresence },
       notifications,
@@ -555,6 +581,17 @@ export default function ChatPage() {
               selectUser(person);
             }}
             onRemove={favorites.remove}
+            onClose={() => setSettingsView(null)}
+          />
+        ) : rightPanel === 'notifications' ? (
+          <NotificationsPanel
+            settings={notificationSettings.settings}
+            error={notificationSettings.error}
+            onChange={(key, value) =>
+              void notificationSettings.change(key, value)
+            }
+            mutedChats={mutedChats}
+            onUnmute={(id) => void conversations.setMuted(id, false)}
             onClose={() => setSettingsView(null)}
           />
         ) : rightPanel === 'privacy' ? (

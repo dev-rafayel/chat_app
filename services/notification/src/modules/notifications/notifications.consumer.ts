@@ -125,7 +125,11 @@ async function handleMessage(message: KafkaMessage): Promise<void> {
   } else if (event.type === 'message.reaction_set') {
     const { removed, added } = await setReactionNotification(event);
     if (!added) {
-      logger.debug({ messageId: event.messageId }, 'duplicate event, skipped');
+      // the same event a 2nd time, or the author turned these off
+      logger.debug(
+        { messageId: event.messageId },
+        'no reaction notification, skipped',
+      );
       return;
     }
     // the old emoji's notification first, so clients never show both

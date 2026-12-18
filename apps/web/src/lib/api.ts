@@ -12,6 +12,8 @@ import { ApiError } from './apiError';
 import { logger } from './logger';
 import { getAccessToken, refreshSession } from './session';
 import type {
+  NotificationSettings,
+  NotificationSettingsUpdate,
   ChatMessage,
   PinnedMessage,
   PinsResponse,
@@ -427,6 +429,25 @@ export function pinMessage(token: string, messageId: string) {
 
 export function unpinMessage(token: string, messageId: string) {
   return api<void>(`/messages/${messageId}/pin`, { method: 'DELETE', token });
+}
+
+// Settings → Notifications (saved on the account)
+export function getNotificationSettings(token: string) {
+  return api<{ settings: NotificationSettings }>('/notifications/settings', {
+    token,
+  });
+}
+
+// only the switches that change; answers with all of them
+export function updateNotificationSettings(
+  token: string,
+  changes: NotificationSettingsUpdate,
+) {
+  return api<{ settings: NotificationSettings }>('/notifications/settings', {
+    method: 'PUT',
+    token,
+    body: changes,
+  });
 }
 
 // turn a chat's notifications off (muted: true) or back on (204). Your
