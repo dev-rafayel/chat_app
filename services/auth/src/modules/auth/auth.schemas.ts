@@ -63,6 +63,19 @@ export const updateMeSchema = z.object({
     }),
 });
 
+// POST /auth/change-password: logged in, so the current password is the proof
+export const changePasswordSchema = z.object({
+  body: z
+    .object({
+      currentPassword: z.string().min(1, 'Current password is required'),
+      newPassword: z.string().min(8).max(50), // same rules as registerSchema
+    })
+    .refine((b) => b.newPassword !== b.currentPassword, {
+      message: 'New password must be different',
+      path: ['newPassword'],
+    }),
+});
+
 export const loginSchema = z.object({
   body: z.object({
     username: z.string().trim().min(1, 'Username is required'),
@@ -86,6 +99,7 @@ export const resendActivationSchema = z.object({
 export type RegisterInput = z.infer<typeof registerSchema>['body'];
 export type UpdateMeInput = z.infer<typeof updateMeSchema>['body'];
 export type LoginInput = z.infer<typeof loginSchema>['body'];
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>['body'];
 
 export const usersByIdsSchema = z.object({
   query: z.object({

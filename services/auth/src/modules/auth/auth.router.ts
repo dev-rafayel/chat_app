@@ -1,6 +1,7 @@
 import { Router, type Response } from 'express';
 import { AppError, validate } from '@chat/shared/http';
 import {
+  changePassword,
   findUserByPhone,
   getUserById,
   updateMe,
@@ -11,6 +12,7 @@ import {
 } from './auth.service.js';
 import {
   activateSchema,
+  changePasswordSchema,
   findByPhoneSchema,
   loginSchema,
   resendActivationSchema,
@@ -144,6 +146,20 @@ authRouter.patch(
     const user = await updateMe(req.user!.userId, req.body);
     req.log.info({ userId: user.id }, 'display name set');
     res.json({ user });
+  },
+);
+
+// POST /auth/change-password { currentPassword, newPassword } -> 204.
+// The refresh cookie (path /auth) comes along: that session stays logged in.
+authRouter.post(
+  '/change-password',
+  authenticate,
+  validate(changePasswordSchema),
+  async (req, res) => {
+    const userId = req.user!.userId;
+    await changePassword(userId, req.body, req.cookies.refreshToken);
+    req.log.info({ userId }, 'password changed');
+    res.status(204).end();
   },
 );
 
