@@ -57,6 +57,9 @@ export type MessageListProps = {
   authorName?: (userId: string) => string;
   // you were removed from this group: no reacting, editing or deleting
   readOnly?: boolean;
+  // the chat's messages are being fetched (just opened): a skeleton instead
+  // of "No messages yet"
+  loading?: boolean;
 };
 
 // the badges on a bubble's bottom corner
@@ -159,6 +162,9 @@ export type ConversationListProps = {
   error: string | null;
   activeId?: string; // the open conversation, highlighted; none when no chat is open
   onSelect: (item: ConversationItem) => void; // a row was clicked: open it
+  // the pointer rested on a row (or it got focus / a touch): it'll likely be
+  // opened, so its messages can be fetched now
+  onPrefetch?: (item: ConversationItem) => void;
   isOnline: (userId: string) => boolean; // green dot next to the name
   emptyText: string; // shown when items is empty (depends on search / chip)
   people: ReadonlyMap<string, SearchUser>; // names for group previews
@@ -312,6 +318,7 @@ export type SidebarProps = {
   onSelectUser: (user: SearchUser) => void; // open the chat with them
   onOpenItem: (item: ConversationItem) => void; // a chat list row was clicked
   contacts: SearchUser[]; // who "New group" can pick (see the page)
+  onPrefetchItem: (item: ConversationItem) => void; // see ConversationListProps.onPrefetch
 };
 
 export type ActivityPanelProps = {

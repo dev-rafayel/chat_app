@@ -20,7 +20,7 @@ export type ChatEventContext = {
   pageVisible: boolean; // tab visible at all
   chat: Pick<
     ReturnType<typeof useChat>,
-    'receive' | 'applyEdit' | 'applyReactions' | 'close'
+    'receive' | 'applyEdit' | 'applyReactions' | 'close' | 'forget'
   > & {
     // a deleted message (the page also leaves edit mode if it was being edited)
     onDeleted: (messageId: string) => void;
@@ -56,6 +56,7 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
 
   switch (e.type) {
     case 'message.new': {
+      ctx.chat.forget(e.message.conversationId); // its prefetched page is old now
       ctx.chat.receive(e.message);
       const lookingAtIt =
         ctx.chatOnScreen && e.message.conversationId === ctx.openConversationId;
@@ -70,16 +71,19 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
     }
 
     case 'message.updated':
+      ctx.chat.forget(e.message.conversationId);
       ctx.chat.applyEdit(e.message);
       ctx.conversations.onMessageUpdated(e.message);
       return;
 
     case 'message.deleted':
+      ctx.chat.forget(e.conversationId);
       ctx.chat.onDeleted(e.messageId);
       ctx.conversations.onMessageDeleted(e.conversationId, e.messageId);
       return;
 
     case 'message.reactions':
+      ctx.chat.forget(e.conversationId);
       // only the open chat shows reactions; other chats load them with history
       if (e.conversationId === ctx.openConversationId) {
         ctx.chat.applyReactions(e.messageId, e.reactions);

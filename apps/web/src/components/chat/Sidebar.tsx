@@ -39,6 +39,7 @@ export function Sidebar({
   onSelectUser,
   onOpenItem,
   contacts,
+  onPrefetchItem,
 }: SidebarProps) {
   // the chat search text: filters the loaded chat list, nothing is fetched
   const [query, setQuery] = useState('');
@@ -122,6 +123,7 @@ export function Sidebar({
               // a search beats the chip: it's the last thing typed
               emptyText={EMPTY_CHATS_TEXT[searching ? 'search' : filter]}
               onSelect={onOpenItem}
+              onPrefetch={onPrefetchItem}
               myId={user.id}
             />
           </div>

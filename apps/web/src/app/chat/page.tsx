@@ -9,7 +9,7 @@ import { BlockedBar } from '@/components/chat/BlockedBar';
 import { RemovedBar } from '@/components/chat/RemovedBar';
 import type { AppNotification } from '@chat/shared';
 import { useEffect, useRef, useState } from 'react';
-import { Spinner } from '@/components/ui/Spinner';
+import { ChatPageSkeleton } from '@/components/chat/ChatPageSkeleton';
 import { ChatHeader } from '@/components/chat/ChatHeader';
 import { MessageList } from '@/components/chat/MessageList';
 import { MessageComposer } from '@/components/chat/MessageComposer';
@@ -64,6 +64,9 @@ export default function ChatPage() {
     close,
     messages,
     openError,
+    loadingHistory,
+    prefetch,
+    forget,
     hasOlder,
     loadingOlder,
     selectUser,
@@ -155,7 +158,16 @@ export default function ChatPage() {
   // a chat list row (or a notification's chat) was clicked: open it
   function openItem(item: ConversationItem) {
     if (item.conversation.type === 'group') selectGroup(item.conversation);
-    else if (item.user) selectUser(item.user);
+    // the row knows its chat: no "does one exist?" request first
+    else if (item.user) selectUser(item.user, item.conversation);
+  }
+
+  // a chat list row is about to be clicked: fetch its messages now (not the
+  // one that's already open)
+  function prefetchItem(item: ConversationItem) {
+    if (item.conversation.id !== active?.conversation?.id) {
+      prefetch(item.conversation.id);
+    }
   }
 
   // a group was just made here: open it (the list reloads on its own, from
@@ -255,6 +267,7 @@ export default function ChatPage() {
         applyEdit,
         applyReactions,
         close,
+        forget,
         onDeleted: handleDeleted,
       },
       conversations: {
@@ -283,6 +296,7 @@ export default function ChatPage() {
   const catchUpRef = useRef(() => {});
   useEffect(() => {
     catchUpRef.current = () => {
+      forget(); // prefetched pages may miss what happened while offline
       conversations.refresh();
       void catchUp();
       void notifications.refresh(); // the bell: count and Activity
@@ -383,7 +397,7 @@ export default function ChatPage() {
       ? active.user.id
       : null;
 
-  if (loading) return <Spinner />;
+  if (loading) return <ChatPageSkeleton />;
   if (!user || !accessToken) return null;
 
   return (
@@ -432,6 +446,7 @@ export default function ChatPage() {
         onSelectUser={selectUser}
         onOpenItem={openItem}
         contacts={contacts}
+        onPrefetchItem={prefetchItem}
       />
 
       <main className="flex min-w-0 flex-1 flex-col">
@@ -489,6 +504,7 @@ export default function ChatPage() {
               onFocused={() => setFocusMessageId(null)}
               onReact={react}
               readOnly={!!openGroup?.removed}
+              loading={loadingHistory}
               authorName={
                 active.type === 'group'
                   ? (id) => {
