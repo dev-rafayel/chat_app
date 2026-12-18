@@ -22,6 +22,12 @@ export const messageCreatedKafkaEventSchema = z.object({
     .array(z.uuid())
     .max(GROUP_MEMBERS_MAX - 1)
     .default([]),
+  // recipients who muted the chat: no notification for them, unless the
+  // message @mentions them. default: events from before mute have none
+  mutedIds: z
+    .array(z.uuid())
+    .max(GROUP_MEMBERS_MAX - 1)
+    .default([]),
 });
 
 // A message was deleted. Notification removes its notification.

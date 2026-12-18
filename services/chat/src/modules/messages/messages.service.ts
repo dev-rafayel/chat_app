@@ -23,6 +23,7 @@ import { logger } from '../../utils/logger.js';
 import { newMessageId } from '../../utils/messageId.js';
 import { addMembersToSet } from '../../utils/memberSets.js';
 import { assertParticipant } from './history.service.js';
+import { findMutedIds } from '../conversations/mute.service.js';
 
 // Saves a message to `toUserId` (a DM) or to `conversationId` (any chat
 // you're in). All or nothing: a DM's conversation is created together with
@@ -97,8 +98,13 @@ export async function saveMessage(
       .set({ lastMessageAt: inserted.createdAt })
       .where(eq(conversations.id, conversationId));
 
-    // only for a new message: a retry's event was saved the first time
-    await addToOutbox(tx, messageCreatedEvent(inserted, recipientIds));
+    // only for a new message: a retry's event was saved the first time.
+    // + who muted the chat (the notification service skips them)
+    const mutedIds = await findMutedIds(tx, conversationId, recipientIds);
+    await addToOutbox(
+      tx,
+      messageCreatedEvent(inserted, recipientIds, mutedIds),
+    );
 
     return { message: inserted, created: true, recipientIds };
   });

@@ -9,6 +9,7 @@ import {
   index,
   bigint,
   jsonb,
+  boolean,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import type { MessageKind } from '@chat/shared';
@@ -65,6 +66,8 @@ export const conversationParticipants = chatSchema.table(
     // "X removed Y" line. The group stays in their list, read-only: they
     // see messages up to this line, nothing newer, and can't act in it
     removedLineId: text('removed_line_id'),
+    // you muted this chat: no notifications from it, except @mentions
+    muted: boolean('muted').notNull().default(false),
   },
   (t) => [
     primaryKey({ columns: [t.conversationId, t.userId] }),

@@ -25,4 +25,5 @@ export type ConversationRow = Pick<
   lastKind?: MessageKind | null;
   lastUserIds?: string[] | null;
   unreadCount?: number | null;
+  muted?: boolean | null; // you muted it (only the list query loads it)
 };

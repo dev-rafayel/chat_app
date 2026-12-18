@@ -86,6 +86,7 @@ function toConversationView(row: ConversationRow, myId: string): Conversation {
         : null,
     // 0-10; 10 means "9+". 0 in /with/:userId and POST: they don't count it
     unreadCount: row.unreadCount ?? 0,
+    muted: row.muted ?? false,
   };
 
   if (row.type === 'group') {
@@ -320,6 +321,7 @@ export async function listConversations(myId: string) {
       memberIds: members.ids,
       adminIds: members.adminIds,
       removedLineId: conversationParticipants.removedLineId,
+      muted: conversationParticipants.muted,
     })
     .from(conversationParticipants)
     .innerJoin(

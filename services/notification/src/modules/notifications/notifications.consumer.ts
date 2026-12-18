@@ -75,8 +75,12 @@ async function handleMessage(message: KafkaMessage): Promise<void> {
   if (event.type === 'message.created') {
     const added = await addMessageNotification(event);
     if (added.length === 0) {
-      // the same event a 2nd time: the rows already exist
-      logger.debug({ messageId: event.messageId }, 'duplicate event, skipped');
+      // the same event a 2nd time (the rows already exist), or everyone
+      // muted the chat
+      logger.debug(
+        { messageId: event.messageId },
+        'no new notifications, skipped',
+      );
       return;
     }
     // one per recipient: each gets the bell on their own sockets

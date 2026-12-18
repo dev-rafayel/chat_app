@@ -1,4 +1,4 @@
-import { listConversations, getUsersByIds } from '../api';
+import { listConversations, getUsersByIds, setConversationMuted } from '../api';
 import { useEffect, useRef, useState } from 'react';
 import type { Conversation, ConversationItem, SearchUser } from '../types';
 import type { ChatMessage } from '@chat/shared';
@@ -121,6 +121,35 @@ export function useConversations(token: string | null) {
   }
 
   // a group got a new title (by its admin, maybe in another tab)
+  // a chat was muted or unmuted (here, or live from another tab)
+  function onMuted(conversationId: string, muted: boolean) {
+    setItems(
+      (prev) =>
+        prev?.map((i) =>
+          i.conversation.id === conversationId
+            ? { ...i, conversation: { ...i.conversation, muted } }
+            : i,
+        ) ?? prev,
+    );
+  }
+
+  // the mute button: shows the change at once, puts it back if the server
+  // says no
+  async function setMuted(conversationId: string, muted: boolean) {
+    if (!token) return;
+    onMuted(conversationId, muted);
+    try {
+      await setConversationMuted(token, conversationId, muted);
+      logger.info('conversation mute set', { conversationId, muted });
+    } catch (err) {
+      onMuted(conversationId, !muted);
+      logger.warn('conversation mute failed', {
+        conversationId,
+        ...errorContext(err),
+      });
+    }
+  }
+
   function onRenamed(conversationId: string, title: string) {
     setItems(
       (prev) =>
@@ -295,6 +324,8 @@ export function useConversations(token: string | null) {
     onRenamed,
     onAdminChanged,
     onAdminDismissed,
+    onMuted,
+    setMuted,
     loadPeople,
     refresh,
   };

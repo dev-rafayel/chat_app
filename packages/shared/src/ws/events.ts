@@ -108,6 +108,13 @@ export type ConversationAdminDismissedEvent = {
   userId: string; // no longer an admin
 };
 
+// you muted or unmuted a chat (to your own tabs: the others follow)
+export type ConversationMutedEvent = {
+  type: 'conversation.muted';
+  conversationId: string;
+  muted: boolean;
+};
+
 // the group's admin gave it a new title. To all its members
 export type ConversationRenamedEvent = {
   type: 'conversation.renamed';
@@ -166,6 +173,7 @@ export type ServerEvent =
   | ConversationRenamedEvent
   | ConversationAdminChangedEvent
   | ConversationAdminDismissedEvent
+  | ConversationMutedEvent
   | ConversationReadEvent
   | NotificationNewEvent
   | NotificationRemovedEvent
