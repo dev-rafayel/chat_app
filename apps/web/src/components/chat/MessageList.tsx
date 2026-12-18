@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { memberAddedText } from '@/lib/messages';
+import { groupLineText } from '@/lib/messages';
 import type { MessageListProps } from './types';
 import { ReactionChips, ReactionPicker } from './MessageReactions';
 import { LOAD_OLDER_AT, MESSAGE_REJECTED_TEXT } from '@/constants';
@@ -26,6 +26,7 @@ export function MessageList({
   onFocused,
   onReact,
   authorName,
+  readOnly = false,
 }: MessageListProps) {
   const listRef = useRef<HTMLUListElement>(null);
   const bottomRef = useRef<HTMLLIElement>(null);
@@ -133,20 +134,16 @@ export function MessageList({
         </li>
       )}
       {messages.map((m, i) => {
-        // a group's "X added Y": a small centered line, no bubble or actions
-        if (m.kind === 'member_added') {
+        // a group's line ("X added Y", "X left", …): small and centered, no
+        // bubble or actions
+        if (m.kind !== 'text') {
           return (
             <li
               key={m.clientMsgId}
               data-message-id={m.id}
               className="self-center px-3 py-1 text-center text-xs text-zinc-500"
             >
-              {memberAddedText(
-                m.authorId,
-                m.userIds ?? [],
-                myId,
-                authorName ?? (() => 'Someone'),
-              )}
+              {groupLineText(m, myId, authorName ?? (() => 'Someone'))}
             </li>
           );
         }
@@ -158,7 +155,7 @@ export function MessageList({
           !!authorName &&
           !mine &&
           (prev?.authorId !== m.authorId || prev.kind !== 'text');
-        const canChange = mine && m.status === 'sent' && m.id;
+        const canChange = !readOnly && mine && m.status === 'sent' && m.id;
         // only emoji: no bubble, and bigger the fewer there are
         const bigEmoji = emojiOnlySize(m.body);
         return (
@@ -203,10 +200,11 @@ export function MessageList({
                   myId={myId}
                   mine={mine}
                   onReact={onReact}
+                  readOnly={readOnly}
                 />
               </div>
               {/* no id = not saved yet (sending / failed): nothing to react to */}
-              {m.id && (
+              {m.id && !readOnly && (
                 <ReactionPicker message={m} mine={mine} onReact={onReact} />
               )}
             </div>

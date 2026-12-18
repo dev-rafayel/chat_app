@@ -11,6 +11,7 @@ import {
   jsonb,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
+import type { MessageKind } from '@chat/shared';
 
 export const chatSchema = pgSchema('chat');
 
@@ -60,6 +61,10 @@ export const conversationParticipants = chatSchema.table(
     joinedAt: timestamp('joined_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
+    // NULL: a member. Set: the admin removed them, and this is the id of the
+    // "X removed Y" line. The group stays in their list, read-only: they
+    // see messages up to this line, nothing newer, and can't act in it
+    removedLineId: text('removed_line_id'),
   },
   (t) => [
     primaryKey({ columns: [t.conversationId, t.userId] }),
@@ -82,13 +87,10 @@ export const messages = chatSchema.table(
       .notNull()
       .references(() => conversations.id, { onDelete: 'cascade' }),
     authorId: uuid('author_id').notNull(),
-    // 'text': written by authorId. Others are lines like "Ani added Armen":
-    // authorId did it; their body is ''
-    kind: text('kind')
-      .$type<'text' | 'member_added'>()
-      .notNull()
-      .default('text'),
-    // member_added: who was added. NULL for text
+    // 'text': written by authorId. The others are group lines, where
+    // authorId did something (see MessageKind in @chat/shared)
+    kind: text('kind').$type<MessageKind>().notNull().default('text'),
+    // member_added / member_removed: who. NULL for the rest
     userIds: uuid('user_ids').array(),
     body: text('body').notNull(),
     clientMsgId: uuid('client_msg_id').notNull(),
@@ -101,12 +103,21 @@ export const messages = chatSchema.table(
   (t) => [
     unique('messages_author_client_msg_unique').on(t.authorId, t.clientMsgId),
     check('messages_id_ulid_length', sql`char_length(${t.id}) = 26`),
-    check('messages_kind_valid', sql`${t.kind} IN ('text', 'member_added')`),
-    // text: 1-1000 characters, no userIds. member_added: empty body, 1+ ids
+    check(
+      'messages_kind_valid',
+      sql`${t.kind} IN ('text', 'member_added', 'member_removed', 'member_left', 'title_changed')`,
+    ),
+    // text: 1-1000 characters. title_changed: the new title (1-64).
+    // member_added / member_removed: empty body, 1+ ids. member_left: empty
+    // body (authorId is who left)
     check(
       'messages_kind_shape',
-      sql`(${t.kind} = 'text' AND char_length(${t.body}) BETWEEN 1 AND 1000 AND ${t.userIds} IS NULL)
-        OR (${t.kind} = 'member_added' AND ${t.body} = '' AND cardinality(${t.userIds}) >= 1)`,
+      sql`CASE ${t.kind}
+        WHEN 'text' THEN char_length(${t.body}) BETWEEN 1 AND 1000 AND ${t.userIds} IS NULL
+        WHEN 'title_changed' THEN char_length(${t.body}) BETWEEN 1 AND 64 AND ${t.userIds} IS NULL
+        WHEN 'member_left' THEN ${t.body} = '' AND ${t.userIds} IS NULL
+        ELSE ${t.body} = '' AND cardinality(${t.userIds}) >= 1
+      END`,
     ),
     index('messages_conversation_idx').on(t.conversationId, t.id.desc()),
   ],

@@ -6,8 +6,9 @@ import { PrivacyPanel } from '@/components/chat/PrivacyPanel';
 import { useFavorites } from '@/lib/hooks/useFavorites';
 import { useBlocks } from '@/lib/hooks/useBlocks';
 import { BlockedBar } from '@/components/chat/BlockedBar';
+import { RemovedBar } from '@/components/chat/RemovedBar';
 import type { AppNotification } from '@chat/shared';
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Spinner } from '@/components/ui/Spinner';
 import { ChatHeader } from '@/components/chat/ChatHeader';
 import { MessageList } from '@/components/chat/MessageList';
@@ -27,8 +28,14 @@ import { ProfilePanel } from '@/components/chat/ProfilePanel';
 import { AccountPanel } from '@/components/chat/AccountPanel';
 import { GroupInfoModal } from '@/components/chat/GroupInfoModal';
 import { useRouter } from 'next/navigation';
-import { addGroupMembers, leaveGroup, removeGroupMember } from '@/lib/api';
-import { userPagePath } from '@/constants';
+import {
+  addGroupMembers,
+  leaveGroup,
+  removeGroupMember,
+  renameGroup,
+} from '@/lib/api';
+import { DELETE_REMOVED_GROUP_CONFIRM_TEXT, userPagePath } from '@/constants';
+import { errorContext, logger } from '@/lib/logger';
 import { formatLastSeen } from '@/lib/lastSeen';
 import { useNotifications } from '@/lib/hooks/useNotifications';
 import type { ConversationItem, GroupConversation } from '@/lib/types';
@@ -83,6 +90,7 @@ export default function ChatPage() {
     onRead,
     onCreated,
     onMemberLeft,
+    onRenamed,
     ...conversations
   } = useConversations(accessToken);
 
@@ -178,6 +186,27 @@ export default function ChatPage() {
     else if (actor) selectUser(actor);
   }
 
+  // An open group can mention people the list doesn't know: someone who
+  // left but wrote messages, or "Ann removed Bob". Load their names. Through
+  // a ref: run when the ids change, not on every render
+  const namesKey =
+    active?.type === 'group'
+      ? [
+          ...new Set(
+            messages.flatMap((m) => [m.authorId, ...(m.userIds ?? [])]),
+          ),
+        ]
+          .filter((id) => !conversations.people.has(id))
+          .join(',')
+      : '';
+  const loadPeopleRef = useRef(conversations.loadPeople);
+  useEffect(() => {
+    loadPeopleRef.current = conversations.loadPeople;
+  });
+  useEffect(() => {
+    if (namesKey) void loadPeopleRef.current(namesKey.split(','));
+  }, [namesKey]);
+
   const watchIds = [
     ...new Set([
       // online dots are for people: the other side of each direct chat
@@ -211,6 +240,7 @@ export default function ChatPage() {
         onRead,
         onCreated,
         onMemberLeft,
+        onRenamed,
       },
       typing,
       presence: { onPresence },
@@ -271,8 +301,9 @@ export default function ChatPage() {
   const headerProps = openGroup
     ? {
         title: openGroup.title,
-        status:
-          typingText(typingNames) || `${openGroup.memberIds.length} members`,
+        status: openGroup.removed
+          ? 'You were removed'
+          : typingText(typingNames) || `${openGroup.memberIds.length} members`,
         infoOpen: groupInfo !== null,
         onToggleInfo: () => setInfoFor(groupInfo ? null : openGroup.id),
       }
@@ -290,6 +321,24 @@ export default function ChatPage() {
               : blocks.block(active.user.id),
         }
       : null;
+
+  // a group you were removed from: "Delete chat" takes it out of your list
+  // (the server only deletes your own row; nobody else is told)
+  async function deleteRemovedGroup(conversationId: string) {
+    if (!accessToken || !user) return;
+    if (!window.confirm(DELETE_REMOVED_GROUP_CONFIRM_TEXT)) return;
+    try {
+      await leaveGroup(accessToken, conversationId);
+      setInfoFor(null);
+      onMemberLeft(conversationId, user.id, user.id, false);
+      close(conversationId);
+    } catch (err) {
+      logger.warn('delete chat failed', {
+        conversationId,
+        ...errorContext(err),
+      });
+    }
+  }
 
   // a direct chat with someone you blocked: the composer is replaced by
   // "You blocked …" (groups aren't affected by blocks)
@@ -401,6 +450,7 @@ export default function ChatPage() {
               focusId={focusMessageId}
               onFocused={() => setFocusMessageId(null)}
               onReact={react}
+              readOnly={!!openGroup?.removed}
               authorName={
                 active.type === 'group'
                   ? (id) => {
@@ -412,6 +462,10 @@ export default function ChatPage() {
             />
             {blockedUserId ? (
               <BlockedBar onUnblock={() => blocks.unblock(blockedUserId)} />
+            ) : openGroup?.removed ? (
+              <RemovedBar
+                onDelete={() => void deleteRemovedGroup(openGroup.id)}
+              />
             ) : (
               <MessageComposer
                 // a new key = a fresh composer whose draft starts from the
@@ -455,11 +509,15 @@ export default function ChatPage() {
             await removeGroupMember(accessToken, groupInfo.id, userId);
             onCreated();
           }}
+          onRename={async (title) => {
+            await renameGroup(accessToken, groupInfo.id, title);
+            onRenamed(groupInfo.id, title); // the socket event does too
+          }}
           onLeave={async () => {
             await leaveGroup(accessToken, groupInfo.id);
             // the socket event does the same; doing it now feels instant
             setInfoFor(null);
-            onMemberLeft(groupInfo.id, user.id, user.id);
+            onMemberLeft(groupInfo.id, user.id, user.id, false);
             close(groupInfo.id);
           }}
           onClose={() => setInfoFor(null)}

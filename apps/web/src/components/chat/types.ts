@@ -55,6 +55,8 @@ export type MessageListProps = {
   // groups only: the name shown above someone's messages. Missing in a
   // direct chat (the header already says who it is)
   authorName?: (userId: string) => string;
+  // you were removed from this group: no reacting, editing or deleting
+  readOnly?: boolean;
 };
 
 // the badges on a bubble's bottom corner
@@ -63,6 +65,7 @@ export type ReactionChipsProps = {
   myId: string;
   mine: boolean; // my bubble: badges sit on its right corner, else its left
   onReact: (message: UiMessage, emoji: string) => void;
+  readOnly?: boolean; // shown, but clicking them does nothing
 };
 
 // the smiley button next to a bubble, and its picker
@@ -116,6 +119,7 @@ export type GroupInfoModalProps = {
   // admin only (conversation.ownerId === myId); both throw on failure
   onAddMembers: (userIds: string[]) => Promise<void>;
   onRemoveMember: (userId: string) => Promise<void>;
+  onRename: (title: string) => Promise<void>; // admin only; throws on failure
   onLeave: () => Promise<void>; // "Leave group" (after it confirms); throws on failure
   onClose: () => void; // ×, Escape, or a click outside
 };
@@ -123,6 +127,11 @@ export type GroupInfoModalProps = {
 // in place of the composer while you have blocked this person
 export type BlockedBarProps = {
   onUnblock: () => void;
+};
+
+// in place of the composer in a group the admin removed you from
+export type RemovedBarProps = {
+  onDelete: () => void; // "Delete chat": gone from your list
 };
 
 // Settings → Privacy → Blocked

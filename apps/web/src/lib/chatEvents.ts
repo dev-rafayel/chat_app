@@ -33,6 +33,7 @@ export type ChatEventContext = {
     | 'onRead'
     | 'onCreated'
     | 'onMemberLeft'
+    | 'onRenamed'
   >;
   typing: Pick<ReturnType<typeof useTyping>, 'onTyping' | 'clear'>;
   presence: Pick<ReturnType<typeof usePresence>, 'onPresence'>;
@@ -101,11 +102,22 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
       ctx.conversations.onCreated();
       return;
 
+    case 'conversation.renamed':
+      ctx.conversations.onRenamed(e.conversationId, e.title);
+      return;
+
     case 'conversation.member_left':
       if (!ctx.myId) return;
-      ctx.conversations.onMemberLeft(e.conversationId, e.userId, ctx.myId);
-      // you left (maybe in another tab): close it if it's open here
-      if (e.userId === ctx.myId) ctx.chat.close(e.conversationId);
+      ctx.conversations.onMemberLeft(
+        e.conversationId,
+        e.userId,
+        ctx.myId,
+        e.removed,
+      );
+      // you left (maybe in another tab): close it if it's open here. Removed
+      // by the admin: it stays open, read-only (the list says so once it's
+      // fetched again)
+      if (e.userId === ctx.myId && !e.removed) ctx.chat.close(e.conversationId);
       return;
 
     case 'conversation.read':

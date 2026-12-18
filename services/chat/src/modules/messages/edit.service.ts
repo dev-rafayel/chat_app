@@ -5,6 +5,7 @@ import type {
   MessageUpdatedEvent,
 } from '@chat/shared';
 import { AppError } from '@chat/shared/http';
+import { memberOf } from '../conversations/membership.js';
 import { db } from '../../db/client.js';
 import { messages } from '../../db/schema.js';
 import { publishToParticipants } from '../../utils/deliver.js';
@@ -37,6 +38,8 @@ async function saveEdit(
         eq(messages.id, messageId),
         eq(messages.authorId, authorId),
         eq(messages.kind, 'text'), // "X added Y" lines can't be edited
+        // still in the chat (not removed from the group)
+        memberOf(messages.conversationId, authorId),
         isNull(messages.deletedAt),
       ),
     )

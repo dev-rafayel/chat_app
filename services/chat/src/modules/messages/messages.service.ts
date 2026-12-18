@@ -164,7 +164,7 @@ export async function sendMessage(
 // so the receiver and the author's other tabs get it live.
 // A failed publish is only logged: the message is saved and will show
 // in the history.
-export async function deliverNewMessage(
+async function deliverNewMessage(
   message: ChatMessage,
   recipientIds: string[],
 ): Promise<void> {

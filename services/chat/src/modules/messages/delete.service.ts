@@ -1,6 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 import type { MessageDeletedEvent } from '@chat/shared';
 import { AppError } from '@chat/shared/http';
+import { memberOf } from '../conversations/membership.js';
 import { db } from '../../db/client.js';
 import { conversations, messages } from '../../db/schema.js';
 import { publishToParticipants } from '../../utils/deliver.js';
@@ -42,6 +43,8 @@ async function removeMessage(
           eq(messages.id, messageId),
           eq(messages.authorId, authorId),
           eq(messages.kind, 'text'), // "X added Y" lines stay
+          // still in the chat (not removed from the group)
+          memberOf(messages.conversationId, authorId),
         ),
       )
       .returning({ conversationId: messages.conversationId });

@@ -3,7 +3,10 @@
 import { useEffect, useState } from 'react';
 import {
   GROUP_MEMBERS_MAX,
+  GROUP_TITLE_MAX,
+  DELETE_REMOVED_GROUP_CONFIRM_TEXT,
   LEAVE_GROUP_CONFIRM_TEXT,
+  REMOVED_BAR_TEXT,
   REMOVE_MEMBER_CONFIRM_TEXT,
 } from '@/constants';
 import { matchesSearch, nameOf } from '@/lib/users';
@@ -25,6 +28,7 @@ export function GroupInfoModal({
   onOpenUser,
   onAddMembers,
   onRemoveMember,
+  onRename,
   onLeave,
   onClose,
 }: GroupInfoModalProps) {
@@ -36,6 +40,8 @@ export function GroupInfoModal({
   // of the member being removed
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // the title being typed (admin, after ✎), or null: not renaming
+  const [draftTitle, setDraftTitle] = useState<string | null>(null);
 
   const isAdmin = conversation.ownerId === myId;
   const memberSet = new Set(conversation.memberIds);
@@ -86,8 +92,26 @@ export function GroupInfoModal({
     }
   }
 
+  async function handleRename() {
+    const title = draftTitle?.trim() ?? '';
+    if (!title || title === conversation.title) {
+      setDraftTitle(null); // empty or unchanged: nothing to save
+      return;
+    }
+    const ok = await run(
+      'rename',
+      () => onRename(title),
+      "Couldn't rename the group. Try again.",
+    );
+    if (ok) setDraftTitle(null);
+  }
+
   async function handleLeave() {
-    if (!window.confirm(LEAVE_GROUP_CONFIRM_TEXT)) return;
+    // removed already: "leaving" only deletes it from your list
+    const text = conversation.removed
+      ? DELETE_REMOVED_GROUP_CONFIRM_TEXT
+      : LEAVE_GROUP_CONFIRM_TEXT;
+    if (!window.confirm(text)) return;
     await run('leave', onLeave, "Couldn't leave the group. Try again.");
   }
 
@@ -195,88 +219,148 @@ export function GroupInfoModal({
               <span className="mb-1 flex size-16 items-center justify-center rounded-full bg-zinc-100 text-zinc-500">
                 <GroupIcon className="h-8 w-8" />
               </span>
-              <h3 className="max-w-full truncate text-base font-semibold text-zinc-900">
-                {conversation.title}
-              </h3>
+              {draftTitle !== null ? (
+                <form
+                  className="flex w-full max-w-xs items-center gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void handleRename();
+                  }}
+                >
+                  <input
+                    value={draftTitle}
+                    onChange={(e) => setDraftTitle(e.target.value)}
+                    onKeyDown={(e) => {
+                      // Escape cancels the rename, not the whole dialog
+                      if (e.key === 'Escape') {
+                        e.stopPropagation();
+                        setDraftTitle(null);
+                      }
+                    }}
+                    maxLength={GROUP_TITLE_MAX}
+                    aria-label="Group name"
+                    autoFocus
+                    className="min-w-0 flex-1 rounded-md border border-zinc-300 px-2 py-1 text-center text-sm font-semibold outline-none focus:border-zinc-900"
+                  />
+                  <button
+                    type="submit"
+                    disabled={busy !== null}
+                    className="cursor-pointer rounded-md bg-zinc-900 px-3 py-1 text-xs font-medium text-white disabled:opacity-40"
+                  >
+                    {busy === 'rename' ? 'Saving…' : 'Save'}
+                  </button>
+                </form>
+              ) : (
+                <div className="flex max-w-full items-center gap-1">
+                  <h3 className="truncate text-base font-semibold text-zinc-900">
+                    {conversation.title}
+                  </h3>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setError(null);
+                        setDraftTitle(conversation.title);
+                      }}
+                      aria-label="Rename group"
+                      title="Rename group"
+                      className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                    >
+                      ✎
+                    </button>
+                  )}
+                </div>
+              )}
               <p className="text-xs text-zinc-500">
-                {conversation.memberIds.length} members
+                {conversation.removed
+                  ? 'Not a member'
+                  : `${conversation.memberIds.length} members`}
               </p>
             </div>
 
-            <div className="px-4 pb-2">
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search members…"
-                aria-label="Search members"
-                autoFocus
-                className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-900"
-              />
-            </div>
+            {conversation.removed ? (
+              // removed by the admin: who's in it now isn't yours to see
+              <p className="px-4 pb-4 text-center text-sm text-zinc-500">
+                {REMOVED_BAR_TEXT}
+              </p>
+            ) : (
+              <>
+                <div className="px-4 pb-2">
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search members…"
+                    aria-label="Search members"
+                    autoFocus
+                    className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-900"
+                  />
+                </div>
 
-            <ul className="min-h-0 flex-1 overflow-y-auto px-2">
-              {isAdmin && !query.trim() && (
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setError(null);
-                      setView('add');
-                    }}
-                    className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-zinc-50"
-                  >
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-lg text-zinc-600">
-                      +
-                    </span>
-                    Add members
-                  </button>
-                </li>
-              )}
-              {members.map(({ id, person }) => (
-                <li key={id} className="flex items-center gap-1">
-                  {person ? (
-                    <button
-                      type="button"
-                      onClick={() => onOpenUser(id)}
-                      className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-2 text-left hover:bg-zinc-50"
-                    >
-                      <PersonInfo user={person} />
-                      <span className="flex shrink-0 items-center gap-1.5 text-xs">
-                        {id === conversation.ownerId && (
-                          <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-medium text-zinc-600">
-                            Admin
+                <ul className="min-h-0 flex-1 overflow-y-auto px-2">
+                  {isAdmin && !query.trim() && (
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setError(null);
+                          setView('add');
+                        }}
+                        className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-zinc-50"
+                      >
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-lg text-zinc-600">
+                          +
+                        </span>
+                        Add members
+                      </button>
+                    </li>
+                  )}
+                  {members.map(({ id, person }) => (
+                    <li key={id} className="flex items-center gap-1">
+                      {person ? (
+                        <button
+                          type="button"
+                          onClick={() => onOpenUser(id)}
+                          className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-2 text-left hover:bg-zinc-50"
+                        >
+                          <PersonInfo user={person} />
+                          <span className="flex shrink-0 items-center gap-1.5 text-xs">
+                            {id === conversation.ownerId && (
+                              <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-medium text-zinc-600">
+                                Admin
+                              </span>
+                            )}
+                            {id === myId && (
+                              <span className="text-zinc-400">You</span>
+                            )}
                           </span>
-                        )}
-                        {id === myId && (
-                          <span className="text-zinc-400">You</span>
-                        )}
-                      </span>
-                    </button>
-                  ) : (
-                    // not loaded (or the account was deleted): nothing to open
-                    <span className="flex-1 px-2 py-2 text-sm text-zinc-500 italic">
-                      Unknown user
-                    </span>
+                        </button>
+                      ) : (
+                        // not loaded (or the account was deleted): nothing to open
+                        <span className="flex-1 px-2 py-2 text-sm text-zinc-500 italic">
+                          Unknown user
+                        </span>
+                      )}
+                      {isAdmin && id !== myId && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemove(person, id)}
+                          disabled={busy !== null}
+                          className="shrink-0 cursor-pointer rounded-md px-2 py-1 text-xs text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {busy === id ? 'Removing…' : 'Remove'}
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                  {members.length === 0 && (
+                    <li className="px-2 py-3 text-center text-sm text-zinc-500">
+                      No members match
+                    </li>
                   )}
-                  {isAdmin && id !== myId && (
-                    <button
-                      type="button"
-                      onClick={() => handleRemove(person, id)}
-                      disabled={busy !== null}
-                      className="shrink-0 cursor-pointer rounded-md px-2 py-1 text-xs text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {busy === id ? 'Removing…' : 'Remove'}
-                    </button>
-                  )}
-                </li>
-              ))}
-              {members.length === 0 && (
-                <li className="px-2 py-3 text-center text-sm text-zinc-500">
-                  No members match
-                </li>
-              )}
-            </ul>
+                </ul>
+              </>
+            )}
 
             <footer className="border-t border-zinc-200 p-3">
               {error && (
@@ -288,7 +372,11 @@ export function GroupInfoModal({
                 disabled={busy !== null}
                 className="w-full cursor-pointer rounded-lg py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {busy === 'leave' ? 'Leaving…' : 'Leave group'}
+                {busy === 'leave'
+                  ? 'Leaving…'
+                  : conversation.removed
+                    ? 'Delete chat'
+                    : 'Leave group'}
               </button>
             </footer>
           </>

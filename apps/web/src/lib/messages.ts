@@ -18,22 +18,36 @@ export function toUiMessage(m: ChatMessage): UiMessage {
   };
 }
 
-// A group's "X added Y" line: "You added Ann and Bob", "Ann added you".
-// nameFor: a member's name (the line is written on the client, so a later
-// rename shows the new name)
-export function memberAddedText(
-  authorId: string,
-  userIds: string[],
+// A group's line about what someone did (see MessageKind): "You added Ann
+// and Bob", "Ann removed you", "Bob left", "Ann renamed the group to …".
+// nameFor: a person's name. The sentence is written here, not stored, so a
+// later rename of a person shows their new name
+export function groupLineText(
+  line: Pick<UiMessage, 'kind' | 'authorId' | 'userIds' | 'body'>,
   myId: string,
   nameFor: (userId: string) => string,
 ): string {
-  const actor = authorId === myId ? 'You' : nameFor(authorId);
-  const names = userIds.map((id) => (id === myId ? 'you' : nameFor(id)));
+  const actor = line.authorId === myId ? 'You' : nameFor(line.authorId);
+  const names = (line.userIds ?? []).map((id) =>
+    id === myId ? 'you' : nameFor(id),
+  );
   const list =
     names.length > 1
       ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
-      : names[0];
-  return `${actor} added ${list}`;
+      : (names[0] ?? 'someone');
+
+  switch (line.kind) {
+    case 'member_added':
+      return `${actor} added ${list}`;
+    case 'member_removed':
+      return `${actor} removed ${list}`;
+    case 'member_left':
+      return `${actor} left`;
+    case 'title_changed':
+      return `${actor} renamed the group to “${line.body}”`;
+    case 'text':
+      return line.body;
+  }
 }
 
 export function groupReactions(

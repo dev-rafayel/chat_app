@@ -16,6 +16,8 @@ export type ConversationRow = Pick<
   memberIds?: string[] | null;
   // groups: the admin (participant with the `owner` role)
   ownerId?: string | null;
+  // groups: set when the admin removed you (see conversation_participants)
+  removedLineId?: string | null;
   // only the list query fills these
   lastId?: string | null;
   lastBody?: string | null;

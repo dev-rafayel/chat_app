@@ -27,3 +27,9 @@ export const createGroupSchema = z.object({
 export const addMembersSchema = z.object({
   memberIds: memberIdsSchema,
 });
+
+// Request body of PATCH /conversations/:conversationId (the group's admin
+// only): a new title, checked like the one a group is created with
+export const renameGroupSchema = z.object({
+  title: textSchema(GROUP_TITLE_MAX),
+});

@@ -17,6 +17,7 @@ export function ReactionChips({
   myId,
   mine,
   onReact,
+  readOnly = false,
 }: ReactionChipsProps) {
   // the emoji already there when this bubble first appeared (opening the
   // chat): those just show; only ones added later pop in
@@ -37,9 +38,10 @@ export function ReactionChips({
           aria-pressed={chip.mine}
           aria-label={`${chip.emoji} ${chip.count}${chip.mine ? ', including you' : ''}`}
           onClick={() => onReact(message, chip.emoji)}
+          disabled={readOnly}
           // 34×22 including the 2px border in the page color (the "cut out" edge)
           // (key = emoji, so a new emoji is a new button and its animation plays)
-          className={`flex h-[22px] min-w-[34px] cursor-pointer items-center justify-center gap-1 rounded-full border-2 border-stone-50 bg-[#262626] px-2 transition-transform hover:scale-110 hover:bg-[#333333] ${
+          className={`flex h-[22px] min-w-[34px] cursor-pointer items-center disabled:cursor-default disabled:hover:scale-100 justify-center gap-1 rounded-full border-2 border-stone-50 bg-[#262626] px-2 transition-transform hover:scale-110 hover:bg-[#333333] ${
             atMount.has(chip.emoji) ? '' : 'reaction-pop'
           }`}
         >

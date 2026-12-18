@@ -1,5 +1,5 @@
 import type { ConversationItem } from '@/lib/types';
-import { memberAddedText } from '@/lib/messages';
+import { groupLineText } from '@/lib/messages';
 import type { ConversationListProps } from './types';
 import { nameOf } from '@/lib/users';
 import { GroupIcon } from './GroupIcon';
@@ -29,8 +29,8 @@ export function ConversationList({
   function previewOf({ conversation }: ConversationItem): string | null {
     const last = conversation.lastMessage;
     if (!last) return null;
-    if (last.kind === 'member_added') {
-      return memberAddedText(last.authorId, last.userIds ?? [], myId, (id) => {
+    if (last.kind !== 'text') {
+      return groupLineText(last, myId, (id) => {
         const person = people.get(id);
         return person ? nameOf(person) : 'Someone';
       });

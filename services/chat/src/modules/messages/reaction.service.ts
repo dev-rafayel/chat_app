@@ -10,6 +10,7 @@ import {
 import { publishToParticipants } from '../../utils/deliver.js';
 import { addToOutbox } from '../outbox/outbox.service.js';
 import { MESSAGE_NOT_FOUND } from './messages.constants.js';
+import { isMember } from '../conversations/membership.js';
 import { reactionRemovedEvent, reactionSetEvent } from './messages.events.js';
 import type { ReactableMessage } from './messages.types.js';
 
@@ -145,6 +146,7 @@ async function findReactableMessage(
       and(
         eq(conversationParticipants.conversationId, messages.conversationId),
         eq(conversationParticipants.userId, userId),
+        isMember, // removed from the group: no reacting
       ),
     )
     .where(

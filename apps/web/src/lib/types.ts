@@ -56,7 +56,7 @@ export type UiMessage = {
   clientMsgId: string;
   // text, or a group's "X added Y" line (drawn centered, not as a bubble)
   kind: MessageKind;
-  userIds?: string[]; // member_added: who was added
+  userIds?: string[]; // member_added / member_removed: who
   body: string;
   authorId: string;
   createdAt: string;

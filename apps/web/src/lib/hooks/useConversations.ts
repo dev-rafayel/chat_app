@@ -1,5 +1,5 @@
 import { listConversations, getUsersByIds } from '../api';
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Conversation, ConversationItem, SearchUser } from '../types';
 import type { ChatMessage } from '@chat/shared';
 import { errorContext, logger } from '../logger';
@@ -56,7 +56,9 @@ export function useConversations(token: string | null) {
         const byId = new Map(
           pages.flatMap(({ users }) => users.map((u) => [u.id, u] as const)),
         );
-        setPeople(byId);
+        // merged, not replaced: keeps people loaded by loadPeople (former
+        // members named in an open chat)
+        setPeople((prev) => new Map([...prev, ...byId]));
         setItems(
           conversations.map((c) => ({
             conversation: c,
@@ -75,6 +77,43 @@ export function useConversations(token: string | null) {
       cancelled = true;
     };
   }, [token, reloadKey]);
+
+  // a group got a new title (by its admin, maybe in another tab)
+  function onRenamed(conversationId: string, title: string) {
+    setItems(
+      (prev) =>
+        prev?.map((i) =>
+          i.conversation.id === conversationId &&
+          i.conversation.type === 'group'
+            ? { ...i, conversation: { ...i.conversation, title } }
+            : i,
+        ) ?? prev,
+    );
+  }
+
+  // Names of people the list doesn't mention, e.g. someone who left a group
+  // but still wrote messages in it (or appears in "Ann removed Bob"). Each
+  // id is asked for once; unknown ones stay "Someone"
+  const asked = useRef(new Set<string>());
+  async function loadPeople(ids: string[]) {
+    const missing = ids.filter(
+      (id) => !people.has(id) && !asked.current.has(id),
+    );
+    if (!token || missing.length === 0) return;
+    missing.forEach((id) => asked.current.add(id));
+    try {
+      const { users } = await getUsersByIds(
+        token,
+        missing.slice(0, USERS_PER_REQUEST),
+      );
+      setPeople(
+        (prev) => new Map([...prev, ...users.map((u) => [u.id, u] as const)]),
+      );
+    } catch (err) {
+      missing.forEach((id) => asked.current.delete(id)); // try again later
+      logger.warn('loading names failed', errorContext(err));
+    }
+  }
 
   // you were added to a new group (or made one, in another tab): fetch the
   // list again, which also loads its members' names
@@ -172,11 +211,19 @@ export function useConversations(token: string | null) {
     });
   }
 
-  // someone left a group, or its admin removed them. You: it's gone from
-  // your list. Someone else: fetch the list again (its members changed, and
-  // if the admin left, so did the admin)
-  function onMemberLeft(conversationId: string, userId: string, myId: string) {
-    if (userId !== myId) {
+  // someone left a group, or its admin removed them (removed).
+  // - you left: it's gone from your list
+  // - you were removed: it stays, read-only: fetch the list (it says
+  //   `removed` now)
+  // - someone else: fetch the list (its members changed, and if the admin
+  //   left, so did the admin)
+  function onMemberLeft(
+    conversationId: string,
+    userId: string,
+    myId: string,
+    removed: boolean,
+  ) {
+    if (userId !== myId || removed) {
       setReloadKey((k) => k + 1);
       return;
     }
@@ -197,5 +244,7 @@ export function useConversations(token: string | null) {
     onRead,
     onCreated,
     onMemberLeft,
+    onRenamed,
+    loadPeople,
   };
 }
