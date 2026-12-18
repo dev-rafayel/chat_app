@@ -9,6 +9,7 @@ import {
   leaveGroupSchema,
   addMembersRequestSchema,
   removeMemberSchema,
+  renameGroupRequestSchema,
 } from './conversations.schemas.js';
 import {
   createConversation,
@@ -19,6 +20,7 @@ import {
   leaveGroup,
   addMembers,
   removeMember,
+  renameGroup,
 } from './conversations.service.js';
 
 const conversationRouter = Router();
@@ -150,6 +152,23 @@ conversationRouter.delete(
       'group member removed',
     );
     res.status(204).end();
+  },
+);
+
+// PATCH /conversations/:conversationId { title } -> 200 { conversation }.
+// The group's admin only (403); 400 for a direct chat
+conversationRouter.patch(
+  '/:conversationId',
+  authenticate,
+  validate(renameGroupRequestSchema),
+  async (req, res) => {
+    const myId = req.user!.userId;
+    const { conversationId } = req.params as { conversationId: string };
+
+    const conversation = await renameGroup(myId, conversationId, req.body);
+    // no title in the log: it's user content
+    req.log.info({ conversationId, userId: myId }, 'group renamed');
+    res.json({ conversation });
   },
 );
 

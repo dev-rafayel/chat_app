@@ -264,6 +264,18 @@ export function addGroupMembers(
   );
 }
 
+// the group's admin gives it a new title; returns the group as it is now
+export function renameGroup(
+  token: string,
+  conversationId: string,
+  title: string,
+) {
+  return api<{ conversation: Conversation }>(
+    `/conversations/${conversationId}`,
+    { method: 'PATCH', token, body: { title } },
+  );
+}
+
 // the group's admin removes someone (204)
 export function removeGroupMember(
   token: string,

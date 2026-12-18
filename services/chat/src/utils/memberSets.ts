@@ -1,4 +1,5 @@
 import { conversationMembersKey } from '@chat/shared';
+import { isMember } from '../modules/conversations/membership.js';
 import { conversationParticipants } from '../db/schema.js';
 import { db } from '../db/client.js';
 import { logger } from './logger.js';
@@ -44,7 +45,8 @@ export async function syncMemberSets(): Promise<void> {
         conversationId: conversationParticipants.conversationId,
         userId: conversationParticipants.userId,
       })
-      .from(conversationParticipants);
+      .from(conversationParticipants)
+      .where(isMember); // not people the admin removed
 
     const pipeline = redis.pipeline();
     for (const { conversationId, userId } of rows) {

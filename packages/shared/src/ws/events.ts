@@ -74,13 +74,15 @@ export type ConversationCreatedEvent = {
   conversation: Conversation;
 };
 
-// userId left the group, or its admin removed them: drop them from its
-// members (the admin may have changed too, if the admin left). Sent to the
-// members still in it, and to userId's own tabs (there: drop the group)
+// userId left the group, or its admin removed them (removed): drop them
+// from its members (the admin may have changed too, if the admin left).
+// Sent to the members still in it, and to userId's own tabs. There: left =
+// drop the group; removed = it stays, read-only (fetch it again)
 export type ConversationMemberLeftEvent = {
   type: 'conversation.member_left';
   conversationId: string;
   userId: string;
+  removed: boolean;
 };
 
 // the group's admin added people (userIds): they're its members now. Sent to
@@ -89,6 +91,13 @@ export type ConversationMembersAddedEvent = {
   type: 'conversation.members_added';
   conversationId: string;
   userIds: string[];
+};
+
+// the group's admin gave it a new title. To all its members
+export type ConversationRenamedEvent = {
+  type: 'conversation.renamed';
+  conversationId: string;
+  title: string;
 };
 
 export type ConversationReadEvent = {
@@ -139,6 +148,7 @@ export type ServerEvent =
   | ConversationCreatedEvent
   | ConversationMemberLeftEvent
   | ConversationMembersAddedEvent
+  | ConversationRenamedEvent
   | ConversationReadEvent
   | NotificationNewEvent
   | NotificationRemovedEvent

@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2938c2cc-70f9-4528-8eb0-a3a65e8a0eee",
+  "prevIds": [
+    "261dc6af-af3d-4501-bda1-3178bdac8453"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "chat",
+        "conversation_participants",
+        "removed_line_id"
+      ],
+      "writes": [
+        "s|col|chat.conversation_participants.removed_line_id",
+        "n|col|chat.conversation_participants.removed_line_id",
+        "e|col|chat.conversation_participants.removed_line_id"
+      ],
+      "reads": [
+        "n|tbl|chat.conversation_participants",
+        "n|sch|chat"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "conversation_participants",
+        "name": "removed_line_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -54,6 +54,9 @@ export const BLOCKED_BAR_TEXT = 'You blocked this person.';
 // Groups
 export const LEAVE_GROUP_CONFIRM_TEXT =
   "Leave this group? You won't get its messages anymore.";
+export const REMOVED_BAR_TEXT = 'You were removed from this group';
+export const DELETE_REMOVED_GROUP_CONFIRM_TEXT =
+  'Delete this chat? It will be gone from your list.';
 export function REMOVE_MEMBER_CONFIRM_TEXT(name: string) {
   return `Remove ${name} from this group?`;
 }

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq, isNotNull, desc, ne, gt, or, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, desc, ne, gt, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { AppError } from '@chat/shared/http';
 import { db, type DbOrTx, type Tx } from '../../db/client.js';
@@ -16,8 +16,12 @@ import type {
   ConversationCreatedEvent,
   ConversationMemberLeftEvent,
   ConversationMembersAddedEvent,
+  ConversationRenamedEvent,
   ConversationReadEvent,
   CreateGroupInput,
+  MessageKind,
+  NewMessageEvent,
+  RenameGroupInput,
 } from '@chat/shared';
 import { publishToParticipants, publishToUser } from '../../utils/deliver.js';
 import {
@@ -35,11 +39,11 @@ import {
   ONLY_GROUP_ADMIN,
 } from '../messages/messages.constants.js';
 import { addToOutbox } from '../outbox/outbox.service.js';
-import { deliverNewMessage } from '../messages/messages.service.js';
 import { toChatMessage } from '../messages/messages.mapper.js';
 import { newMessageId } from '../../utils/messageId.js';
 import { conversationReadEvent } from '../messages/messages.events.js';
 import { logger } from '../../utils/logger.js';
+import { isMember } from './membership.js';
 
 function toConversationView(row: ConversationRow, myId: string): Conversation {
   const base = {
@@ -64,14 +68,18 @@ function toConversationView(row: ConversationRow, myId: string): Conversation {
   };
 
   if (row.type === 'group') {
+    // removed by the admin: read-only, and who's in it now is none of
+    // their business anymore
+    const removed = !!row.removedLineId;
     // title: the conversations_shape check makes it non-null for groups
     return {
       ...base,
       type: 'group',
       title: row.title!,
-      memberIds: row.memberIds ?? [],
+      memberIds: removed ? [] : (row.memberIds ?? []),
       // every group has one (createGroup sets it, leaveGroup hands it on)
-      ownerId: row.ownerId ?? '',
+      ownerId: removed ? '' : (row.ownerId ?? ''),
+      removed,
     };
   }
 
@@ -194,6 +202,10 @@ export async function createGroup(
 }
 
 export async function listConversations(myId: string) {
+  // removed from a group: nothing after the "removed" line counts for you
+  // (my row is the outer query's conversation_participants)
+  const visibleToMe = sql`(${conversationParticipants.removedLineId} is null or ${messages.id} <= ${conversationParticipants.removedLineId})`;
+
   // newest message of each chat: 1 row from the (conversation_id, id desc) index
   const lastMessage = db
     .select({
@@ -204,7 +216,7 @@ export async function listConversations(myId: string) {
       userIds: messages.userIds,
     })
     .from(messages)
-    .where(eq(messages.conversationId, conversations.id))
+    .where(and(eq(messages.conversationId, conversations.id), visibleToMe))
     .orderBy(desc(messages.id))
     .limit(1)
     .as('last_message');
@@ -215,6 +227,7 @@ export async function listConversations(myId: string) {
     .where(
       and(
         eq(messages.conversationId, conversations.id),
+        visibleToMe,
         ne(messages.authorId, myId),
         gt(
           messages.id,
@@ -245,7 +258,9 @@ export async function listConversations(myId: string) {
       ),
     })
     .from(cp)
-    .where(eq(cp.conversationId, conversations.id))
+    .where(
+      and(eq(cp.conversationId, conversations.id), isNull(cp.removedLineId)),
+    )
     .as('members');
 
   const conversationsList = await db
@@ -265,6 +280,7 @@ export async function listConversations(myId: string) {
       unreadCount: unread.count,
       memberIds: members.ids,
       ownerId: members.ownerId,
+      removedLineId: conversationParticipants.removedLineId,
     })
     .from(conversationParticipants)
     .innerJoin(
@@ -364,6 +380,7 @@ export async function findRecipientIds(
       and(
         eq(conversationParticipants.conversationId, conversationId),
         ne(conversationParticipants.userId, authorId),
+        isMember,
       ),
     );
   return rows.map((row) => row.userId);
@@ -376,7 +393,7 @@ export async function leaveGroup(
   myId: string,
   conversationId: string,
 ): Promise<void> {
-  const deleted = await db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     const [conversation] = await tx
       .select({ type: conversations.type })
       .from(conversations)
@@ -394,40 +411,56 @@ export async function leaveGroup(
           eq(conversationParticipants.userId, myId),
         ),
       )
-      .returning({ role: conversationParticipants.role });
+      .returning({
+        role: conversationParticipants.role,
+        removedLineId: conversationParticipants.removedLineId,
+      });
     // 404 (not 403) when you're not in it, like everywhere else
     if (!left) throw new AppError(CONVERSATION_NOT_FOUND, 404);
+    // already removed by the admin: this only deletes the group from your
+    // list ("Delete chat"). The members aren't told: nothing changed for them
+    if (left.removedLineId) return 'cleared' as const;
 
-    const [{ count } = { count: 0 }] = await tx
-      .select({ count: sql<number>`count(*)::int` })
-      .from(conversationParticipants)
-      .where(eq(conversationParticipants.conversationId, conversationId));
-    if (count > 0) {
+    const rest = await memberIdsOf(tx, conversationId);
+    if (rest.length > 0) {
       // the admin left: the member who joined earliest takes over, so a
       // group always has someone who can manage it
       if (left.role === 'owner') await promoteOldestMember(tx, conversationId);
-      return false;
+      const line = await saveLine(tx, conversationId, myId, 'member_left');
+      return { line, rest };
     }
 
     // its messages, reactions and so on go with it (ON DELETE CASCADE)
     await tx.delete(conversations).where(eq(conversations.id, conversationId));
-    return true;
+    return null;
   });
+  const deleted = result === null;
+
+  // your other tabs drop it from the list too
+  const forMe: ConversationMemberLeftEvent = {
+    type: 'conversation.member_left',
+    conversationId,
+    userId: myId,
+    removed: false,
+  };
+  if (result === 'cleared') {
+    await publishToUser(myId, forMe).catch((err) =>
+      logger.error({ err, conversationId }, 'member_left publish failed'),
+    );
+    return;
+  }
 
   await removeMemberFromSet(conversationId, myId);
 
   // after the commit. The members still in it (none if it was deleted),
   // and your own other tabs: you're not a participant anymore, so
   // publishToParticipants wouldn't reach you
-  const event: ConversationMemberLeftEvent = {
-    type: 'conversation.member_left',
-    conversationId,
-    userId: myId,
-  };
-  if (!deleted) await publishToParticipants(conversationId, event);
-  await publishToUser(myId, event).catch((err) =>
+  if (!deleted) await publishToParticipants(conversationId, forMe);
+  await publishToUser(myId, forMe).catch((err) =>
     logger.error({ err, conversationId }, 'member_left publish failed'),
   );
+  // "<me> left", to the ones still in it
+  if (result) await deliverLine(result.line, result.rest);
 }
 
 // The member who joined earliest becomes the admin (ties: by id, so it's
@@ -436,7 +469,12 @@ async function promoteOldestMember(tx: Tx, conversationId: string) {
   const [next] = await tx
     .select({ userId: conversationParticipants.userId })
     .from(conversationParticipants)
-    .where(eq(conversationParticipants.conversationId, conversationId))
+    .where(
+      and(
+        eq(conversationParticipants.conversationId, conversationId),
+        isMember,
+      ),
+    )
     .orderBy(conversationParticipants.joinedAt, conversationParticipants.userId)
     .limit(1);
   if (!next) return;
@@ -469,7 +507,12 @@ async function assertGroupAdmin(
       conversations,
       eq(conversations.id, conversationParticipants.conversationId),
     )
-    .where(eq(conversationParticipants.conversationId, conversationId));
+    .where(
+      and(
+        eq(conversationParticipants.conversationId, conversationId),
+        isMember,
+      ),
+    );
 
   const me = rows.find((r) => r.userId === myId);
   if (!me) throw new AppError(CONVERSATION_NOT_FOUND, 404);
@@ -494,7 +537,12 @@ async function groupView(
       role: conversationParticipants.role,
     })
     .from(conversationParticipants)
-    .where(eq(conversationParticipants.conversationId, conversationId));
+    .where(
+      and(
+        eq(conversationParticipants.conversationId, conversationId),
+        isMember,
+      ),
+    );
   return toConversationView(
     {
       ...row!,
@@ -529,12 +577,22 @@ export async function addMembers(
             role: 'member' as const,
           })),
         )
-        .onConflictDoNothing();
+        // removed earlier: their row is still there. A member again (full
+        // history, like anyone added), joining now
+        .onConflictDoUpdate({
+          target: [
+            conversationParticipants.conversationId,
+            conversationParticipants.userId,
+          ],
+          set: { removedLineId: null, role: 'member', joinedAt: sql`now()` },
+        });
     }
     // "<me> added <them>" in the chat, with the add (all or nothing)
     const line =
       added.length > 0
-        ? await saveAddedLine(tx, conversationId, myId, added)
+        ? await saveLine(tx, conversationId, myId, 'member_added', {
+            userIds: added,
+          })
         : null;
     return {
       view: await groupView(tx, conversationId, myId),
@@ -563,22 +621,20 @@ export async function addMembers(
     ]);
     // the line, to everyone in it now (me and my other tabs included);
     // after conversation.created, so the new ones already have the chat
-    if (line) {
-      const others = [...before, ...added].filter((id) => id !== myId);
-      await deliverNewMessage(toChatMessage(line), others);
-    }
+    if (line) await deliverLine(line, [...before, ...added]);
   }
 
   return { conversation: view, added };
 }
 
-// Saves the "<authorId> added <userIds>" line and makes it the chat's
-// newest message. No outbox event: it notifies nobody
-async function saveAddedLine(
+// Saves a group line (see MessageKind: "X added Y", "X left", ...) and
+// makes it the chat's newest message. No outbox event: it notifies nobody
+async function saveLine(
   tx: Tx,
   conversationId: string,
   authorId: string,
-  userIds: string[],
+  kind: Exclude<MessageKind, 'text'>,
+  { userIds, body = '' }: { userIds?: string[]; body?: string } = {},
 ): Promise<Message> {
   const [line] = await tx
     .insert(messages)
@@ -586,9 +642,9 @@ async function saveAddedLine(
       id: newMessageId(),
       conversationId,
       authorId,
-      kind: 'member_added',
-      userIds,
-      body: '',
+      kind,
+      userIds: userIds ?? null,
+      body,
       clientMsgId: randomUUID(), // only the author's retries use it
     })
     .returning();
@@ -597,6 +653,80 @@ async function saveAddedLine(
     .set({ lastMessageAt: line!.createdAt })
     .where(eq(conversations.id, conversationId));
   return line!;
+}
+
+// After the commit: a saved line to these people, live (message.new), like
+// a message. A failed publish is only logged: the line is in the history
+async function deliverLine(line: Message, userIds: string[]): Promise<void> {
+  const event: NewMessageEvent = {
+    type: 'message.new',
+    message: toChatMessage(line),
+  };
+  const results = await Promise.allSettled(
+    userIds.map((id) => publishToUser(id, event)),
+  );
+  if (results.some((r) => r.status === 'rejected')) {
+    logger.error(
+      { conversationId: line.conversationId, messageId: line.id },
+      'group line publish failed',
+    );
+  }
+}
+
+// everyone in the chat now
+async function memberIdsOf(
+  executor: DbOrTx,
+  conversationId: string,
+): Promise<string[]> {
+  const rows = await executor
+    .select({ userId: conversationParticipants.userId })
+    .from(conversationParticipants)
+    .where(
+      and(
+        eq(conversationParticipants.conversationId, conversationId),
+        isMember,
+      ),
+    );
+  return rows.map((r) => r.userId);
+}
+
+// PATCH /conversations/:conversationId: the admin gives the group a new
+// title. The same title again changes nothing (no line). Returns the group
+export async function renameGroup(
+  myId: string,
+  conversationId: string,
+  { title }: RenameGroupInput,
+): Promise<Conversation> {
+  const { view, line, members } = await db.transaction(async (tx) => {
+    const members = await assertGroupAdmin(tx, conversationId, myId);
+    const [changed] = await tx
+      .update(conversations)
+      .set({ title })
+      .where(
+        and(
+          eq(conversations.id, conversationId),
+          ne(conversations.title, title),
+        ),
+      )
+      .returning({ id: conversations.id });
+    const line = changed
+      ? await saveLine(tx, conversationId, myId, 'title_changed', {
+          body: title,
+        })
+      : null;
+    return { view: await groupView(tx, conversationId, myId), line, members };
+  });
+
+  if (line) {
+    const event: ConversationRenamedEvent = {
+      type: 'conversation.renamed',
+      conversationId,
+      title,
+    };
+    await Promise.allSettled(members.map((id) => publishToUser(id, event)));
+    await deliverLine(line, members);
+  }
+  return view;
 }
 
 // DELETE /conversations/:conversationId/members/:userId: the admin removes
@@ -609,30 +739,41 @@ export async function removeMember(
 ): Promise<void> {
   if (userId === myId) throw new AppError(CANNOT_REMOVE_SELF, 400);
 
-  await db.transaction(async (tx) => {
-    await assertGroupAdmin(tx, conversationId, myId);
-    const [removed] = await tx
-      .delete(conversationParticipants)
+  const { line, rest } = await db.transaction(async (tx) => {
+    const members = await assertGroupAdmin(tx, conversationId, myId);
+    if (!members.includes(userId)) throw new AppError(NOT_A_MEMBER, 404);
+    // the line first: its id is where their history ends, so they see it
+    const line = await saveLine(tx, conversationId, myId, 'member_removed', {
+      userIds: [userId],
+    });
+    // their row stays (the group stays in their list, read-only)
+    await tx
+      .update(conversationParticipants)
+      .set({ removedLineId: line.id })
       .where(
         and(
           eq(conversationParticipants.conversationId, conversationId),
           eq(conversationParticipants.userId, userId),
         ),
-      )
-      .returning({ userId: conversationParticipants.userId });
-    if (!removed) throw new AppError(NOT_A_MEMBER, 404);
+      );
+    return { line, rest: members.filter((id) => id !== userId) };
   });
 
   await removeMemberFromSet(conversationId, userId);
 
+  // to the rest (it looks like they left), and to them: they're not a
+  // member anymore, so publishToParticipants misses them
   const event: ConversationMemberLeftEvent = {
     type: 'conversation.member_left',
     conversationId,
     userId,
+    removed: true,
   };
   await publishToParticipants(conversationId, event);
-  // they're not a participant anymore: publishToParticipants misses them
   await publishToUser(userId, event).catch((err) =>
     logger.error({ err, conversationId }, 'member_left publish failed'),
   );
+  // "<me> removed <them>": to everyone, them included (it's the last line
+  // they see)
+  await deliverLine(line, [...rest, userId]);
 }

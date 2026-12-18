@@ -1,0 +1,1 @@
+ALTER TABLE "chat"."conversation_participants" ADD COLUMN "removed_line_id" text;

@@ -3,11 +3,12 @@ import {
   type DeliverMessage,
   type ServerEvent,
 } from '@chat/shared';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { conversationParticipants } from '../db/schema.js';
 import { redis } from './redis.js';
 import { logger } from './logger.js';
+import { isMember } from '../modules/conversations/membership.js';
 
 // Hands an event to the ws-gateways: every gateway hears it,
 // the one holding `to`'s sockets sends it to that user's tabs.
@@ -17,7 +18,10 @@ export async function publishToUser(
 ): Promise<void> {
   const message: DeliverMessage = { to, event };
   // how many gateways heard it (0 = none running: nobody gets it live)
-  const gateways = await redis.publish(DELIVER_CHANNEL, JSON.stringify(message));
+  const gateways = await redis.publish(
+    DELIVER_CHANNEL,
+    JSON.stringify(message),
+  );
   logger.debug({ event: event.type, to, gateways }, 'event published');
 }
 
@@ -31,7 +35,12 @@ export async function publishToParticipants(
     const participants = await db
       .select({ userId: conversationParticipants.userId })
       .from(conversationParticipants)
-      .where(eq(conversationParticipants.conversationId, conversationId));
+      .where(
+        and(
+          eq(conversationParticipants.conversationId, conversationId),
+          isMember, // not people the admin removed
+        ),
+      );
 
     const results = await Promise.allSettled(
       participants.map(({ userId }) => publishToUser(userId, event)),
@@ -45,9 +54,6 @@ export async function publishToParticipants(
       }
     }
   } catch (err) {
-    logger.error(
-      { err, event: event.type, conversationId },
-      'delivery failed',
-    );
+    logger.error({ err, event: event.type, conversationId }, 'delivery failed');
   }
 }

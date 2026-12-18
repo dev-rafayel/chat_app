@@ -1,4 +1,4 @@
-import { and, desc, eq, lt } from 'drizzle-orm';
+import { and, desc, eq, lt, lte } from 'drizzle-orm';
 import type { MessagesPage } from '@chat/shared';
 import { AppError } from '@chat/shared/http';
 import { db, type DbOrTx } from '../../db/client.js';
@@ -7,19 +7,26 @@ import {
   messages,
   type Message,
 } from '../../db/schema.js';
-import { CONVERSATION_NOT_FOUND } from './messages.constants.js';
+import {
+  CONVERSATION_NOT_FOUND,
+  REMOVED_FROM_GROUP,
+} from './messages.constants.js';
 import { toChatMessage } from './messages.mapper.js';
 import type { HistoryQuery } from './messages.types.js';
 import { getReactions } from './reaction.service.js';
 
-// 404 (not 403): a stranger shouldn't learn that the chat exists
+// 404 (not 403): a stranger shouldn't learn that the chat exists.
+// Someone the admin removed gets 403 (they know the group: it's in their
+// list), unless allowRemoved (reading what they could see). Returns where
+// their history ends: the "removed" line's id, or null for a member
 export async function assertParticipant(
   conversationId: string,
   userId: string,
   executor: DbOrTx = db, // pass tx to check inside a transaction
-): Promise<void> {
+  { allowRemoved = false } = {},
+): Promise<{ removedLineId: string | null }> {
   const [participant] = await executor
-    .select({ userId: conversationParticipants.userId })
+    .select({ removedLineId: conversationParticipants.removedLineId })
     .from(conversationParticipants)
     .where(
       and(
@@ -31,6 +38,10 @@ export async function assertParticipant(
   if (!participant) {
     throw new AppError(CONVERSATION_NOT_FOUND, 404);
   }
+  if (participant.removedLineId && !allowRemoved) {
+    throw new AppError(REMOVED_FROM_GROUP, 403);
+  }
+  return participant;
 }
 
 // The newest messages, or the ones older than `before`
@@ -39,7 +50,15 @@ export async function getHistory(
   conversationId: string,
   { before, limit }: HistoryQuery,
 ): Promise<MessagesPage> {
-  await assertParticipant(conversationId, userId);
+  // removed from a group: only up to the "removed" line
+  const { removedLineId } = await assertParticipant(
+    conversationId,
+    userId,
+    db,
+    {
+      allowRemoved: true,
+    },
+  );
 
   const rows = await db
     .select()
@@ -48,6 +67,7 @@ export async function getHistory(
       and(
         eq(messages.conversationId, conversationId),
         before ? lt(messages.id, before) : undefined,
+        removedLineId ? lte(messages.id, removedLineId) : undefined,
       ),
     )
     .orderBy(desc(messages.id)) // newest first
