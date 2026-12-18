@@ -32,12 +32,15 @@ function normalizePhone<T extends { phone: string; country?: string }>(
   return { ...rest, phone: e164 };
 }
 
+// register and PATCH /auth/me: the same rule both times
+const usernameField = z
+  .string()
+  .regex(/^[A-Za-z0-9_]{3,32}$/, '3-32 letters, digits or _');
+
 export const registerSchema = z.object({
   body: z
     .object({
-      username: z
-        .string()
-        .regex(/^[A-Za-z0-9_]{3,32}$/, '3-32 letters, digits or _'),
+      username: usernameField,
       password: z.string().min(8).max(50),
       email: z.string().trim().toLowerCase().pipe(z.email()),
       ...phoneFields,
@@ -57,8 +60,24 @@ export const updateMeSchema = z.object({
         .max(32, 'At most 32 characters')
         .optional(),
       showOnline: z.boolean().optional(), // Privacy: others see you online
+      // Settings → Account
+      username: usernameField.optional(),
+      // international ("+374 91 234567"), saved as E.164 like at register
+      phone: z
+        .string()
+        .trim()
+        .max(32)
+        .transform((phone, ctx) => {
+          const e164 = toE164(phone);
+          if (!e164) {
+            ctx.addIssue({ code: 'custom', message: 'Invalid phone number' });
+            return z.NEVER;
+          }
+          return e164;
+        })
+        .optional(),
     })
-    .refine((b) => b.displayName !== undefined || b.showOnline !== undefined, {
+    .refine((b) => Object.values(b).some((v) => v !== undefined), {
       message: 'Nothing to update',
     }),
 });

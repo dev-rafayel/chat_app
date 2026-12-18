@@ -135,14 +135,19 @@ authRouter.get('/me', authenticate, async (req, res) => {
   res.json({ user });
 });
 
-// PATCH /auth/me { displayName }: e.g. the name chosen on the welcome screen
+// PATCH /auth/me { displayName?, showOnline?, username?, phone? }: only the
+// fields sent change (welcome screen, Privacy, Account)
 authRouter.patch(
   '/me',
   authenticate,
   validate(updateMeSchema),
   async (req, res) => {
     const user = await updateMe(req.user!.userId, req.body);
-    req.log.info({ userId: user.id }, 'display name set');
+    // which fields, not their values (no phone numbers in the log)
+    req.log.info(
+      { userId: user.id, fields: Object.keys(req.body) },
+      'me updated',
+    );
     res.json({ user });
   },
 );

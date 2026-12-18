@@ -30,6 +30,20 @@ function isUniqueViolation(error: unknown): boolean {
   return err?.code === '23505' || err?.cause?.code === '23505';
 }
 
+// a unique rule was broken (register, PATCH /me): 409 saying which one
+function throwIfDuplicate(error: unknown): void {
+  if (!isUniqueViolation(error)) return;
+  const err = error as {
+    constraint?: string;
+    cause?: { constraint?: string };
+  };
+  const constraint = err.constraint ?? err.cause?.constraint ?? '';
+  throw new AppError(
+    DUPLICATE_MESSAGES[constraint] ?? 'Account already exists',
+    409,
+  );
+}
+
 // Creates the account NOT activated, and emails an activation link.
 // No tokens are issued: the user signs in by opening the link.
 export async function registerUser(input: RegisterInput) {
@@ -55,17 +69,7 @@ export async function registerUser(input: RegisterInput) {
       return { user: user!, link };
     }));
   } catch (error) {
-    if (isUniqueViolation(error)) {
-      const err = error as {
-        constraint?: string;
-        cause?: { constraint?: string };
-      };
-      const constraint = err.constraint ?? err.cause?.constraint ?? '';
-      throw new AppError(
-        DUPLICATE_MESSAGES[constraint] ?? 'Account already exists',
-        409,
-      );
-    }
+    throwIfDuplicate(error);
     throw error;
   }
 
@@ -181,16 +185,25 @@ export async function getUserById(userId: string) {
 // returns whose session ended, or null if the token was unknown or already revoked
 // PATCH /auth/me: changes your own profile (display name, privacy)
 export async function updateMe(userId: string, input: UpdateMeInput) {
-  const [user] = await db
-    .update(users)
-    // undefined fields are left out of the UPDATE (drizzle skips them)
-    .set({
-      displayName: input.displayName,
-      showOnline: input.showOnline,
-      updatedAt: new Date(),
-    })
-    .where(and(eq(users.id, userId), isNull(users.deletedAt)))
-    .returning(publicUserFields);
+  let user;
+  try {
+    [user] = await db
+      .update(users)
+      // undefined fields are left out of the UPDATE (drizzle skips them)
+      .set({
+        displayName: input.displayName,
+        showOnline: input.showOnline,
+        username: input.username,
+        phone: input.phone, // already E.164 (auth.schemas.ts)
+        updatedAt: new Date(),
+      })
+      .where(and(eq(users.id, userId), isNull(users.deletedAt)))
+      .returning(publicUserFields);
+  } catch (error) {
+    // someone else has that username / phone: 409 with the register message
+    throwIfDuplicate(error);
+    throw error;
+  }
 
   if (!user) {
     throw new AppError('User not found', 404);

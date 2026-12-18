@@ -155,8 +155,23 @@ export type SettingsView = 'profile' | 'favorites' | 'privacy' | 'account';
 
 // Settings → Account, on the right side
 export type AccountPanelProps = {
+  accessToken: string; // to load and change your username / phone
   onLogout: () => void; // the Log out button
   onClose: () => void; // the × button
+};
+
+// Settings → Account: the rows you can change
+export type AccountField = 'username' | 'phone';
+
+export type AccountDetailsProps = {
+  accessToken: string;
+};
+
+export type AccountRowProps = {
+  label: string;
+  value: string;
+  disabled: boolean; // until the profile has loaded
+  onClick: () => void; // opens its form
 };
 
 // Settings → Privacy, on the right side
