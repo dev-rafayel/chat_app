@@ -19,6 +19,8 @@ import type { editMessageSchema, sendMessageSchema } from './messages.js';
 // - group_created: "authorId created the group body" (its first line)
 // - admin_changed: "authorId made userIds[0] an admin" (body '')
 // - admin_dismissed: "authorId dismissed userIds[0] as admin" (body '')
+// - message_pinned: "authorId pinned replyTo" (body ''; replyTo is the
+//   pinned message, as for a reply)
 export type MessageKind =
   | 'text'
   | 'member_added'
@@ -27,7 +29,8 @@ export type MessageKind =
   | 'title_changed'
   | 'group_created'
   | 'admin_changed'
-  | 'admin_dismissed';
+  | 'admin_dismissed'
+  | 'message_pinned';
 
 // A saved message: what the chat service returns over HTTP
 // and what the gateway delivers over the WebSocket.
@@ -53,6 +56,17 @@ export type ChatMessage = {
   // notification). Missing = nobody
   mentionIds?: string[];
 };
+
+// A pinned message of a chat (GET /conversations/:conversationId/pins)
+export type PinnedMessage = {
+  message: { id: string; authorId: string; body: string };
+  pinnedBy: string; // who pinned it
+  pinnedAt: string; // ISO date
+};
+
+// Response of GET /conversations/:conversationId/pins: all of them,
+// newest pin first
+export type PinsResponse = { pins: PinnedMessage[] };
 
 // What a reply shows of the message it answers
 export type ReplyPreview =

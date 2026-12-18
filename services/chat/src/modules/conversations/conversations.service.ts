@@ -729,12 +729,16 @@ export async function addMembers(
 
 // Saves a group line (see MessageKind: "X added Y", "X left", ...) and
 // makes it the chat's newest message. No outbox event: it notifies nobody
-async function saveLine(
+export async function saveLine(
   tx: Tx,
   conversationId: string,
   authorId: string,
   kind: Exclude<MessageKind, 'text'>,
-  { userIds, body = '' }: { userIds?: string[]; body?: string } = {},
+  {
+    userIds,
+    body = '',
+    replyToId,
+  }: { userIds?: string[]; body?: string; replyToId?: string } = {},
 ): Promise<Message> {
   const [line] = await tx
     .insert(messages)
@@ -745,6 +749,7 @@ async function saveLine(
       kind,
       userIds: userIds ?? null,
       body,
+      replyToId: replyToId ?? null, // message_pinned: the pinned message
       clientMsgId: randomUUID(), // only the author's retries use it
     })
     .returning();

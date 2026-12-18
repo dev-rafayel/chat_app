@@ -12,6 +12,10 @@ import {
 } from './modules/messages/messages.router.js';
 import { favoritesRouter } from './modules/favorites/favorites.router.js';
 import { blocksRouter } from './modules/blocks/blocks.router.js';
+import {
+  conversationPinsRouter,
+  messagePinsRouter,
+} from './modules/pins/pins.router.js';
 
 export function createApp() {
   const app = express();
@@ -28,8 +32,10 @@ export function createApp() {
     '/conversations/:conversationId/messages',
     conversationMessagesRouter,
   );
+  app.use('/conversations/:conversationId/pins', conversationPinsRouter);
   app.use('/conversations', conversationRouter);
   app.use('/messages', messagesRouter);
+  app.use('/messages', messagePinsRouter); // PUT/DELETE /messages/:id/pin
   app.use('/favorites', favoritesRouter);
   app.use('/blocks', blocksRouter);
 

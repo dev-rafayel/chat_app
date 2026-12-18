@@ -6,7 +6,11 @@ import type {
   UiMessage,
   User,
 } from '@/lib/types';
-import type { AppNotification, ReplyPreview } from '@chat/shared';
+import type {
+  AppNotification,
+  PinnedMessage,
+  ReplyPreview,
+} from '@chat/shared';
 import type { Mentionable } from '@/lib/mentions';
 
 export type ChatSearchProps = {
@@ -59,6 +63,9 @@ export type MessageListProps = {
   onFocused?: () => void; // found (or not there at all): clear focusId
   onReact: (message: UiMessage, emoji: string) => void;
   onReply: (message: UiMessage) => void; // "Reply" was pressed on it
+  pinnedIds: ReadonlySet<string>; // pinned messages: "Unpin" instead of "Pin"
+  onPin: (messageId: string) => void;
+  onUnpin: (messageId: string) => void;
   // a quote was clicked: scroll to the message it quotes
   onOpenQuote: (messageId: string) => void;
   // anyone's name, for quotes ("You" for me): in direct chats too
@@ -83,6 +90,14 @@ export type MessageTextProps = {
   myId: string;
   onDark: boolean; // my own bubble: light colors
   usernameOf?: (userId: string) => string | null;
+};
+
+// the bar under the chat header: one pinned message at a time
+export type PinnedBarProps = {
+  pins: PinnedMessage[]; // newest pin first; the bar shows nothing if empty
+  personName: (userId: string) => string;
+  onOpen: (messageId: string) => void; // scroll to it
+  onUnpin?: (messageId: string) => void; // missing: read-only, no ✕
 };
 
 // the quote at the top of a reply (see MessageList)

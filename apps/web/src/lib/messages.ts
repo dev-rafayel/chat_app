@@ -1,5 +1,6 @@
 import type { ChatMessage, MessageReaction } from '@chat/shared';
 import type { ReactionChip, UiMessage } from './types';
+import { PINNED_LINE_QUOTE_MAX } from '@/constants';
 
 // A message the server has saved (from POST /messages, the socket, or history)
 // becomes a 'sent' bubble.
@@ -25,7 +26,7 @@ export function toUiMessage(m: ChatMessage): UiMessage {
 // nameFor: a person's name. The sentence is written here, not stored, so a
 // later rename of a person shows their new name
 export function groupLineText(
-  line: Pick<UiMessage, 'kind' | 'authorId' | 'userIds' | 'body'>,
+  line: Pick<UiMessage, 'kind' | 'authorId' | 'userIds' | 'body' | 'replyTo'>,
   myId: string,
   nameFor: (userId: string) => string,
 ): string {
@@ -53,6 +54,11 @@ export function groupLineText(
       return `${actor} dismissed ${list} as admin`;
     case 'group_created':
       return `${actor} created the group “${line.body}”`;
+    case 'message_pinned':
+      // the chat list's last message has no quote: just "pinned a message"
+      return line.replyTo && !line.replyTo.deleted
+        ? `${actor} pinned “${shorten(line.replyTo.body, PINNED_LINE_QUOTE_MAX)}”`
+        : `${actor} pinned a message`;
     case 'text':
       return line.body;
   }
@@ -73,4 +79,9 @@ export function groupReactions(
     if (r.userId === myId) chip.mine = true;
   }
   return [...reactionChips.values()];
+}
+
+// at most max characters: longer text is cut with "…"
+function shorten(text: string, max: number): string {
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
