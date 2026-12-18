@@ -19,6 +19,9 @@ export const ACCOUNT_NOT_ACTIVATED_CODE = 'ACCOUNT_NOT_ACTIVATED';
 export const RESEND_ACTIVATION_MESSAGE =
   'If that account exists and is not activated yet, we sent a new activation email';
 
+// change-password: a 400, not 401 (a 401 makes the web app refresh/log out)
+export const WRONG_CURRENT_PASSWORD = 'Current password is wrong';
+
 // find-by-phone: no activated account has this number
 export const PHONE_NOT_FOUND = 'No one with this number uses the app';
 

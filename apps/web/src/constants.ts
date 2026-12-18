@@ -63,6 +63,10 @@ export function userPagePath(userId: string) {
   return `/users/${userId}`;
 }
 export const NO_BLOCKED_TEXT = 'Nobody blocked. Open a chat to block someone.';
+// Settings → Account → Change password
+export const PASSWORDS_DONT_MATCH_TEXT = 'Passwords do not match';
+export const PASSWORD_CHANGED_TEXT =
+  'Password changed. Other devices were logged out.';
 // under a message the server refused (403): doesn't say who blocked whom
 export const MESSAGE_REJECTED_TEXT = "Can't be sent";
 

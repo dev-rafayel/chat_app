@@ -404,6 +404,7 @@ export default function ChatPage() {
           />
         ) : rightPanel === 'account' ? (
           <AccountPanel
+            accessToken={accessToken}
             onLogout={logout}
             onClose={() => setSettingsView(null)}
           />
