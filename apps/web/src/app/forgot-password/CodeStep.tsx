@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { requestResetCode, verifyResetCode } from '@/lib/api';
-import { useSubmit } from '@/lib/hooks/useSubmit';
-import { useCountdown } from '@/lib/hooks/useCountdown';
+import { useSubmit } from '@/lib/hooks/common/useSubmit';
+import { useCountdown } from '@/lib/hooks/common/useCountdown';
 import { Field } from '@/components/auth/Field';
 import { FormError } from '@/components/auth/FormError';
 import { styles } from '@/components/auth/styles';

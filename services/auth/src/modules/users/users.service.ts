@@ -1,12 +1,11 @@
 import bcrypt from 'bcrypt';
 import { db } from '../../db/client.js';
-import { publicUserFields } from '../../constants.js';
+import { publicUserFields, WRONG_CURRENT_PASSWORD } from '../../constants.js';
 import { refreshTokens, users } from '../../db/schema.js';
 import { and, eq, isNull, sql, isNotNull, inArray } from 'drizzle-orm';
 import { AppError } from '@chat/shared/http';
 import type { DeleteMeInput, UpdateMeInput } from './users.schemas.js';
 import { logger } from '../../utils/logger.js';
-import { WRONG_CURRENT_PASSWORD } from '../password/password.constants.js';
 import { announceDeleted } from './deleted-users.service.js';
 import { throwIfDuplicate } from '../../utils/duplicates.js';
 import { setShowOnline } from '../privacy/privacy.service.js';
@@ -94,6 +93,23 @@ export async function findUserByPhone(phone: string) {
   }
   return user;
 }
+// Logged in, before a big change (new password, deleting the account): the
+// current password proves it's really them, not someone at an unlocked
+// computer. 400 when it's wrong
+export async function assertCurrentPassword(userId: string, password: string) {
+  const [user] = await db
+    .select({ passwordHash: users.passwordHash })
+    .from(users)
+    .where(and(eq(users.id, userId), isNull(users.deletedAt)));
+
+  if (!user) {
+    throw new AppError('User not found', 404);
+  }
+  if (!(await bcrypt.compare(password, user.passwordHash))) {
+    throw new AppError(WRONG_CURRENT_PASSWORD, 400);
+  }
+}
+
 // Deleted users are included, but only as { id, deleted: true } and empty
 // fields: chats and messages still point at them, and the app shows
 // "Deleted account" instead of a name that's gone.
@@ -121,17 +137,7 @@ export async function getUsersByIds(ids: string[]) {
 // are free again (the unique indexes only count users not deleted).
 // Every session ends, then chat and the gateways are told.
 export async function deleteAccount(userId: string, input: DeleteMeInput) {
-  const [user] = await db
-    .select({ passwordHash: users.passwordHash })
-    .from(users)
-    .where(and(eq(users.id, userId), isNull(users.deletedAt)));
-
-  if (!user) {
-    throw new AppError('User not found', 404);
-  }
-  if (!(await bcrypt.compare(input.currentPassword, user.passwordHash))) {
-    throw new AppError(WRONG_CURRENT_PASSWORD, 400);
-  }
+  await assertCurrentPassword(userId, input.currentPassword);
 
   await db.transaction(async (tx) => {
     const now = new Date();

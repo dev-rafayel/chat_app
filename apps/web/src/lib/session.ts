@@ -13,6 +13,11 @@ export function getAccessToken(): string | null {
   return current?.accessToken ?? null;
 }
 
+// the logged-in user's id (for code outside React, like the stores)
+export function getMyId(): string | undefined {
+  return current?.user.id;
+}
+
 // login, logout and every refresh go through here
 export function setSession(session: Session | null) {
   current = session;

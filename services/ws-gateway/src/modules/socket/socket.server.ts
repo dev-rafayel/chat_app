@@ -23,7 +23,8 @@ import {
   unwatchAll,
 } from '../presence/presence.watch.js';
 import { startDelivery } from '../delivery/delivery.service.js';
-import { isDeletedUser, startDeletedUsersListener } from './socket.deleted.js';
+import { startDeletedUsersListener } from './socket.deleted.js';
+import { isDeletedUser } from '../../utils/deletedUsers.js';
 
 export function createWebSocketServer(server: Server): WebSocketServer {
   const wss = new WebSocketServer({

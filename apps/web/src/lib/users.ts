@@ -12,6 +12,13 @@ export function nameOf(user: {
   return user.displayName ?? user.username;
 }
 
+// the same, for someone who may be unknown (not in the chat list, deleted)
+export function nameOrSomeone(
+  user: { displayName: string | null; username: string } | null | undefined,
+) {
+  return user ? nameOf(user) : 'Someone';
+}
+
 // Does this user match what was typed in the chat search? Case-insensitive,
 // anywhere in the display name or the username ("@ar" works too).
 export function matchesSearch(

@@ -1,14 +1,15 @@
 import { and, desc, eq, isNull, lt, ne, sql } from 'drizzle-orm';
-import bcrypt from 'bcrypt';
 import { db } from '../../db/client.js';
 import { passwordResetCodes, refreshTokens, users } from '../../db/schema.js';
 import { AppError } from '@chat/shared/http';
-import { getUserByEmail } from '../users/users.service.js';
+import {
+  assertCurrentPassword,
+  getUserByEmail,
+} from '../users/users.service.js';
 import {
   MAX_RESET_ATTEMPTS,
   RESET_CODE_TTL_MS,
   RESEND_COOLDOWN_MS,
-  WRONG_CURRENT_PASSWORD,
 } from './password.constants.js';
 import { INVALID_CODE } from '../../constants.js';
 import { sendPasswordResetEmail } from '../../utils/email.js';
@@ -189,17 +190,7 @@ export async function changePassword(
   input: ChangePasswordInput,
   currentRawToken: string | undefined,
 ) {
-  const [user] = await db
-    .select({ passwordHash: users.passwordHash })
-    .from(users)
-    .where(and(eq(users.id, userId), isNull(users.deletedAt)));
-
-  if (!user) {
-    throw new AppError('User not found', 404);
-  }
-  if (!(await bcrypt.compare(input.currentPassword, user.passwordHash))) {
-    throw new AppError(WRONG_CURRENT_PASSWORD, 400);
-  }
+  await assertCurrentPassword(userId, input.currentPassword);
 
   const passwordHash = await hashPassword(input.newPassword);
   const currentHash = currentRawToken ? hashToken(currentRawToken) : null;

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { resendActivation } from '@/lib/api';
 import { getErrorMessage } from '@/lib/formErrors';
-import { useCountdown } from '@/lib/hooks/useCountdown';
+import { useCountdown } from '@/lib/hooks/common/useCountdown';
 import { ACTIVATION_RESEND_SECONDS } from '@/constants';
 import { styles } from './styles';
 import type { ResendActivationProps } from './types';
