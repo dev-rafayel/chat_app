@@ -3,6 +3,7 @@ import { usePresence } from '@/lib/stores/presence';
 import type { ConversationItem } from '@/lib/types';
 import type { ConversationListProps } from './types';
 import { PREFETCH_HOVER_MS } from './constants';
+import { MESSAGE_UNAVAILABLE_TEXT } from '@/constants';
 import { groupLineText } from '@/lib/messages/messages';
 import { ConversationListSkeleton } from './ConversationListSkeleton';
 import { nameOf, nameOrSomeone } from '@/lib/users';
@@ -51,6 +52,8 @@ export function ConversationList({
   function previewOf({ conversation }: ConversationItem): string | null {
     const last = conversation.lastMessage;
     if (!last) return null;
+    // the author deleted their account: no "Name:" (they're gone)
+    if (last.unavailable) return MESSAGE_UNAVAILABLE_TEXT;
     if (last.kind !== 'text') {
       return groupLineText(last, myId, (id) => nameOrSomeone(people.get(id)));
     }

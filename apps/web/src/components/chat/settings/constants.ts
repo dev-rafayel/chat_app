@@ -27,3 +27,7 @@ export const PASSWORDS_DONT_MATCH_TEXT = 'Passwords do not match';
 
 export const PASSWORD_CHANGED_TEXT =
   'Password changed. Other devices were logged out.';
+
+// Settings → Account → Delete account
+export const DELETE_ACCOUNT_WARNING =
+  "Your account will be deleted and you'll be logged out everywhere. Your messages will show as unavailable to others, and you'll leave all your groups.";

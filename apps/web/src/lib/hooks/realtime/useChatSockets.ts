@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ClientEvent, ServerEvent } from '@chat/shared';
 import { getWsTicket } from '../../api';
+import { ApiError } from '../../apiError';
 import { WS_URL } from '../../config';
 import { logger } from '../../logger';
-import { FIRST_RETRY_MS, MAX_RETRY_MS } from './constants';
+import {
+  FIRST_RETRY_MS,
+  MAX_RETRY_MS,
+  WS_ACCOUNT_DELETED_CODE,
+} from './constants';
 
 // One live WebSocket to ws-gateway while logged in: receives events
 // (onEvent) and can send them (the returned `send`).
@@ -43,7 +48,9 @@ export function useChatSocket(
       let ticket: string;
       try {
         ({ ticket } = await getWsTicket(accessToken));
-      } catch {
+      } catch (err) {
+        // 403: the account was deleted, retrying can't help
+        if (err instanceof ApiError && err.status === 403) return;
         scheduleReconnect(); // gateway/Redis down, or network: try again later
         return;
       }
@@ -83,6 +90,8 @@ export function useChatSocket(
           wsRef.current = null;
           setConnected(false);
         }
+        // the account was deleted (another tab, another device): stay closed
+        if (e.code === WS_ACCOUNT_DELETED_CODE) return;
         scheduleReconnect();
       };
     }

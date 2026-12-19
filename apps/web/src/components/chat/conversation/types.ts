@@ -182,6 +182,7 @@ export type OpenChatProps = {
   mentionsIn: (body: string) => string[] | undefined;
   removed: boolean; // a group you were removed from: read-only
   blockedUserId: string | null; // a direct chat with someone you blocked
+  partnerDeleted: boolean; // a direct chat whose other person deleted their account
   onTyping: () => void;
 };
 

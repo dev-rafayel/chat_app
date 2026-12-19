@@ -61,6 +61,13 @@ export type AccountRowProps = {
   onClick: () => void; // opens its form
 };
 
+// Settings → Account → Delete account
+export type DeleteAccountFormProps = {
+  accessToken: string;
+  onDeleted: () => void; // deleted: log out here
+  onCancel: () => void;
+};
+
 // Settings → Account → Change password
 export type ChangePasswordFormProps = {
   accessToken: string;

@@ -17,6 +17,7 @@ import {
   NOT_PINNED,
 } from '../messages/messages.constants.js';
 import { toChatMessageWithReply } from '../messages/replies.service.js';
+import { hideIfDeleted } from '../../utils/deletedUsers.js';
 
 // PUT /messages/:messageId/pin: any member pins a text message of their
 // chat. A new pin adds a "pinned" line and tells everyone live. Already
@@ -145,7 +146,12 @@ function toPin(
   pin: { pinnedBy: string; pinnedAt: Date },
 ): PinnedMessage {
   return {
-    message: { id: message.id, authorId: message.authorId, body: message.body },
+    // a deleted author's text: '' + unavailable
+    message: hideIfDeleted({
+      id: message.id,
+      authorId: message.authorId,
+      body: message.body,
+    }),
     pinnedBy: pin.pinnedBy,
     pinnedAt: pin.pinnedAt.toISOString(),
   };

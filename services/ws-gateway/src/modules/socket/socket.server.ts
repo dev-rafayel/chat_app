@@ -23,6 +23,8 @@ import {
   unwatchAll,
 } from '../presence/presence.watch.js';
 import { startDelivery } from '../delivery/delivery.service.js';
+import { startDeletedUsersListener } from './socket.deleted.js';
+import { isDeletedUser } from '../../utils/deletedUsers.js';
 
 export function createWebSocketServer(server: Server): WebSocketServer {
   const wss = new WebSocketServer({
@@ -42,6 +44,9 @@ export function createWebSocketServer(server: Server): WebSocketServer {
   startPresenceListener().catch((err) =>
     logger.error({ err }, 'failed to subscribe to presence channel'),
   );
+  startDeletedUsersListener().catch((err) =>
+    logger.error({ err }, 'failed to subscribe to deleted users channel'),
+  );
 
   return wss;
 }
@@ -55,8 +60,11 @@ async function handleUpgrade(
   socket.on('error', onSocketError);
 
   let user: AccessTokenPayload | null;
+  let deleted = false;
   try {
     user = await authenticate(req);
+    // a ticket made just before the account was deleted
+    if (user) deleted = await isDeletedUser(user.userId);
   } catch (err) {
     logger.error({ err }, 'ticket check failed');
     rejectUpgrade(socket, 503, 'Service Unavailable');
@@ -66,6 +74,14 @@ async function handleUpgrade(
   if (!user) {
     logger.warn('connection rejected: unauthorized');
     rejectUpgrade(socket, 401, 'Unauthorized');
+    return;
+  }
+  if (deleted) {
+    logger.warn(
+      { userId: user.userId },
+      'connection rejected: account deleted',
+    );
+    rejectUpgrade(socket, 403, 'Forbidden');
     return;
   }
 

@@ -40,3 +40,6 @@ export const MESSAGE_SKELETON_BUBBLES = [
   { mine: true, size: 'h-9 w-24' },
   { mine: true, size: 'h-9 w-40' },
 ] as const;
+
+// instead of the composer, in a 1:1 chat whose other person deleted their account
+export const ACCOUNT_DELETED_BAR_TEXT = 'This account was deleted.';

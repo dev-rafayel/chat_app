@@ -28,6 +28,7 @@ import { addToOutbox } from '../outbox/outbox.service.js';
 import { conversationDeletedEvent } from '../messages/messages.events.js';
 import { isMember } from '../conversations/membership.js';
 import { blockedAmong } from '../blocks/blocks.service.js';
+import { isDeletedUser } from '../../utils/deletedUsers.js';
 
 // Groups: create, rename, leave, and the checks the other group services use
 
@@ -246,13 +247,17 @@ async function promoteOldestMember(tx: Tx, conversationId: string) {
     );
 }
 // 403 if I blocked any of them or any of them blocked me. The message
-// doesn't say who, or which way: that would reveal who blocked me
+// doesn't say who, or which way: that would reveal who blocked me.
+// A deleted account can't be added either (same message).
 export async function assertNoneBlocked(
   tx: Tx,
   myId: string,
   userIds: string[],
 ) {
-  if ((await blockedAmong(tx, myId, userIds)).length > 0) {
+  if (
+    userIds.some(isDeletedUser) ||
+    (await blockedAmong(tx, myId, userIds)).length > 0
+  ) {
     throw new AppError(CANNOT_ADD_BLOCKED, 403);
   }
 }

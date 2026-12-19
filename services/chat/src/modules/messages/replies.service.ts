@@ -5,6 +5,7 @@ import type { DbOrTx } from '../../db/client.js';
 import { messages, type Message } from '../../db/schema.js';
 import { CANNOT_REPLY } from './messages.constants.js';
 import { toChatMessage } from './messages.mapper.js';
+import { hideIfDeleted } from '../../utils/deletedUsers.js';
 
 // Rows -> API messages, with the quote of each reply. One query for all of
 // them, whatever the count
@@ -30,8 +31,14 @@ export async function toChatMessages(
     if (row.replyToId) {
       const q = byId.get(row.replyToId);
       // not found: it was deleted after the reply was sent
+      // (only texts can be quoted: a deleted author's is hidden)
       message.replyTo = q
-        ? { id: q.id, deleted: false, authorId: q.authorId, body: q.body }
+        ? hideIfDeleted({
+            id: q.id,
+            deleted: false,
+            authorId: q.authorId,
+            body: q.body,
+          })
         : { id: row.replyToId, deleted: true };
     }
     return message;

@@ -14,6 +14,8 @@ export const NOT_PINNED = "This message isn't pinned";
 export const CANNOT_REPLY = "Can't reply to this message";
 export const CLIENT_MSG_ID_REUSED = 'clientMsgId already used in another chat';
 export const REMOVED_FROM_GROUP = "You're no longer a member of this group";
+// sending to (or from) an account that was deleted
+export const ACCOUNT_DELETED = 'This account was deleted';
 
 // a reaction: exactly one emoji (a flag, a skin tone or a ZWJ family counts as one)
 export const SINGLE_EMOJI = /^\p{RGI_Emoji}$/v;

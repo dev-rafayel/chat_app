@@ -176,6 +176,8 @@ export default function ChatPage() {
                 ? active.user.id
                 : null
             }
+            // the other person deleted their account: read-only
+            partnerDeleted={active.type === 'direct' && !!active.user.deleted}
             // a direct chat not saved yet has no id: no "typing" until its
             // first message creates it
             onTyping={() => openId && notifyTyping(openId, sendEvent)}

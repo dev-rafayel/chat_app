@@ -13,6 +13,10 @@ export const DUPLICATE_MESSAGES: Record<string, string> = {
   users_username_lower_idx: 'Username already taken',
 };
 
+// change password / delete account: a 400, not 401 (a 401 makes the web
+// app refresh and log out)
+export const WRONG_CURRENT_PASSWORD = 'Current password is wrong';
+
 // a reset or phone-change code that's wrong, used up, or expired
 export const INVALID_CODE = 'Invalid or expired code';
 

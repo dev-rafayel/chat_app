@@ -1,6 +1,14 @@
+import { DELETED_ACCOUNT_TEXT } from '@/constants';
+
 // What to call a user: their chosen display name, or the username until they
 // pick one (display names are set on the welcome screen after first sign-in).
-export function nameOf(user: { displayName: string | null; username: string }) {
+// A deleted account: "Deleted account".
+export function nameOf(user: {
+  displayName: string | null;
+  username: string;
+  deleted?: boolean;
+}) {
+  if (user.deleted) return DELETED_ACCOUNT_TEXT;
   return user.displayName ?? user.username;
 }
 

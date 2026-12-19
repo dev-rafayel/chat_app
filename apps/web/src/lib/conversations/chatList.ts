@@ -62,15 +62,19 @@ export function unreadChatsCount(items: Items): number {
 }
 
 // who you can put in a group: the people you have direct chats with, but
-// not ones you blocked (the server refuses them; someone who blocked YOU
-// can't be hidden here, you don't know it: the server refuses those too)
+// not ones you blocked or deleted accounts (the server refuses them;
+// someone who blocked YOU can't be hidden here, you don't know it: the
+// server refuses those too)
 export function contactsOf(
   items: Items,
   blockedIds: ReadonlySet<string>,
 ): SearchUser[] {
   return (
     items?.flatMap((i) =>
-      i.conversation.type === 'direct' && i.user && !blockedIds.has(i.user.id)
+      i.conversation.type === 'direct' &&
+      i.user &&
+      !i.user.deleted &&
+      !blockedIds.has(i.user.id)
         ? [i.user]
         : [],
     ) ?? []

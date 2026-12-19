@@ -28,3 +28,7 @@ export const EMPTY_CHATS_TEXT = {
   favorites: 'No favorites yet. Open a chat and tap ☆ to add someone.',
   all: 'No chats yet',
 } as const;
+
+// a deleted account: its name, and its texts (bubble, quote, chat list, pin)
+export const DELETED_ACCOUNT_TEXT = 'Deleted account';
+export const MESSAGE_UNAVAILABLE_TEXT = 'Message unavailable';

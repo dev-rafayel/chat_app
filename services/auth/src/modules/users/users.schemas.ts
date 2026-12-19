@@ -26,6 +26,14 @@ export const updateMeSchema = z.object({
     }),
 });
 export type UpdateMeInput = z.infer<typeof updateMeSchema>['body'];
+
+// DELETE /auth/me: the password proves it's really them
+export const deleteMeSchema = z.object({
+  body: z.object({
+    currentPassword: z.string().min(1, 'Password is required'),
+  }),
+});
+export type DeleteMeInput = z.infer<typeof deleteMeSchema>['body'];
 export const usersByIdsSchema = z.object({
   query: z.object({
     ids: z

@@ -8,6 +8,7 @@ import { focus, setEditing, useNavigation } from '@/lib/stores/navigation';
 import { pin, unpin, usePinnedIn } from '@/lib/stores/pins';
 import { deleteRemovedGroup } from '@/lib/conversations/groupActions';
 import type { UiMessage } from '@/lib/types';
+import { AccountDeletedBar } from './AccountDeletedBar';
 import { BlockedBar } from './BlockedBar';
 import { ChatHeader } from './ChatHeader';
 import { MessageComposer } from './MessageComposer';
@@ -32,6 +33,7 @@ export function OpenChat({
   mentionsIn,
   removed,
   blockedUserId,
+  partnerDeleted,
   onTyping,
 }: OpenChatProps) {
   const pins = usePinnedIn(conversationId);
@@ -116,7 +118,9 @@ export function OpenChat({
         loading={loadingHistory}
         authorName={authorName}
       />
-      {blockedUserId ? (
+      {partnerDeleted ? (
+        <AccountDeletedBar />
+      ) : blockedUserId ? (
         <BlockedBar userId={blockedUserId} />
       ) : removed ? (
         <RemovedBar

@@ -132,6 +132,16 @@ export function confirmPhoneChange(accessToken: string, code: string) {
   });
 }
 
+// Settings → Account → Delete account (soft delete). Every session ends,
+// this one too: the caller then logs out locally.
+export function deleteAccount(accessToken: string, currentPassword: string) {
+  return api<void>('/auth/me', {
+    method: 'DELETE',
+    token: accessToken,
+    body: { currentPassword },
+  });
+}
+
 // Settings → Privacy; answers with your whole profile, saved
 // Settings → Account. Other devices are logged out, this one stays.
 

@@ -1,9 +1,12 @@
+import bcrypt from 'bcrypt';
 import { db } from '../../db/client.js';
-import { publicUserFields } from '../../constants.js';
-import { users } from '../../db/schema.js';
+import { publicUserFields, WRONG_CURRENT_PASSWORD } from '../../constants.js';
+import { refreshTokens, users } from '../../db/schema.js';
 import { and, eq, isNull, sql, isNotNull, inArray } from 'drizzle-orm';
 import { AppError } from '@chat/shared/http';
-import type { UpdateMeInput } from './users.schemas.js';
+import type { DeleteMeInput, UpdateMeInput } from './users.schemas.js';
+import { logger } from '../../utils/logger.js';
+import { announceDeleted } from './deleted-users.service.js';
 import { throwIfDuplicate } from '../../utils/duplicates.js';
 import { setShowOnline } from '../privacy/privacy.service.js';
 import { searchUserFields, PHONE_NOT_FOUND } from './users.constants.js';
@@ -90,9 +93,69 @@ export async function findUserByPhone(phone: string) {
   }
   return user;
 }
-export async function getUsersByIds(ids: string[]) {
-  return db
-    .select(searchUserFields)
+// Logged in, before a big change (new password, deleting the account): the
+// current password proves it's really them, not someone at an unlocked
+// computer. 400 when it's wrong
+export async function assertCurrentPassword(userId: string, password: string) {
+  const [user] = await db
+    .select({ passwordHash: users.passwordHash })
     .from(users)
-    .where(and(inArray(users.id, ids), isNull(users.deletedAt)));
+    .where(and(eq(users.id, userId), isNull(users.deletedAt)));
+
+  if (!user) {
+    throw new AppError('User not found', 404);
+  }
+  if (!(await bcrypt.compare(password, user.passwordHash))) {
+    throw new AppError(WRONG_CURRENT_PASSWORD, 400);
+  }
+}
+
+// Deleted users are included, but only as { id, deleted: true } and empty
+// fields: chats and messages still point at them, and the app shows
+// "Deleted account" instead of a name that's gone.
+export async function getUsersByIds(ids: string[]) {
+  const rows = await db
+    .select({ ...searchUserFields, deletedAt: users.deletedAt })
+    .from(users)
+    .where(inArray(users.id, ids));
+
+  return rows.map(({ deletedAt, ...user }) =>
+    deletedAt
+      ? {
+          id: user.id,
+          username: '',
+          displayName: null,
+          avatarUrl: null,
+          deleted: true,
+        }
+      : { ...user, deleted: false },
+  );
+}
+
+// Soft delete: the row stays (deleted_at set), so old messages keep an
+// author; login, search and /me skip it, and the username, email and phone
+// are free again (the unique indexes only count users not deleted).
+// Every session ends, then chat and the gateways are told.
+export async function deleteAccount(userId: string, input: DeleteMeInput) {
+  await assertCurrentPassword(userId, input.currentPassword);
+
+  await db.transaction(async (tx) => {
+    const now = new Date();
+    await tx
+      .update(users)
+      .set({ deletedAt: now, updatedAt: now })
+      .where(eq(users.id, userId));
+    await tx
+      .update(refreshTokens)
+      .set({ revokedAt: now })
+      .where(
+        and(eq(refreshTokens.userId, userId), isNull(refreshTokens.revokedAt)),
+      );
+  });
+
+  // after the commit. If Redis fails the account is still deleted; the
+  // startup sync puts it in the set (chat then leaves the groups)
+  await announceDeleted(userId).catch((err) =>
+    logger.error({ err, userId }, 'deleted user announce failed'),
+  );
 }
