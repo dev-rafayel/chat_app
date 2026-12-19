@@ -1,4 +1,4 @@
-import { blockUser, getBlocks, unblockUser } from '../api';
+import { blockUser, getBlocks, unblockUser } from '../../api';
 import { useUserIdSet } from './useUserIdSet';
 
 // module-level: the same object every render (the load effect depends on it)

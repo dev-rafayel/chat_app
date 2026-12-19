@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { changePassword } from '@/lib/api';
-import { useSubmit } from '@/lib/hooks/useSubmit';
+import { useSubmit } from '@/lib/hooks/common/useSubmit';
 import type { ChangePasswordFormProps } from './types';
 import { PASSWORDS_DONT_MATCH_TEXT } from './constants';
 import { Field } from '@/components/auth/Field';

@@ -3,8 +3,8 @@
 import type { SettingsView, SidebarTab } from '@/components/chat/types';
 import { FavoritesPanel } from '@/components/chat/settings/FavoritesPanel';
 import { PrivacyPanel } from '@/components/chat/settings/PrivacyPanel';
-import { useFavorites } from '@/lib/hooks/useFavorites';
-import { useBlocks } from '@/lib/hooks/useBlocks';
+import { useFavorites } from '@/lib/hooks/people/useFavorites';
+import { useBlocks } from '@/lib/hooks/people/useBlocks';
 import { BlockedBar } from '@/components/chat/conversation/BlockedBar';
 import { RemovedBar } from '@/components/chat/conversation/RemovedBar';
 import type { AppNotification } from '@chat/shared';
@@ -13,20 +13,20 @@ import { ChatPageSkeleton } from '@/components/chat/ChatPageSkeleton';
 import { ChatHeader } from '@/components/chat/conversation/ChatHeader';
 import { MessageList } from '@/components/chat/conversation/MessageList';
 import { MessageComposer } from '@/components/chat/conversation/MessageComposer';
-import { useRequireAuth } from '@/lib/hooks/useRequireAuth';
-import { useChat } from '@/lib/hooks/useChat';
-import { useChatSocket } from '@/lib/hooks/useChatSockets';
-import { useConversations } from '@/lib/hooks/useConversations';
-import { useTyping } from '@/lib/hooks/useTyping';
-import { usePresence } from '@/lib/hooks/usePresence';
-import { useVisible } from '@/lib/hooks/useVisible';
-import { useMarkRead } from '@/lib/hooks/useMarkRead';
+import { useRequireAuth } from '@/lib/hooks/auth/useRequireAuth';
+import { useChat } from '@/lib/hooks/conversation/useChat';
+import { useChatSocket } from '@/lib/hooks/realtime/useChatSockets';
+import { useConversations } from '@/lib/hooks/sidebar/useConversations';
+import { useTyping } from '@/lib/hooks/conversation/useTyping';
+import { usePresence } from '@/lib/hooks/realtime/usePresence';
+import { useVisible } from '@/lib/hooks/common/useVisible';
+import { useMarkRead } from '@/lib/hooks/conversation/useMarkRead';
 import { handleChatEvent } from '@/lib/chatEvents';
-import { usePins } from '@/lib/hooks/usePins';
-import { useNotificationSettings } from '@/lib/hooks/useNotificationSettings';
+import { usePins } from '@/lib/hooks/conversation/usePins';
+import { useNotificationSettings } from '@/lib/hooks/settings/useNotificationSettings';
 import { WelcomeName } from '@/components/chat/settings/WelcomeName';
 import { squarePhoto } from '@/lib/avatarPhoto';
-import { useMessageSearch } from '@/lib/hooks/useMessageSearch';
+import { useMessageSearch } from '@/lib/hooks/conversation/useMessageSearch';
 import { MessageSearchBar } from '@/components/chat/conversation/MessageSearchBar';
 import { PinnedBar } from '@/components/chat/conversation/PinnedBar';
 import { NotificationsPanel } from '@/components/chat/settings/NotificationsPanel';
@@ -48,7 +48,7 @@ import {
 import { DELETE_REMOVED_GROUP_CONFIRM_TEXT, userPagePath } from '@/constants';
 import { errorContext, logger } from '@/lib/logger';
 import { formatLastSeen } from '@/lib/lastSeen';
-import { useNotifications } from '@/lib/hooks/useNotifications';
+import { useNotifications } from '@/lib/hooks/activity/useNotifications';
 import type {
   ConversationItem,
   GroupConversation,

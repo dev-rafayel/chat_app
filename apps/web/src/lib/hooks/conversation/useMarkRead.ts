@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { markRead } from '../api';
-import { errorContext, logger } from '../logger';
+import { markRead } from '../../api';
+import { errorContext, logger } from '../../logger';
 
 export function useMarkRead(
   token: string | null,

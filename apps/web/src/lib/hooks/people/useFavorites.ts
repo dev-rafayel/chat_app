@@ -1,4 +1,4 @@
-import { addFavorite, getFavorites, removeFavorite } from '../api';
+import { addFavorite, getFavorites, removeFavorite } from '../../api';
 import { useUserIdSet } from './useUserIdSet';
 
 // module-level: the same object every render (the load effect depends on it)

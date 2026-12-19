@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { NotificationSettings } from '@chat/shared';
-import { getNotificationSettings, updateNotificationSettings } from '../api';
-import { getErrorMessage } from '../formErrors';
-import { errorContext, logger } from '../logger';
+import { getNotificationSettings, updateNotificationSettings } from '../../api';
+import { getErrorMessage } from '../../formErrors';
+import { errorContext, logger } from '../../logger';
 
 // Settings → Notifications saved on the account (the notification service
 // creates notifications by them, for every device). null = still loading

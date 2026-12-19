@@ -4,8 +4,8 @@ import {
   getNotifications,
   getUnreadCount,
   markNotificationsRead,
-} from '../api';
-import { errorContext, logger } from '../logger';
+} from '../../api';
+import { errorContext, logger } from '../../logger';
 
 export function useNotifications(token: string | null) {
   const [items, setItems] = useState<AppNotification[] | null>(null);

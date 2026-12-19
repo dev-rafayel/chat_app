@@ -1,8 +1,12 @@
-import { listConversations, getUsersByIds, setConversationMuted } from '../api';
+import {
+  listConversations,
+  getUsersByIds,
+  setConversationMuted,
+} from '../../api';
 import { useEffect, useRef, useState } from 'react';
-import type { Conversation, ConversationItem, SearchUser } from '../types';
+import type { Conversation, ConversationItem, SearchUser } from '../../types';
 import type { ChatMessage } from '@chat/shared';
-import { errorContext, logger } from '../logger';
+import { errorContext, logger } from '../../logger';
 
 // GET /auth/users/by-ids takes at most this many ids per request
 const USERS_PER_REQUEST = 100;

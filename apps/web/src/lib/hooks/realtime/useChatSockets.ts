@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ClientEvent, ServerEvent } from '@chat/shared';
-import { getWsTicket } from '../api';
-import { WS_URL } from '../config';
-import { logger } from '../logger';
+import { getWsTicket } from '../../api';
+import { WS_URL } from '../../config';
+import { logger } from '../../logger';
 import { FIRST_RETRY_MS, MAX_RETRY_MS } from '@/constants';
 
 // One live WebSocket to ws-gateway while logged in: receives events

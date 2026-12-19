@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { confirmPhoneChange, requestPhoneCode } from '@/lib/api';
-import { useCountdown } from '@/lib/hooks/useCountdown';
-import { useSubmit } from '@/lib/hooks/useSubmit';
+import { useCountdown } from '@/lib/hooks/common/useCountdown';
+import { useSubmit } from '@/lib/hooks/common/useSubmit';
 import { Field } from '@/components/auth/Field';
 import { FormError } from '@/components/auth/FormError';
 import { PhoneField } from '@/components/auth/PhoneField';

@@ -1,16 +1,16 @@
 import type { AppNotification, ServerEvent } from '@chat/shared';
-import type { useChat } from './hooks/useChat';
-import type { useConversations } from './hooks/useConversations';
-import type { useNotifications } from './hooks/useNotifications';
-import type { usePins } from './hooks/usePins';
-import type { usePresence } from './hooks/usePresence';
-import type { useTyping } from './hooks/useTyping';
+import type { useChat } from './hooks/conversation/useChat';
+import type { useConversations } from './hooks/sidebar/useConversations';
+import type { useNotifications } from './hooks/activity/useNotifications';
+import type { usePins } from './hooks/conversation/usePins';
+import type { usePresence } from './hooks/realtime/usePresence';
+import type { useTyping } from './hooks/conversation/useTyping';
 import { logger } from './logger';
 import { notificationAction } from './notificationText';
 import { showPopup } from './systemNotification';
 import { readDeviceSettings } from './deviceSettings';
 import { playNotificationSound } from './notificationSound';
-import type { useNotificationSettings } from './hooks/useNotificationSettings';
+import type { useNotificationSettings } from './hooks/settings/useNotificationSettings';
 import { nameOf } from './users';
 import type { SearchUser } from './types';
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { errorContext, logger } from '../logger';
+import { errorContext, logger } from '../../logger';
 
 // the server calls behind one list of user ids (favorites, blocks)
 type UserIdSetApi = {

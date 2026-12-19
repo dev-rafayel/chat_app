@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ChatMessage, PinnedMessage } from '@chat/shared';
-import { getPins, pinMessage, unpinMessage } from '../api';
-import { errorContext, logger } from '../logger';
+import { getPins, pinMessage, unpinMessage } from '../../api';
+import { errorContext, logger } from '../../logger';
 
 // The open chat's pinned messages, newest pin first. Loaded when a chat
 // opens; live events (message.pinned / .unpinned / .updated / .deleted)

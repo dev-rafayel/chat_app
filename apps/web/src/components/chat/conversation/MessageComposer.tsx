@@ -5,7 +5,7 @@ import {
   type KeyboardEvent,
   type SubmitEvent,
 } from 'react';
-import { usePopover } from '@/lib/hooks/usePopover';
+import { usePopover } from '@/lib/hooks/conversation/usePopover';
 import type { MessageComposerProps } from './types';
 import { MENTION_SUGGESTIONS_MAX } from './constants';
 import {

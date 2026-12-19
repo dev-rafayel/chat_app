@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { getProfile, updateAccount } from '@/lib/api';
 import { getErrorMessage } from '@/lib/formErrors';
-import { useSubmit } from '@/lib/hooks/useSubmit';
+import { useSubmit } from '@/lib/hooks/common/useSubmit';
 import { updateSessionUser } from '@/lib/session';
 import type { Profile } from '@/lib/types';
 import type {
