@@ -30,7 +30,8 @@ export type MessageKind =
   | 'group_created'
   | 'admin_changed'
   | 'admin_dismissed'
-  | 'message_pinned';
+  | 'message_pinned'
+  | 'photo_changed';
 
 // A saved message: what the chat service returns over HTTP
 // and what the gateway delivers over the WebSocket.
@@ -102,6 +103,14 @@ export type RenameGroupInput = z.infer<typeof renameGroupSchema>;
 export type MakeAdminInput = z.infer<typeof makeAdminSchema>;
 export type MuteInput = z.infer<typeof muteSchema>;
 
+// Response of GET /conversations/:conversationId/messages/search?q=
+// The newest matches first, at most SEARCH_RESULTS_MAX. Only ids and who /
+// when: the list loads the messages themselves when it jumps to one
+export type MessageSearchResult = {
+  matches: { id: string; authorId: string; createdAt: string }[];
+  more: boolean; // there are older matches than these (type more words)
+};
+
 // Response of GET /conversations/:conversationId/messages
 export type MessagesPage = {
   messages: ChatMessage[]; // oldest → newest
@@ -138,6 +147,8 @@ export type Conversation =
   | (ConversationBase & {
       type: 'group';
       title: string;
+      // the group photo (/conversations/photos/<file>); null = the group icon
+      avatarUrl: string | null;
       memberIds: string[];
       // the admins (the `owner` role): they may add, remove and rename, and
       // make more admins. Starts as [the creator]; never empty: if the last

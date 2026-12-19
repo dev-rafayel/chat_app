@@ -103,6 +103,7 @@ function toConversationView(row: ConversationRow, myId: string): Conversation {
       ...base,
       type: 'group',
       title: row.title!,
+      avatarUrl: row.avatarUrl ?? null,
       memberIds: removed ? [] : (row.memberIds ?? []),
       // never empty for a member (createGroup sets one, leaveGroup makes
       // sure one stays)
@@ -313,6 +314,7 @@ export async function listConversations(myId: string) {
       id: conversations.id,
       type: conversations.type,
       title: conversations.title,
+      avatarUrl: conversations.avatarUrl,
       userAId: conversations.userAId,
       userBId: conversations.userBId,
       createdAt: conversations.createdAt,
@@ -597,7 +599,7 @@ async function assertNoneBlocked(tx: Tx, myId: string, userIds: string[]) {
 
 // Before changing who's in a group: it must be a group (400), you must be in
 // it (404, as everywhere) and be one of its admins (403). Returns its member ids.
-async function assertGroupAdmin(
+export async function assertGroupAdmin(
   tx: Tx,
   conversationId: string,
   myId: string,
@@ -628,7 +630,7 @@ async function assertGroupAdmin(
 }
 
 // A group as `myId` sees it (title, members, admin), straight from the DB
-async function groupView(
+export async function groupView(
   executor: DbOrTx,
   conversationId: string,
   myId: string,
@@ -771,7 +773,10 @@ export async function saveLine(
 
 // After the commit: a saved line to these people, live (message.new), like
 // a message. A failed publish is only logged: the line is in the history
-async function deliverLine(line: Message, userIds: string[]): Promise<void> {
+export async function deliverLine(
+  line: Message,
+  userIds: string[],
+): Promise<void> {
   const event: NewMessageEvent = {
     type: 'message.new',
     message: toChatMessage(line),

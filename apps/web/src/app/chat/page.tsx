@@ -26,6 +26,9 @@ import { handleChatEvent } from '@/lib/chatEvents';
 import { usePins } from '@/lib/hooks/usePins';
 import { useNotificationSettings } from '@/lib/hooks/useNotificationSettings';
 import { WelcomeName } from '@/components/chat/WelcomeName';
+import { squarePhoto } from '@/lib/avatarPhoto';
+import { useMessageSearch } from '@/lib/hooks/useMessageSearch';
+import { MessageSearchBar } from '@/components/chat/MessageSearchBar';
 import { PinnedBar } from '@/components/chat/PinnedBar';
 import { NotificationsPanel } from '@/components/chat/NotificationsPanel';
 import { Sidebar } from '@/components/chat/Sidebar';
@@ -40,6 +43,8 @@ import {
   makeGroupAdmin,
   removeGroupMember,
   renameGroup,
+  uploadGroupPhoto,
+  removeGroupPhoto,
 } from '@/lib/api';
 import { DELETE_REMOVED_GROUP_CONFIRM_TEXT, userPagePath } from '@/constants';
 import { errorContext, logger } from '@/lib/logger';
@@ -107,6 +112,7 @@ export default function ChatPage() {
     onCreated,
     onMemberLeft,
     onRenamed,
+    onPhotoChanged,
     onAdminChanged,
     onAdminDismissed,
     onMuted,
@@ -250,6 +256,13 @@ export default function ChatPage() {
 
   // the message to scroll to and flash once its chat is open
   const [focusMessageId, setFocusMessageId] = useState<string | null>(null);
+  // 🔍 in the header: search in the open (saved) chat; each match found
+  // scrolls there like a click in Activity does
+  const search = useMessageSearch(
+    accessToken,
+    active?.conversation?.id,
+    setFocusMessageId,
+  );
 
   // a notification was clicked (Activity row or pop-up): open that chat
   // at exactly that message
@@ -365,6 +378,7 @@ export default function ChatPage() {
         onCreated,
         onMemberLeft,
         onRenamed,
+        onPhotoChanged,
         onAdminChanged,
         onAdminDismissed,
         onMuted,
@@ -459,10 +473,16 @@ export default function ChatPage() {
         }
       : {};
 
+  const searchProps = active?.conversation
+    ? { searchOpen: search.open, onToggleSearch: search.toggle }
+    : {};
+
   const headerProps = openGroup
     ? {
         ...muteProps,
+        ...searchProps,
         title: openGroup.title,
+        avatar: { group: true, src: openGroup.avatarUrl },
         status: openGroup.removed
           ? 'You were removed'
           : typingText(typingNames) || `${openGroup.memberIds.length} members`,
@@ -472,7 +492,12 @@ export default function ChatPage() {
     : active?.type === 'direct'
       ? {
           ...muteProps,
+          ...searchProps,
           title: nameOf(active.user),
+          avatar: {
+            src: active.user.avatarUrl,
+            online: isOnline(active.user.id),
+          },
           // typing… beats online, online beats last seen, then @username
           status: directStatus(active.user),
           favorite: favorites.ids.has(active.user.id),
@@ -614,6 +639,20 @@ export default function ChatPage() {
         ) : active && headerProps ? (
           <>
             <ChatHeader {...headerProps} />
+            {search.open && (
+              <MessageSearchBar
+                query={search.query}
+                onQueryChange={search.setQuery}
+                count={search.matches.length}
+                more={search.more}
+                index={search.index}
+                loading={search.loading}
+                error={search.error}
+                onOlder={search.older}
+                onNewer={search.newer}
+                onClose={search.close}
+              />
+            )}
             <PinnedBar
               // a new pin: start again at the newest
               key={pins.pins[0]?.message.id ?? 'none'}
@@ -640,6 +679,7 @@ export default function ChatPage() {
               }}
               focusId={focusMessageId}
               onFocused={() => setFocusMessageId(null)}
+              highlight={search.highlight}
               onReact={react}
               onReply={startReply}
               pinnedIds={pinnedIds}
@@ -734,6 +774,19 @@ export default function ChatPage() {
           onRename={async (title) => {
             await renameGroup(accessToken, groupInfo.id, title);
             onRenamed(groupInfo.id, title); // the socket event does too
+          }}
+          onChangePhoto={async (file) => {
+            const { conversation } = await uploadGroupPhoto(
+              accessToken,
+              groupInfo.id,
+              await squarePhoto(file),
+            );
+            if (conversation.type === 'group')
+              onPhotoChanged(groupInfo.id, conversation.avatarUrl); // the socket event does too
+          }}
+          onRemovePhoto={async () => {
+            await removeGroupPhoto(accessToken, groupInfo.id);
+            onPhotoChanged(groupInfo.id, null);
           }}
           onLeave={async () => {
             await leaveGroup(accessToken, groupInfo.id);

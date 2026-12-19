@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   GROUP_MEMBERS_MAX,
   GROUP_TITLE_MAX,
@@ -8,11 +8,13 @@ import {
   LEAVE_GROUP_CONFIRM_TEXT,
   REMOVED_BAR_TEXT,
   REMOVE_MEMBER_CONFIRM_TEXT,
+  REMOVE_GROUP_PHOTO_CONFIRM_TEXT,
 } from '@/constants';
 import { ApiError } from '@/lib/apiError';
+import { PhotoPickError } from '@/lib/avatarPhoto';
 import { matchesSearch, nameOf } from '@/lib/users';
 import type { SearchUser } from '@/lib/types';
-import { GroupIcon } from './GroupIcon';
+import { Avatar } from './Avatar';
 import { FindByPhone } from './FindByPhone';
 import { PeoplePicker } from './PeoplePicker';
 import { PersonInfo } from './PersonInfo';
@@ -35,6 +37,8 @@ export function GroupInfoModal({
   onMakeAdmin,
   onDismissAdmin,
   onRename,
+  onChangePhoto,
+  onRemovePhoto,
   onLeave,
   onClose,
 }: GroupInfoModalProps) {
@@ -114,8 +118,12 @@ export function GroupInfoModal({
     } catch (err) {
       // refused (e.g. "Some of these people can't be added"): say why;
       // anything else (network, 5xx): the generic text with "Try again"
+      // a photo that can't be opened / too big: its own message too
       setError(
-        err instanceof ApiError && err.status < 500 ? err.message : failText,
+        (err instanceof ApiError && err.status < 500) ||
+          err instanceof PhotoPickError
+          ? err.message
+          : failText,
       );
       return false;
     } finally {
@@ -135,6 +143,24 @@ export function GroupInfoModal({
       "Couldn't rename the group. Try again.",
     );
     if (ok) setDraftTitle(null);
+  }
+
+  const photoInput = useRef<HTMLInputElement>(null);
+
+  function handlePhotoPicked(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // the same file again fires onChange again
+    if (!file) return;
+    void run(
+      'photo',
+      () => onChangePhoto(file),
+      "Couldn't change the photo. Try again.",
+    );
+  }
+
+  function handleRemovePhoto() {
+    if (!window.confirm(REMOVE_GROUP_PHOTO_CONFIRM_TEXT)) return;
+    void run('photo', onRemovePhoto, "Couldn't remove the photo. Try again.");
   }
 
   async function handleLeave() {
@@ -272,9 +298,68 @@ export function GroupInfoModal({
         ) : (
           <>
             <div className="flex flex-col items-center gap-1 px-4 pb-4 text-center">
-              <span className="mb-1 flex size-16 items-center justify-center rounded-full bg-zinc-100 text-zinc-500">
-                <GroupIcon className="h-8 w-8" />
-              </span>
+              {isAdmin ? (
+                // admins: the photo is a button that picks a new one
+                <>
+                  <button
+                    type="button"
+                    onClick={() => photoInput.current?.click()}
+                    disabled={busy !== null}
+                    aria-label="Change group photo"
+                    title="Change group photo"
+                    className={`mb-1 cursor-pointer rounded-full transition-opacity hover:opacity-90 ${
+                      busy === 'photo' ? 'opacity-50' : ''
+                    }`}
+                  >
+                    <Avatar
+                      name={conversation.title}
+                      size="lg"
+                      group
+                      src={conversation.avatarUrl}
+                    />
+                  </button>
+                  <input
+                    ref={photoInput}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handlePhotoPicked}
+                  />
+                  <span className="mb-1 flex gap-1 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => photoInput.current?.click()}
+                      disabled={busy !== null}
+                      className="cursor-pointer rounded-md px-2 py-1 font-medium text-indigo-600 hover:bg-indigo-50 disabled:opacity-50"
+                    >
+                      {busy === 'photo'
+                        ? 'Saving…'
+                        : conversation.avatarUrl
+                          ? 'Change photo'
+                          : 'Add photo'}
+                    </button>
+                    {conversation.avatarUrl && (
+                      <button
+                        type="button"
+                        onClick={handleRemovePhoto}
+                        disabled={busy !== null}
+                        className="cursor-pointer rounded-md px-2 py-1 font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </span>
+                </>
+              ) : (
+                <span className="mb-1">
+                  <Avatar
+                    name={conversation.title}
+                    size="lg"
+                    group
+                    src={conversation.avatarUrl}
+                  />
+                </span>
+              )}
               {draftTitle !== null ? (
                 <form
                   className="flex w-full max-w-xs items-center gap-2"

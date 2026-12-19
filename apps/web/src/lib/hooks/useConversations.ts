@@ -162,6 +162,20 @@ export function useConversations(token: string | null) {
     );
   }
 
+  // a group's new photo (conversation.photo_changed, or your own upload);
+  // null = removed
+  function onPhotoChanged(conversationId: string, avatarUrl: string | null) {
+    setItems(
+      (prev) =>
+        prev?.map((i) =>
+          i.conversation.id === conversationId &&
+          i.conversation.type === 'group'
+            ? { ...i, conversation: { ...i.conversation, avatarUrl } }
+            : i,
+        ) ?? prev,
+    );
+  }
+
   // Names of people the list doesn't mention, e.g. someone who left a group
   // but still wrote messages in it (or appears in "Ann removed Bob"). Each
   // id is asked for once; unknown ones stay "Someone"
@@ -322,6 +336,7 @@ export function useConversations(token: string | null) {
     onCreated,
     onMemberLeft,
     onRenamed,
+    onPhotoChanged,
     onAdminChanged,
     onAdminDismissed,
     onMuted,

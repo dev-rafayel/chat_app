@@ -19,6 +19,7 @@ import type {
   PinsResponse,
   CreateGroupInput,
   MessagesPage,
+  MessageSearchResult,
   SendMessageInput,
   WsTicketResponse,
   UnreadCountResponse,
@@ -28,13 +29,19 @@ import type {
 
 function send(path: string, options: RequestOptions, token?: string) {
   const headers: Record<string, string> = {};
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  // a Blob (a photo) is sent as it is, with its own type; anything else as JSON
+  const raw = options.body instanceof Blob ? options.body : null;
+  if (raw) headers['Content-Type'] = raw.type;
+  else if (options.body !== undefined)
+    headers['Content-Type'] = 'application/json';
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
   return fetch(path, {
     method: options.method ?? 'GET',
     headers,
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    body:
+      raw ??
+      (options.body !== undefined ? JSON.stringify(options.body) : undefined),
   });
 }
 
@@ -161,6 +168,23 @@ export function getProfile(accessToken: string) {
 
 // Settings → Account: a new username or phone ("+374 91 234567");
 // answers with your whole profile, saved
+// your profile photo: `photo` is the square image from squarePhoto()
+export function uploadAvatar(accessToken: string, photo: Blob) {
+  return api<{ user: Profile }>('/auth/me/avatar', {
+    method: 'PUT',
+    token: accessToken,
+    body: photo,
+  });
+}
+
+// back to the letter circle
+export function removeAvatar(accessToken: string) {
+  return api<{ user: Profile }>('/auth/me/avatar', {
+    method: 'DELETE',
+    token: accessToken,
+  });
+}
+
 export function updateAccount(
   accessToken: string,
   changes: { username: string },
@@ -303,6 +327,26 @@ export function addGroupMembers(
 }
 
 // the group's admin gives it a new title; returns the group as it is now
+// a group's photo (admins only): `photo` is the square from squarePhoto()
+export function uploadGroupPhoto(
+  accessToken: string,
+  conversationId: string,
+  photo: Blob,
+) {
+  return api<{ conversation: Conversation }>(
+    `/conversations/${conversationId}/photo`,
+    { method: 'PUT', token: accessToken, body: photo },
+  );
+}
+
+// back to the group icon
+export function removeGroupPhoto(accessToken: string, conversationId: string) {
+  return api<{ conversation: Conversation }>(
+    `/conversations/${conversationId}/photo`,
+    { method: 'DELETE', token: accessToken },
+  );
+}
+
 export function renameGroup(
   token: string,
   conversationId: string,
@@ -369,6 +413,18 @@ export function getMessages(
   const query = before ? `?${new URLSearchParams({ before })}` : '';
   return api<MessagesPage>(
     `/conversations/${conversationId}/messages${query}`,
+    { token },
+  );
+}
+
+// matches of `q` in one chat, newest first (ids; the list loads the text)
+export function searchMessages(
+  token: string,
+  conversationId: string,
+  q: string,
+) {
+  return api<MessageSearchResult>(
+    `/conversations/${conversationId}/messages/search?${new URLSearchParams({ q })}`,
     { token },
   );
 }

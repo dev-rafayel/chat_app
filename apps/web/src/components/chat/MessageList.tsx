@@ -3,6 +3,7 @@ import { groupLineText } from '@/lib/messages';
 import { MessageListSkeleton } from './MessageListSkeleton';
 import type { MessageListProps, MessageTextProps, QuoteProps } from './types';
 import { splitMentions } from '@/lib/mentions';
+import { splitMatches } from '@/lib/search';
 import { ReactionChips, ReactionPicker } from './MessageReactions';
 import { LOAD_OLDER_AT, MESSAGE_REJECTED_TEXT } from '@/constants';
 import { emojiOnlySize } from '@/lib/emojiOnly';
@@ -26,6 +27,7 @@ export function MessageList({
   onDelete,
   focusId,
   onFocused,
+  highlight,
   onReact,
   onReply,
   pinnedIds,
@@ -239,6 +241,7 @@ export function MessageList({
                   )}
                   <MessageText
                     body={m.body}
+                    highlight={highlight}
                     mentionIds={m.mentionIds}
                     myId={myId}
                     onDark={mine && !bigEmoji}
@@ -367,19 +370,23 @@ function Quote({ quote, onMine, personName, onOpen }: QuoteProps) {
 
 // The text, with the people it @mentions highlighted (yours stands out).
 // Only ids the server confirmed: "@someone" typed by hand stays plain
+// While searching, the text searched for is marked in yellow too
 function MessageText({
   body,
+  highlight,
   mentionIds,
   myId,
   onDark,
   usernameOf,
 }: MessageTextProps) {
-  if (!mentionIds?.length || !usernameOf) return body;
+  if (!highlight && (!mentionIds?.length || !usernameOf)) return body;
 
   const usernames = new Set(
-    mentionIds.flatMap((id) => usernameOf(id)?.toLowerCase() ?? []),
+    (usernameOf ? (mentionIds ?? []) : []).flatMap(
+      (id) => usernameOf?.(id)?.toLowerCase() ?? [],
+    ),
   );
-  const mine = usernameOf(myId)?.toLowerCase();
+  const mine = usernameOf?.(myId)?.toLowerCase();
   return splitMentions(body, usernames).map((piece, i) =>
     piece.username ? (
       <span
@@ -395,7 +402,18 @@ function MessageText({
         {piece.text}
       </span>
     ) : (
-      piece.text
+      splitMatches(piece.text, highlight ?? '').map((part, j) =>
+        part.match ? (
+          <mark
+            key={`${i}-${j}`}
+            className="rounded-sm bg-yellow-200 px-px text-zinc-900"
+          >
+            {part.text}
+          </mark>
+        ) : (
+          part.text
+        ),
+      )
     ),
   );
 }

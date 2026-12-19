@@ -63,6 +63,7 @@ export type MessageListProps = {
   // older pages are loaded until it's found
   focusId?: string | null;
   onFocused?: () => void; // found (or not there at all): clear focusId
+  highlight?: string; // searching in this chat: the text to mark
   onReact: (message: UiMessage, emoji: string) => void;
   onReply: (message: UiMessage) => void; // "Reply" was pressed on it
   pinnedIds: ReadonlySet<string>; // pinned messages: "Unpin" instead of "Pin"
@@ -88,6 +89,7 @@ export type MessageListProps = {
 // a message's text, with its @mentions highlighted (see MessageList)
 export type MessageTextProps = {
   body: string;
+  highlight?: string; // search text to mark in it ('' / missing = none)
   mentionIds?: string[];
   myId: string;
   onDark: boolean; // my own bubble: light colors
@@ -138,6 +140,7 @@ export type SidebarHeaderProps = {
 
 export type ChatHeaderProps = {
   title: string; // the person's name, or the group's title
+  avatar: Omit<AvatarProps, 'size' | 'name'>; // the photo / group icon, online dot
   // under the title: typing…, online, @username, or "3 members"
   status: string;
   // direct chats only (missing in a group: no star, no Block button)
@@ -152,6 +155,22 @@ export type ChatHeaderProps = {
   // a direct chat not saved yet, or a group you were removed from
   muted?: boolean;
   onToggleMute?: () => void;
+  searchOpen?: boolean; // the search bar is open: 🔍 looks pressed
+  onToggleSearch?: () => void;
+};
+
+// under the chat header while searching in it
+export type MessageSearchBarProps = {
+  query: string;
+  onQueryChange: (query: string) => void;
+  count: number; // matches found (at most 50)
+  more: boolean; // there are older ones too: "50+"
+  index: number; // the one shown: 0 = the newest
+  loading: boolean;
+  error: string | null;
+  onOlder: () => void;
+  onNewer: () => void;
+  onClose: () => void;
 };
 
 // find someone by phone to put in a group (New group, Add members)
@@ -187,6 +206,9 @@ export type GroupInfoModalProps = {
   onMakeAdmin: (userId: string) => Promise<void>; // one more admin
   onDismissAdmin: (userId: string) => Promise<void>; // one admin fewer
   onRename: (title: string) => Promise<void>; // admins only; throws on failure
+  // admins only; throw on failure. The file is the one picked, not shrunk yet
+  onChangePhoto: (file: File) => Promise<void>;
+  onRemovePhoto: () => Promise<void>;
   onLeave: () => Promise<void>; // "Leave group" (after it confirms); throws on failure
   onClose: () => void; // ×, Escape, or a click outside
 };
@@ -334,8 +356,11 @@ export type ProfilePanelProps = {
 };
 
 export type AvatarProps = {
-  name: string; // its first letter is shown in the circle
-  size: keyof typeof AVATAR_SIZE_CLASSES; // 'md' | 'lg'
+  name: string; // its first letter is shown when there's no photo
+  size: keyof typeof AVATAR_SIZE_CLASSES; // 'sm' | 'md' | 'lg'
+  src?: string | null; // the photo (/auth/avatars/...); null = no photo
+  group?: boolean; // a group: the group icon instead of a letter
+  online?: boolean; // the green dot on the bottom-right
 };
 
 // the top bar of a panel on the right: a title and ×
@@ -346,7 +371,11 @@ export type PanelHeaderProps = {
 
 // avatar + name + @username (your row in Settings, a row in Favorites)
 export type PersonInfoProps = {
-  user: { displayName: string | null; username: string };
+  user: {
+    displayName: string | null;
+    username: string;
+    avatarUrl?: string | null;
+  };
   subtitle?: string; // under the name; @username if not given
 };
 
