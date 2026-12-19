@@ -1,6 +1,4 @@
 import type { AVATAR_SIZE_CLASSES } from '@/constants';
-import type { SearchUser } from '@/lib/types';
-import type { AppNotification } from '@chat/shared';
 
 // the Settings tab in the sidebar: one row that opens your profile
 // what the Settings tab has open on the right (null = nothing)
@@ -17,13 +15,3 @@ export type AvatarProps = {
 
 // what the sidebar shows: the chat list, notifications, or settings
 export type SidebarTab = 'chats' | 'activity' | 'settings';
-
-export type ActivityPanelProps = {
-  items: AppNotification[] | null; // null = still loading
-  freshIds: ReadonlySet<string>; // unread when Activity was opened: highlighted
-  hasMore: boolean; // there's a nextCursor: show "Load more"
-  onLoadMore: () => Promise<void>;
-  // who did it, if we know them (from the chat list); null = unknown
-  actorOf: (actorId: string) => SearchUser | null;
-  onOpen: (notification: AppNotification) => void; // a row was clicked
-};

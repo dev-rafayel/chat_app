@@ -10,17 +10,22 @@ import * as conversations from '../stores/conversations';
 import { isGroupChat } from '../conversations/chatList';
 import {
   openNotification,
+  rightPanelOf,
   setEditing,
   useNavigation,
 } from '../stores/navigation';
 import { onPresence } from '../stores/presence';
 import { clearTyping, onTyping } from '../stores/typing';
-import type { ChatEventContext } from './types';
+import { getMyId } from '../session';
+import * as notifications from '../stores/notifications';
+import { onSettingsChanged } from '../stores/notificationSettings';
+import { onPinEdited, onPinned, onUnpinned } from '../stores/pins';
 
 // One live event from ws-gateway: route it to every part of the page it
-// affects. A plain function, not a hook: it calls no hooks itself, it calls
-// the stores (lib/stores) and the functions the other hooks gave the page.
-export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
+// affects. A plain function, not a hook: it calls no hooks itself, it only
+// calls the stores (lib/stores).
+export function handleChatEvent(e: ServerEvent) {
+  const myId = getMyId();
   // debug: every live event (typing is skipped: one every few seconds)
   if (e.type !== 'typing') logger.debug('socket event', { type: e.type });
 
@@ -29,11 +34,11 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
       chat.forget(e.message.conversationId); // its prefetched page is old now
       chat.receive(e.message);
       const lookingAtIt =
-        ctx.chatOnScreen && e.message.conversationId === openId();
+        chatOnScreen() && e.message.conversationId === openId();
       // unread +1 only for someone else's message you're not looking at
       conversations.onMessage(
         e.message,
-        e.message.authorId !== ctx.myId && !lookingAtIt,
+        e.message.authorId !== myId && !lookingAtIt,
       );
       // they sent it: stopped typing (in that chat)
       clearTyping(e.message.conversationId, e.message.authorId);
@@ -44,7 +49,7 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
       chat.forget(e.message.conversationId);
       chat.applyEdit(e.message);
       conversations.onMessageUpdated(e.message);
-      ctx.pins.onEdited(e.message); // a pinned one shows the new text
+      onPinEdited(e.message); // a pinned one shows the new text
       return;
 
     case 'message.deleted':
@@ -54,16 +59,16 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
         setEditing(null);
       chat.applyDelete(e.messageId);
       conversations.onMessageDeleted(e.conversationId, e.messageId);
-      ctx.pins.onDeleted(e.conversationId, e.messageId); // its pin is gone
+      onUnpinned(e.conversationId, e.messageId); // its pin is gone
       return;
 
     // pins of the open chat (the "pinned" line comes as message.new)
     case 'message.pinned':
-      ctx.pins.onPinned(e.conversationId, e.pin);
+      onPinned(e.conversationId, e.pin);
       return;
 
     case 'message.unpinned':
-      ctx.pins.onUnpinned(e.conversationId, e.messageId);
+      onUnpinned(e.conversationId, e.messageId);
       return;
 
     case 'message.reactions':
@@ -109,22 +114,17 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
       return;
 
     case 'conversation.member_left':
-      if (!ctx.myId) return;
-      conversations.onMemberLeft(
-        e.conversationId,
-        e.userId,
-        ctx.myId,
-        e.removed,
-      );
+      if (!myId) return;
+      conversations.onMemberLeft(e.conversationId, e.userId, myId, e.removed);
       // you left (maybe in another tab): close it if it's open here. Removed
       // by the admin: it stays open, read-only (the list says so once it's
       // fetched again)
-      if (e.userId === ctx.myId && !e.removed) chat.close(e.conversationId);
+      if (e.userId === myId && !e.removed) chat.close(e.conversationId);
       return;
 
     // Settings → Notifications changed in another tab
     case 'notification.settings':
-      ctx.notificationSettings.onChanged(e.settings);
+      onSettingsChanged(e.settings);
       return;
 
     // you muted / unmuted a chat in another tab
@@ -139,14 +139,14 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
     case 'notification.new': {
       // the Activity badge always counts it; the pop-up only when you're
       // not looking at this tab
-      ctx.notifications.onNew(e.notification);
+      notifications.onNew(e.notification);
       const n = e.notification;
       const device = readDeviceSettings(); // this browser's settings
-      const looking = ctx.pageVisible && document.hasFocus();
+      const looking = pageVisible() && document.hasFocus();
 
       // the sound: not for the chat you're reading right now
       const reading =
-        looking && ctx.chatOnScreen && openId() === n.conversationId;
+        looking && chatOnScreen() && openId() === n.conversationId;
       const group = isGroupChat(
         conversations.useConversationsStore.getState().items,
         n.conversationId,
@@ -178,15 +178,15 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
     }
 
     case 'notification.removed':
-      ctx.notifications.onRemoved(e.notificationId, e.wasUnread);
+      notifications.onRemoved(e.notificationId, e.wasUnread);
       return;
 
     case 'notification.read':
-      ctx.notifications.onReadElsewhere(e.upTo, e.unreadCount);
+      notifications.onReadElsewhere(e.upTo, e.unreadCount);
       return;
 
     case 'notification.chat_read':
-      ctx.notifications.onChatRead(
+      notifications.onChatRead(
         e.conversationId,
         e.upToMessageId,
         e.unreadCount,
@@ -207,6 +207,11 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
   }
 }
 
+// the browser tab is visible; and the open chat with it (no Settings panel
+// covering it)
+const pageVisible = () => document.visibilityState === 'visible';
+const chatOnScreen = () =>
+  pageVisible() && !rightPanelOf(useNavigation.getState());
 // the open chat, if it's saved
 const openId = () => chat.useChatStore.getState().active?.conversation?.id;
 

@@ -6,7 +6,13 @@ import { notificationAction } from '@/lib/notifications/notificationText';
 import { nameOrSomeone } from '@/lib/users';
 import { Avatar } from '../common/Avatar';
 import { BellIcon } from '../icons/BellIcon';
-import type { ActivityPanelProps } from '../types';
+import { useShallow } from 'zustand/react/shallow';
+import { useConversationsStore } from '@/lib/stores/conversations';
+import { openNotification } from '@/lib/stores/navigation';
+import {
+  loadMoreNotifications,
+  useNotificationsStore,
+} from '@/lib/stores/notifications';
 
 // "now", "5m", "3h", "Mon", "Dec 2": short, like Slack's Activity
 function timeAgo(iso: string): string {
@@ -22,19 +28,17 @@ function timeAgo(iso: string): string {
 
 // The Activity tab: everything that happened to you, newest first.
 // Unread rows are highlighted with a dot; a click opens that chat.
-export function ActivityPanel({
-  items,
-  freshIds,
-  hasMore,
-  onLoadMore,
-  actorOf,
-  onOpen,
-}: ActivityPanelProps) {
+export function ActivityPanel() {
+  const { items, freshIds, nextCursor } = useNotificationsStore(
+    useShallow((s) => s),
+  );
+  // who did it, if the chat list knows them; null = unknown
+  const people = useConversationsStore((s) => s.people);
   const [loadingMore, setLoadingMore] = useState(false);
 
   async function loadMore() {
     setLoadingMore(true);
-    await onLoadMore(); // logs its own errors, never throws
+    await loadMoreNotifications(); // logs its own errors, never throws
     setLoadingMore(false);
   }
 
@@ -59,7 +63,7 @@ export function ActivityPanel({
       ) : (
         <ul className="flex flex-col gap-0.5">
           {items.map((n) => {
-            const actor = actorOf(n.actorId);
+            const actor = people.get(n.actorId) ?? null;
             const name = nameOrSomeone(actor);
             // unread now, or unread when you opened Activity this time
             const unread = n.readAt === null || freshIds.has(n.id);
@@ -67,7 +71,7 @@ export function ActivityPanel({
               <li key={n.id}>
                 <button
                   type="button"
-                  onClick={() => onOpen(n)}
+                  onClick={() => openNotification(n)}
                   className={`flex w-full cursor-pointer items-start gap-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-zinc-100 ${
                     unread ? 'bg-indigo-50/70' : ''
                   }`}
@@ -126,7 +130,7 @@ export function ActivityPanel({
       {/* the next page on its way: a few fake rows where it will appear */}
       {loadingMore && <ActivityListSkeleton rows={3} />}
 
-      {items !== null && hasMore && (
+      {items !== null && nextCursor !== null && (
         <button
           type="button"
           onClick={loadMore}

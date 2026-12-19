@@ -1,3 +1,8 @@
+import { useShallow } from 'zustand/react/shallow';
+import {
+  changeNotificationSetting,
+  useNotificationSettingsStore,
+} from '@/lib/stores/notificationSettings';
 import { mutedChatsOf } from '@/lib/conversations/chatList';
 import { setMuted, useConversationsStore } from '@/lib/stores/conversations';
 import { openFavorite, setSettingsView } from '@/lib/stores/navigation';
@@ -16,9 +21,11 @@ export function SettingsContent({
   accessToken,
   onLogout,
   favoritePeople,
-  notificationSettings,
 }: SettingsContentProps) {
   const items = useConversationsStore((s) => s.items);
+  const notificationSettings = useNotificationSettingsStore(
+    useShallow((s) => s),
+  );
   const onClose = () => setSettingsView(null);
   switch (view) {
     case 'profile':
@@ -43,9 +50,7 @@ export function SettingsContent({
         <NotificationsPanel
           settings={notificationSettings.settings}
           error={notificationSettings.error}
-          onChange={(key, value) =>
-            void notificationSettings.change(key, value)
-          }
+          onChange={(key, value) => void changeNotificationSetting(key, value)}
           mutedChats={mutedChatsOf(items)}
           onUnmute={(id) => void setMuted(id, false)}
           onClose={onClose}

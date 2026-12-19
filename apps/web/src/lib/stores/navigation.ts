@@ -7,6 +7,7 @@ import type {
   SearchUser,
 } from '@/lib/types';
 import * as chat from './chat';
+import { openActivity } from './notifications';
 import { useConversationsStore } from './conversations';
 import type { Editing } from './types';
 
@@ -32,6 +33,11 @@ export const useNavigation = create(() => initial);
 const set = useNavigation.setState;
 
 export const setTab = (tab: SidebarTab) => set({ tab });
+// a tab was clicked. Opening Activity marks what it shows as read, like Slack
+export function changeTab(tab: SidebarTab) {
+  setTab(tab);
+  if (tab === 'activity') void openActivity();
+}
 export const setNewChatOpen = (open: boolean) =>
   set(
     open ? { newChatOpen: true, newGroupOpen: false } : { newChatOpen: false },
@@ -51,8 +57,9 @@ export const setEditing = (editing: Editing) => set({ editing });
 export const resetNavigation = () => set(initial);
 
 // a Settings panel replaces the chat on the right (only on the Settings tab)
-export const useRightPanel = () =>
-  useNavigation((s) => (s.tab === 'settings' ? s.settingsView : null));
+export const rightPanelOf = (s: typeof initial) =>
+  s.tab === 'settings' ? s.settingsView : null;
+export const useRightPanel = () => useNavigation(rightPanelOf);
 
 // ---- the ways to open a chat
 

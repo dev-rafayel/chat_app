@@ -2,7 +2,6 @@
 import type { Profile, SearchUser, User } from '@/lib/types';
 import type { NotificationSettings } from '@chat/shared';
 import type { SettingsView } from '../types';
-import type { useNotificationSettings } from '@/lib/hooks/settings/useNotificationSettings';
 
 // Settings → Privacy → Blocked
 export type BlockedListProps = {
@@ -120,8 +119,4 @@ export type SettingsContentProps = {
   accessToken: string;
   onLogout: () => void;
   favoritePeople: SearchUser[];
-  notificationSettings: Pick<
-    ReturnType<typeof useNotificationSettings>,
-    'settings' | 'error' | 'change'
-  >;
 };

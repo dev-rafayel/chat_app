@@ -1,4 +1,5 @@
 // Types used only by the groups components
+import type { groupActions } from '@/lib/conversations/groupActions';
 import type { GroupConversation, SearchUser } from '@/lib/types';
 
 export type NewGroupPanelProps = {
@@ -35,15 +36,35 @@ export type GroupInfoModalProps = {
   onOpenUser: (userId: string) => void; // a member was clicked
   // under a member's name: online / last seen … / @username if unknown
   statusOf: (person: SearchUser) => string;
-  // admins only (conversation.adminIds has myId); all throw on failure
-  onAddMembers: (userIds: string[]) => Promise<void>;
-  onRemoveMember: (userId: string) => Promise<void>;
-  onMakeAdmin: (userId: string) => Promise<void>; // one more admin
-  onDismissAdmin: (userId: string) => Promise<void>; // one admin fewer
-  onRename: (title: string) => Promise<void>; // admins only; throws on failure
-  // admins only; throw on failure. The file is the one picked, not shrunk yet
-  onChangePhoto: (file: File) => Promise<void>;
-  onRemovePhoto: () => Promise<void>;
-  onLeave: () => Promise<void>; // "Leave group" (after it confirms); throws on failure
-  onClose: () => void; // ×, Escape, or a click outside
 };
+
+// runs one save in the group info dialog: "Saving…" on `what` meanwhile,
+// `failText` (or the server's reason) if it fails. true = saved
+export type RunSave = (
+  what: string,
+  action: () => Promise<void>,
+  failText: string,
+) => Promise<boolean>;
+
+// what each part of the group info dialog gets from it
+export type GroupInfoPartProps = {
+  conversation: GroupConversation;
+  isAdmin: boolean; // conversation.adminIds has you
+  busy: string | null; // what's being saved now (one thing at a time)
+  run: RunSave;
+  clearError: () => void; // a new attempt starts: hide the last error
+  actions: ReturnType<typeof groupActions>; // the server calls; all throw
+};
+
+export type GroupProfileProps = GroupInfoPartProps;
+
+export type GroupMembersProps = GroupInfoPartProps &
+  Pick<GroupInfoModalProps, 'people' | 'myId' | 'onOpenUser' | 'statusOf'> & {
+    onAdd: () => void; // "Add members" was clicked
+  };
+
+export type AddMembersProps = GroupInfoPartProps &
+  Pick<GroupInfoModalProps, 'myId' | 'contacts'> & {
+    onDone: () => void; // added: back to the info
+    error: string | null; // the dialog's last error, shown above Add
+  };

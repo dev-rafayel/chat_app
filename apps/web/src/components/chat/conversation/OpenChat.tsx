@@ -5,6 +5,7 @@ import { useShallow } from 'zustand/react/shallow';
 import * as chat from '@/lib/stores/chat';
 import { useChatStore } from '@/lib/stores/chat';
 import { focus, setEditing, useNavigation } from '@/lib/stores/navigation';
+import { pin, unpin, usePinnedIn } from '@/lib/stores/pins';
 import { deleteRemovedGroup } from '@/lib/conversations/groupActions';
 import type { UiMessage } from '@/lib/types';
 import { BlockedBar } from './BlockedBar';
@@ -24,7 +25,6 @@ export function OpenChat({
   conversationId,
   header,
   search,
-  pins,
   personName,
   usernameOf,
   authorName,
@@ -34,6 +34,7 @@ export function OpenChat({
   blockedUserId,
   onTyping,
 }: OpenChatProps) {
+  const pins = usePinnedIn(conversationId);
   const editing = useNavigation((s) => s.editing);
   const focusMessageId = useNavigation((s) => s.focusMessageId);
   const { messages, loadingHistory, nextCursor, loadingOlder } = useChatStore(
@@ -57,7 +58,7 @@ export function OpenChat({
     setReplying({ chatId: conversationId, messageId: message.id });
   }
 
-  const pinnedIds = new Set(pins.pins.map((p) => p.message.id));
+  const pinnedIds = new Set(pins.map((p) => p.message.id));
 
   return (
     <>
@@ -78,11 +79,11 @@ export function OpenChat({
       )}
       <PinnedBar
         // a new pin: start again at the newest
-        key={pins.pins[0]?.message.id ?? 'none'}
-        pins={pins.pins}
+        key={pins[0]?.message.id ?? 'none'}
+        pins={pins}
         personName={personName}
         onOpen={focus}
-        onUnpin={removed ? undefined : pins.unpin}
+        onUnpin={removed ? undefined : unpin}
       />
       <MessageList
         messages={messages}
@@ -106,8 +107,8 @@ export function OpenChat({
         onReact={chat.react}
         onReply={startReply}
         pinnedIds={pinnedIds}
-        onPin={pins.pin}
-        onUnpin={pins.unpin}
+        onPin={pin}
+        onUnpin={unpin}
         onOpenQuote={focus}
         personName={personName}
         usernameOf={usernameOf}

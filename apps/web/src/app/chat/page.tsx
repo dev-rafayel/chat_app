@@ -14,14 +14,10 @@ import { useRequireAuth } from '@/lib/hooks/auth/useRequireAuth';
 import { useMarkRead } from '@/lib/hooks/conversation/useMarkRead';
 import { useMessageSearch } from '@/lib/hooks/conversation/useMessageSearch';
 import { useMissingNames } from '@/lib/hooks/conversation/useMissingNames';
-import { usePins } from '@/lib/hooks/conversation/usePins';
-import { useNotifications } from '@/lib/hooks/activity/useNotifications';
-import { useNotificationSettings } from '@/lib/hooks/settings/useNotificationSettings';
 import { useWelcomeScreen } from '@/lib/hooks/settings/useWelcomeScreen';
 import { useChatPeople } from '@/lib/hooks/people/useChatPeople';
 import { useLiveEvents } from '@/lib/hooks/realtime/useLiveEvents';
 import { useVisible } from '@/lib/hooks/common/useVisible';
-import { groupActions } from '@/lib/conversations/groupActions';
 import { resetChat, useChatStore } from '@/lib/stores/chat';
 import {
   loadPeople,
@@ -32,13 +28,20 @@ import {
 } from '@/lib/stores/conversations';
 import {
   focus,
-  openNotification,
   resetNavigation,
   setInfoFor,
-  setTab,
   useNavigation,
   useRightPanel,
 } from '@/lib/stores/navigation';
+import {
+  loadUnreadCount,
+  resetNotifications,
+} from '@/lib/stores/notifications';
+import {
+  loadNotificationSettings,
+  resetNotificationSettings,
+} from '@/lib/stores/notificationSettings';
+import { resetPins } from '@/lib/stores/pins';
 import { blocks, favorites } from '@/lib/stores/people';
 import { resetPresence, usePresence } from '@/lib/stores/presence';
 import { notifyTyping, resetTyping, useTypingIn } from '@/lib/stores/typing';
@@ -46,7 +49,6 @@ import {
   contactsOf,
   favoritePeopleOf,
   findListed,
-  unreadChatsCount,
 } from '@/lib/conversations/chatList';
 import { userPagePath } from '@/constants';
 
@@ -56,7 +58,6 @@ import { userPagePath } from '@/constants';
 // what's worked out from several of them, and the hooks still tied to it
 export default function ChatPage() {
   const { user, accessToken, loading, logout } = useRequireAuth();
-  const myId = user?.id;
   const router = useRouter();
   const welcome = useWelcomeScreen(user);
   useStoresForLogin(accessToken);
@@ -68,13 +69,8 @@ export default function ChatPage() {
   const favoriteIds = favorites.useIds();
   const blockedIds = blocks.useIds();
   const presence = usePresence();
-  const notifications = useNotifications(accessToken);
-  // Settings → Notifications: the account's switches (the device's are in
-  // lib/notifications/deviceSettings)
-  const notificationSettings = useNotificationSettings(accessToken);
   const openId = active?.conversation?.id;
   const typingIn = useTypingIn(openId); // ids of who is typing there
-  const pins = usePins(accessToken, openId); // the open chat's pinned bar
 
   // the open chat as the list has it now (members change when the list
   // reloads); for a group, the copy from when it was opened until then
@@ -114,20 +110,11 @@ export default function ChatPage() {
   useMissingNames(isGroup, messages, people, loadPeople);
 
   // ---- live events
-  const { sendEvent } = useLiveEvents({
-    accessToken,
-    myId,
-    chatOnScreen,
-    visible,
-    pins,
-    notifications,
-    notificationSettings,
-    watchIds: [
-      ...(active?.type === 'direct' ? [active.user.id] : []),
-      // the open group info: online / last seen under each member
-      ...(groupInfo?.memberIds ?? []),
-    ],
-  });
+  const { sendEvent } = useLiveEvents(accessToken, [
+    ...(active?.type === 'direct' ? [active.user.id] : []),
+    // the open group info: online / last seen under each member
+    ...(groupInfo?.memberIds ?? []),
+  ]);
 
   const header = chatHeaderProps({
     active,
@@ -157,24 +144,7 @@ export default function ChatPage() {
       <Sidebar
         user={user}
         onLogout={logout}
-        // opening Activity (tab or bell) marks what it shows as read, like Slack
-        onTabChange={(tab) => {
-          setTab(tab);
-          if (tab === 'activity') void notifications.open();
-        }}
-        counts={{
-          chats: unreadChatsCount(items),
-          activity: notifications.unreadCount,
-        }}
         favoritesCount={favoritePeople.length}
-        activity={{
-          items: notifications.items,
-          freshIds: notifications.freshIds,
-          hasMore: notifications.nextCursor !== null,
-          onLoadMore: notifications.loadMore,
-          actorOf: who.actorOf,
-          onOpen: openNotification,
-        }}
         contacts={contacts}
       />
 
@@ -186,7 +156,6 @@ export default function ChatPage() {
             accessToken={accessToken}
             onLogout={logout}
             favoritePeople={favoritePeople}
-            notificationSettings={notificationSettings}
           />
         ) : active && header ? (
           <OpenChat
@@ -194,7 +163,6 @@ export default function ChatPage() {
             conversationId={openId}
             header={header}
             search={search}
-            pins={pins}
             personName={who.personName}
             usernameOf={isGroup ? who.usernameOf : undefined}
             authorName={isGroup ? who.nameById : undefined}
@@ -227,8 +195,6 @@ export default function ChatPage() {
           contacts={contacts}
           onOpenUser={(userId) => router.push(userPagePath(userId))}
           statusOf={who.statusOf}
-          {...groupActions(groupInfo.id)}
-          onClose={() => setInfoFor(null)}
         />
       )}
     </div>
@@ -244,6 +210,8 @@ function useStoresForLogin(accessToken: string | null) {
     void refreshConversations();
     void favorites.load(accessToken);
     void blocks.load(accessToken);
+    void loadUnreadCount(accessToken);
+    void loadNotificationSettings(accessToken);
   }, [accessToken]);
   useEffect(
     () => () => {
@@ -254,6 +222,9 @@ function useStoresForLogin(accessToken: string | null) {
       resetTyping();
       favorites.reset();
       blocks.reset();
+      resetPins();
+      resetNotifications();
+      resetNotificationSettings();
     },
     [],
   );

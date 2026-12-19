@@ -2,7 +2,6 @@
 import type { Conversation, GroupConversation, UiMessage } from '@/lib/types';
 import type { ActiveChat } from '@/lib/stores/types';
 import type { useMessageSearch } from '@/lib/hooks/conversation/useMessageSearch';
-import type { usePins } from '@/lib/hooks/conversation/usePins';
 import type { PinnedMessage, ReplyPreview } from '@chat/shared';
 import type { AvatarProps } from '../types';
 import type { Mentionable } from '@/lib/types';
@@ -175,7 +174,6 @@ export type OpenChatProps = {
   conversationId: string | undefined; // undefined: a direct chat not saved yet
   header: ChatHeaderProps;
   search: ReturnType<typeof useMessageSearch>;
-  pins: Pick<ReturnType<typeof usePins>, 'pins' | 'pin' | 'unpin'>;
   personName: (userId: string) => string; // "You" for me
   // groups only (undefined in a direct chat)
   usernameOf?: (userId: string) => string | null; // to mark @mentions
@@ -185,4 +183,21 @@ export type OpenChatProps = {
   removed: boolean; // a group you were removed from: read-only
   blockedUserId: string | null; // a direct chat with someone you blocked
   onTyping: () => void;
+};
+
+// one row of MessageList: the message, the one above it (a group shows the
+// author's name only above the first of their messages in a row), and the
+// list's props that rows use
+export type MessageItemProps = Omit<
+  MessageListProps,
+  | 'messages'
+  | 'hasOlder'
+  | 'loadingOlder'
+  | 'onLoadOlder'
+  | 'focusId'
+  | 'onFocused'
+  | 'loading'
+> & {
+  message: UiMessage;
+  prev: UiMessage | undefined;
 };

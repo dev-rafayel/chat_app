@@ -1,8 +1,5 @@
 // Constants used only by the conversation components
 
-// how close to the top (px) counts as "scrolled up far enough to load more"
-export const LOAD_OLDER_AT = 120;
-
 // @mention suggestions shown at once above the message input
 export const MENTION_SUGGESTIONS_MAX = 6;
 

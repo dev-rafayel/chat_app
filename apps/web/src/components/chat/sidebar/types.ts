@@ -1,6 +1,6 @@
 // Types used only by the sidebar components
 import type { ConversationItem, SearchUser, User } from '@/lib/types';
-import type { SidebarTab, ActivityPanelProps } from '../types';
+import type { SidebarTab } from '../types';
 
 export type ChatSearchProps = {
   query: string;
@@ -55,10 +55,7 @@ export type SidebarTabsProps = {
 export type SidebarProps = {
   user: User;
   onLogout: () => void;
-  onTabChange: (tab: SidebarTab) => void;
-  counts: SidebarTabsProps['counts'];
   favoritesCount: number; // shown on the Settings → Favorites row
-  activity: ActivityPanelProps; // passed straight to the Activity tab
   contacts: SearchUser[]; // who "New group" can pick (see the page)
 };
 

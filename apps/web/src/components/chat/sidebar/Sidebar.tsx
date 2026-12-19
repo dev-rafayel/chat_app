@@ -5,7 +5,10 @@ import { useShallow } from 'zustand/react/shallow';
 import * as chat from '@/lib/stores/chat';
 import { useChatStore } from '@/lib/stores/chat';
 import { useConversationsStore } from '@/lib/stores/conversations';
+import { unreadChatsCount } from '@/lib/conversations/chatList';
+import { useNotificationsStore } from '@/lib/stores/notifications';
 import {
+  changeTab,
   openItem,
   openNewGroup,
   prefetchItem,
@@ -34,10 +37,7 @@ import { ChatFilters } from './ChatFilters';
 export function Sidebar({
   user,
   onLogout,
-  onTabChange,
-  counts,
   favoritesCount,
-  activity,
   contacts,
 }: SidebarProps) {
   const { tab, newChatOpen, newGroupOpen } = useNavigation(
@@ -48,6 +48,7 @@ export function Sidebar({
     useShallow((s) => ({ ...s, loading: s.items === null && !s.error })),
   );
   const { active, openError } = useChatStore(useShallow((s) => s));
+  const unreadActivity = useNotificationsStore((s) => s.unreadCount);
   // the chat search text: filters the loaded chat list, nothing is fetched
   const [query, setQuery] = useState('');
   const searching = query.trim() !== '';
@@ -79,7 +80,7 @@ export function Sidebar({
         <SettingsPanel user={user} favoritesCount={favoritesCount} />
       ) : tab === 'activity' ? (
         <div className="flex-1 overflow-y-auto p-3">
-          <ActivityPanel {...activity} />
+          <ActivityPanel />
         </div>
       ) : newGroupOpen ? (
         <div className="flex-1 overflow-y-auto p-3">
@@ -135,7 +136,11 @@ export function Sidebar({
           </div>
         </div>
       )}
-      <SidebarTabs active={tab} onChange={onTabChange} counts={counts} />
+      <SidebarTabs
+        active={tab}
+        onChange={changeTab}
+        counts={{ chats: unreadChatsCount(items), activity: unreadActivity }}
+      />
     </aside>
   );
 }
