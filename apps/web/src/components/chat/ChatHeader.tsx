@@ -29,15 +29,32 @@ export function ChatHeader({
     if (blocked || window.confirm(BLOCK_CONFIRM_TEXT)) onToggleBlock?.();
   }
 
+  // the photo, the name and the status line under it
+  const who = (
+    <>
+      <Avatar name={title} size="sm" {...avatar} />
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate text-sm font-semibold">{title}</span>
+        <span className="truncate text-xs text-zinc-500">{status}</span>
+      </span>
+    </>
+  );
+
   return (
     <header className="flex items-center justify-between border-b border-zinc-200 bg-white px-6 py-3">
-      <span className="flex min-w-0 items-center gap-3">
-        <Avatar name={title} size="sm" {...avatar} />
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate text-sm font-semibold">{title}</span>
-          <span className="truncate text-xs text-zinc-500">{status}</span>
-        </span>
-      </span>
+      {onToggleInfo ? (
+        // groups: the photo and name open the group's info, like ⓘ
+        <button
+          type="button"
+          onClick={onToggleInfo}
+          title="Group info"
+          className="-my-1 -ml-2 flex min-w-0 cursor-pointer items-center gap-3 rounded-lg py-1 pr-3 pl-2 text-left hover:bg-zinc-100"
+        >
+          {who}
+        </button>
+      ) : (
+        <span className="flex min-w-0 items-center gap-3">{who}</span>
+      )}
       <span className="flex items-center">
         {/* any saved chat: search in its messages */}
         {onToggleSearch && (
