@@ -1,6 +1,5 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import type { ChatMessage, MessageReaction, MessagesPage } from '@chat/shared';
-import { PREFETCH_CACHE_MAX, PREFETCH_TTL_MS } from '@/constants';
 import {
   deleteMessage,
   editMessage,
@@ -12,20 +11,11 @@ import {
 } from '@/lib/api';
 import { ApiError } from '@/lib/apiError';
 import { errorContext, logger } from '@/lib/logger';
-import { messagesReducer, pageConnects } from '@/lib/messagesReducer';
-import type {
-  ActiveChat,
-  DirectConversation,
-  GroupConversation,
-  SearchUser,
-  UiMessage,
-} from '@/lib/types';
+import { messagesReducer, pageConnects } from '@/lib/messages/messagesReducer';
+import type { GroupConversation, SearchUser, UiMessage } from '@/lib/types';
 import { nameOf } from '@/lib/users';
-
-// where a message goes: a person (the first message of a direct chat,
-// which creates it), or a chat that exists (every group, and a direct chat
-// after its first message)
-type SendTarget = { toUserId: string } | { conversationId: string };
+import type { ActiveChat, SendTarget, DirectConversation } from './types';
+import { PREFETCH_TTL_MS, PREFETCH_CACHE_MAX } from './constants';
 
 function targetOf(active: ActiveChat): SendTarget {
   // checking `type` first: TypeScript narrows a union by its `type`, not by

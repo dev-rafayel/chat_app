@@ -1,4 +1,4 @@
-import { logger } from './logger';
+import { logger } from '../logger';
 import type { PopupOptions } from './types';
 
 export function notificationSupported(): boolean {

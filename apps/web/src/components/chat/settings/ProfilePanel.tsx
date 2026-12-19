@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { getProfile, removeAvatar, uploadAvatar } from '@/lib/api';
-import { squarePhoto } from '@/lib/avatarPhoto';
+import { squarePhoto } from '@/lib/avatar/avatarPhoto';
 import { updateSessionUser } from '@/lib/session';
 import { getErrorMessage } from '@/lib/formErrors';
 import { nameOf } from '@/lib/users';

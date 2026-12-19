@@ -1,8 +1,8 @@
 import {
-  DEFAULT_RECENT_EMOJIS,
   RECENT_EMOJIS_KEY,
+  DEFAULT_RECENT_EMOJIS,
   RECENT_EMOJIS_MAX,
-} from '@/constants';
+} from './constants';
 
 // The emoji you reacted with last, kept in localStorage (per browser),
 // newest first. Topped up with defaults so the row is always full.

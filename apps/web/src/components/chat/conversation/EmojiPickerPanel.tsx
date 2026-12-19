@@ -2,8 +2,8 @@
 
 import { type MouseEvent, useEffect, useRef, useState } from 'react';
 import { EmojiPicker, type EmojiPickerListComponents } from 'frimousse';
-import { getRecentEmojis, rememberEmoji } from '@/lib/recentEmojis';
-import { skinToneVariations } from '@/lib/skinTones';
+import { getRecentEmojis, rememberEmoji } from '@/lib/emoji/recentEmojis';
+import { skinToneVariations } from '@/lib/emoji/skinTones';
 import type { EmojiPickerPanelProps, ToneBar } from './types';
 import { TONE_BAR_WIDTH, TONE_BAR_HEIGHT, PICKER_HEIGHT } from './constants';
 

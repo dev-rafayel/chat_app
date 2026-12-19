@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ActivityListSkeleton } from './ActivityListSkeleton';
-import { notificationAction } from '@/lib/notificationText';
+import { notificationAction } from '@/lib/notifications/notificationText';
 import { nameOf } from '@/lib/users';
 import { Avatar } from '../common/Avatar';
 import { BellIcon } from '../icons/BellIcon';

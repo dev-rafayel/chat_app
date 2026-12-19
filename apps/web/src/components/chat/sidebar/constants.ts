@@ -2,7 +2,8 @@
 
 // Prefetching a chat's messages before it's clicked (see useChat.prefetch):
 // how long the pointer must rest on a row first (sweeping across the list
-// fetches nothing). How long a page stays usable is in src/constants.ts
+// fetches nothing). How long a page stays usable: PREFETCH_TTL_MS in
+// lib/hooks/conversation/constants.ts
 export const PREFETCH_HOVER_MS = 100;
 
 // Chips above the chat list, in this order

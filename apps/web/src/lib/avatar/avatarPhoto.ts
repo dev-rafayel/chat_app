@@ -1,10 +1,10 @@
 import {
+  AVATAR_UPLOAD_QUALITY,
   AVATAR_PICK_MAX_BYTES,
   AVATAR_PICK_TOO_BIG,
   AVATAR_PICK_UNREADABLE,
   AVATAR_UPLOAD_PX,
-  AVATAR_UPLOAD_QUALITY,
-} from '@/constants';
+} from './constants';
 
 // the picked file can't be used: its message is meant for the user
 export class PhotoPickError extends Error {}

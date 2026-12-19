@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef } from 'react';
-import { groupLineText } from '@/lib/messages';
+import { groupLineText } from '@/lib/messages/messages';
 import { MessageListSkeleton } from './MessageListSkeleton';
 import type { MessageListProps, QuoteProps, MessageTextProps } from './types';
 import { LOAD_OLDER_AT, MESSAGE_REJECTED_TEXT } from './constants';
-import { splitMentions } from '@/lib/mentions';
-import { splitMatches } from '@/lib/search';
+import { splitMentions } from '@/lib/messages/mentions';
+import { splitMatches } from '@/lib/messages/search';
 import { ReactionChips, ReactionPicker } from './MessageReactions';
-import { emojiOnlySize } from '@/lib/emojiOnly';
+import { emojiOnlySize } from '@/lib/emoji/emojiOnly';
 
 function formatTime(iso: string) {
   return new Date(iso).toLocaleTimeString([], {

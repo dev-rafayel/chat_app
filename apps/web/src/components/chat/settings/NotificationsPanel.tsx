@@ -5,13 +5,13 @@ import type { NotificationSettings } from '@chat/shared';
 import {
   setDeviceSetting,
   useDeviceSettings,
-  type DeviceSettings,
-} from '@/lib/deviceSettings';
-import { playNotificationSound } from '@/lib/notificationSound';
+} from '@/lib/notifications/deviceSettings';
+import { playNotificationSound } from '@/lib/notifications/notificationSound';
 import { BellIcon } from '../icons/BellIcon';
 import { PanelHeader } from './PanelHeader';
 import { Toggle } from './Toggle';
 import type { NotificationsPanelProps, SettingRowProps } from './types';
+import type { DeviceSettings } from '@/lib/types';
 
 // Settings → Notifications, on the right side. Two kinds of switches:
 // - account (saved on the server, every device): show notifications,

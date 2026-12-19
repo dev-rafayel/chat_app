@@ -1,42 +1,27 @@
 import { useSyncExternalStore } from 'react';
-
-// Settings → Notifications that belong to THIS device (browser), not the
-// account: whether a notification plays a sound, and whether pop-ups show
-// the message text. Kept in localStorage; every tab of this browser sees a
-// change (the storage event)
-export type DeviceSettings = {
-  directSound: boolean;
-  groupSound: boolean;
-  showPreview: boolean; // the pop-up shows the text (off: "New message")
-};
-
-const KEY = 'chat.notifications.device';
-const DEFAULTS: DeviceSettings = {
-  directSound: true,
-  groupSound: true,
-  showPreview: true,
-};
+import type { DeviceSettings } from '@/lib/types';
+import { DEFAULT_DEVICE_SETTINGS, DEVICE_SETTINGS_KEY } from './constants';
 
 // the last stored text and what it parsed to: the same object until it
 // changes (useSyncExternalStore needs that, or it re-renders forever)
 let cachedRaw: string | null | undefined;
-let cached: DeviceSettings = DEFAULTS;
+let cached: DeviceSettings = DEFAULT_DEVICE_SETTINGS;
 
 // The current settings. Also usable outside React (the pop-up code)
 export function readDeviceSettings(): DeviceSettings {
-  if (typeof window === 'undefined') return DEFAULTS; // server render
+  if (typeof window === 'undefined') return DEFAULT_DEVICE_SETTINGS; // server render
   let raw: string | null = null;
   try {
-    raw = localStorage.getItem(KEY);
+    raw = localStorage.getItem(DEVICE_SETTINGS_KEY);
   } catch {
-    return DEFAULTS; // storage blocked (e.g. some private modes)
+    return DEFAULT_DEVICE_SETTINGS; // storage blocked (e.g. some private modes)
   }
   if (raw !== cachedRaw) {
     cachedRaw = raw;
     try {
-      cached = { ...DEFAULTS, ...(raw ? JSON.parse(raw) : {}) };
+      cached = { ...DEFAULT_DEVICE_SETTINGS, ...(raw ? JSON.parse(raw) : {}) };
     } catch {
-      cached = DEFAULTS; // broken value: start over
+      cached = DEFAULT_DEVICE_SETTINGS; // broken value: start over
     }
   }
   return cached;
@@ -48,7 +33,7 @@ function subscribe(onChange: () => void) {
   listeners.add(onChange);
   // another tab changed it
   const onStorage = (e: StorageEvent) => {
-    if (e.key === KEY) onChange();
+    if (e.key === DEVICE_SETTINGS_KEY) onChange();
   };
   window.addEventListener('storage', onStorage);
   return () => {
@@ -60,7 +45,7 @@ function subscribe(onChange: () => void) {
 export function setDeviceSetting(key: keyof DeviceSettings, value: boolean) {
   try {
     localStorage.setItem(
-      KEY,
+      DEVICE_SETTINGS_KEY,
       JSON.stringify({ ...readDeviceSettings(), [key]: value }),
     );
   } catch {
@@ -71,5 +56,9 @@ export function setDeviceSetting(key: keyof DeviceSettings, value: boolean) {
 
 // for components: re-renders when a setting changes (here or in another tab)
 export function useDeviceSettings(): DeviceSettings {
-  return useSyncExternalStore(subscribe, readDeviceSettings, () => DEFAULTS);
+  return useSyncExternalStore(
+    subscribe,
+    readDeviceSettings,
+    () => DEFAULT_DEVICE_SETTINGS,
+  );
 }

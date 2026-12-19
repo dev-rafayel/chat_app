@@ -14,7 +14,7 @@ import {
   REMOVED_BAR_TEXT,
 } from '@/constants';
 import { ApiError } from '@/lib/apiError';
-import { PhotoPickError } from '@/lib/avatarPhoto';
+import { PhotoPickError } from '@/lib/avatar/avatarPhoto';
 import { matchesSearch, nameOf } from '@/lib/users';
 import type { SearchUser } from '@/lib/types';
 import { Avatar } from '../common/Avatar';

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { detectCountry, formatPhone, splitCallingCode } from '@/lib/phone';
+import { detectCountry, formatPhone, splitCallingCode } from '@/lib/auth/phone';
 import { styles } from './styles';
 import type { PhoneFieldProps } from './types';
 

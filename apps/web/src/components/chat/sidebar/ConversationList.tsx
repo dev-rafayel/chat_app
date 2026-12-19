@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { ConversationItem } from '@/lib/types';
 import type { ConversationListProps } from './types';
 import { PREFETCH_HOVER_MS } from './constants';
-import { groupLineText } from '@/lib/messages';
+import { groupLineText } from '@/lib/messages/messages';
 import { ConversationListSkeleton } from './ConversationListSkeleton';
 import { nameOf } from '@/lib/users';
 import { BellIcon } from '../icons/BellIcon';

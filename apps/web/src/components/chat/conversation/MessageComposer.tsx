@@ -8,13 +8,10 @@ import {
 import { usePopover } from '@/lib/hooks/conversation/usePopover';
 import type { MessageComposerProps } from './types';
 import { MENTION_SUGGESTIONS_MAX } from './constants';
-import {
-  mentionAtCursor,
-  suggestMentions,
-  type Mentionable,
-} from '@/lib/mentions';
+import { mentionAtCursor, suggestMentions } from '@/lib/messages/mentions';
 import { EmojiPickerPanel } from './EmojiPickerPanel';
 import { SmileyIcon } from '../icons/SmileyIcon';
+import type { Mentionable } from '@/lib/types';
 
 export function MessageComposer({
   onSend,

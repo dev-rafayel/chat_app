@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 // types only from @chat/shared: a value import would make the browser bundle
 // the whole package (including server code like jsonwebtoken)
 import type { ClientEvent } from '@chat/shared';
-import { TYPING_SEND_EVERY_MS, TYPING_SHOW_MS } from '@/constants';
+import { TYPING_SHOW_MS, TYPING_SEND_EVERY_MS } from './constants';
 
 // who is typing where: "conversationId:userId" (in a group, several people
 // can type at once, and the same person can type in two chats)

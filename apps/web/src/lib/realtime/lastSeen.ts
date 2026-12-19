@@ -1,4 +1,4 @@
-import { LAST_SEEN_TIME_FORMAT } from '@/constants';
+import { LAST_SEEN_TIME_FORMAT } from './constants';
 
 // "last seen today at 14:05" / "yesterday at 14:05" / "Dec 3 at 14:05"
 // (in the viewer's language and time zone)

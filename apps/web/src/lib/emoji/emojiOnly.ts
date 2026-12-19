@@ -1,11 +1,11 @@
 import {
-  EMOJI_ONLY_MAX_LENGTH,
-  EMOJI_ONLY_SIZES,
-  GRAPHEMES,
-  MAX_EMOJI_ONLY,
-  PICTOGRAPH,
   SINGLE_EMOJI,
-} from '../constants';
+  PICTOGRAPH,
+  GRAPHEMES,
+  EMOJI_ONLY_MAX_LENGTH,
+  MAX_EMOJI_ONLY,
+  EMOJI_ONLY_SIZES,
+} from './constants';
 
 function isEmoji(char: string): boolean {
   return SINGLE_EMOJI ? SINGLE_EMOJI.test(char) : PICTOGRAPH.test(char);

@@ -1,13 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { errorContext, logger } from '../../logger';
-
-// the server calls behind one list of user ids (favorites, blocks)
-type UserIdSetApi = {
-  name: string; // for the logs
-  load: (token: string) => Promise<{ userIds: string[] }>;
-  add: (token: string, userId: string) => Promise<void>;
-  remove: (token: string, userId: string) => Promise<void>;
-};
+import type { UserIdSetApi } from './types';
 
 // A list of user ids saved on the server, as a Set: "is X in it?" is
 // ids.has(x), no search through a list.

@@ -4,14 +4,7 @@ import {
   getCountryCallingCode,
   type CountryCode,
 } from 'libphonenumber-js';
-
-// Several countries share some calling codes. While a number is too short to
-// tell which one it is, pick the one most people mean.
-const MAIN_COUNTRY: Record<string, CountryCode> = {
-  '1': 'US', // also Canada and ~20 Caribbean countries
-  '7': 'RU', // also Kazakhstan
-  '44': 'GB', // also Guernsey, Jersey, Isle of Man
-};
+import { MAIN_COUNTRY, CALLING_CODES } from './constants';
 
 // The country a number typed with "+" belongs to, as far as it can be told
 // yet ("+374" -> AM, "+1 416 555 2671" -> CA), or undefined (no "+", or the
@@ -57,9 +50,6 @@ export function formatPhone(phone: string, country: string): string {
   // only spacing may change: if digits were dropped (e.g. too long), keep it
   return digits(formatted) === digits(phone) ? formatted : phone;
 }
-
-// Every country calling code: "1", "7", "44", "374"…
-const CALLING_CODES = new Set(getCountries().map((c) => getCountryCallingCode(c)));
 
 // Calling codes are "prefix-free": no code is the start of another (there's
 // "1" so there's no "12…"; there's "374" so no "37" or "3"). So reading digits

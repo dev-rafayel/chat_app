@@ -1,13 +1,5 @@
-import { blockUser, getBlocks, unblockUser } from '../../api';
 import { useUserIdSet } from './useUserIdSet';
-
-// module-level: the same object every render (the load effect depends on it)
-const BLOCKS_API = {
-  name: 'blocks',
-  load: getBlocks,
-  add: blockUser,
-  remove: unblockUser,
-};
+import { BLOCKS_API } from './constants';
 
 // People you blocked. The server enforces it (no messages, no online
 // status, no typing between you); this only shows it.

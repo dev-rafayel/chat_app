@@ -1,13 +1,5 @@
-import { addFavorite, getFavorites, removeFavorite } from '../../api';
 import { useUserIdSet } from './useUserIdSet';
-
-// module-level: the same object every render (the load effect depends on it)
-const FAVORITES_API = {
-  name: 'favorites',
-  load: getFavorites,
-  add: addFavorite,
-  remove: removeFavorite,
-};
+import { FAVORITES_API } from './constants';
 
 // Your favorite people
 export function useFavorites(token: string | null) {

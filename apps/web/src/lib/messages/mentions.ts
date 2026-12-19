@@ -1,19 +1,12 @@
-// @mentions are written as @username: usernames are unique and have no
-// spaces (letters, digits, _; 3-32), so "@ann" can only mean one person
-
-// someone a message can mention (a group member, not you)
-export type Mentionable = { id: string; username: string; name: string };
-
-// @username, not inside a longer name ("@ann" in "@anna" is not Ann) and
-// not after a letter ("ann@ann.com" is an email, not a mention)
-const MENTION = /(?<![A-Za-z0-9_])@([A-Za-z0-9_]{3,32})(?![A-Za-z0-9_])/g;
-
 // the people the text @mentions, by id (no repeats). Usernames match
 // without case, like login
+import type { Mentionable } from '@/lib/types';
+import { MENTION_PATTERN } from './constants';
+
 export function mentionedIds(body: string, people: Mentionable[]): string[] {
   const byName = new Map(people.map((p) => [p.username.toLowerCase(), p.id]));
   const ids = new Set<string>();
-  for (const [, username] of body.matchAll(MENTION)) {
+  for (const [, username] of body.matchAll(MENTION_PATTERN)) {
     const id = byName.get(username!.toLowerCase());
     if (id) ids.add(id);
   }
@@ -29,7 +22,7 @@ export function splitMentions(
 ): { text: string; username?: string }[] {
   const pieces: { text: string; username?: string }[] = [];
   let last = 0;
-  for (const match of body.matchAll(MENTION)) {
+  for (const match of body.matchAll(MENTION_PATTERN)) {
     const username = match[1]!.toLowerCase();
     if (!usernames.has(username)) continue;
     if (match.index > last)

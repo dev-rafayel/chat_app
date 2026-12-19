@@ -1,16 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { MessageSearchResult } from '@chat/shared';
 import { searchMessages } from '@/lib/api';
 import { getErrorMessage } from '@/lib/formErrors';
-import { MESSAGE_SEARCH_DEBOUNCE_MS } from '@/constants';
-
-type Found = MessageSearchResult & {
-  key: string; // which chat + text these are for
-  index: number; // the match shown now: 0 = the newest
-  error: string | null;
-};
+import type { Found } from './types';
+import { MESSAGE_SEARCH_DEBOUNCE_MS } from './constants';
 
 // Search in the open chat (🔍 in its header). Results are newest first;
 // "older" / "newer" step through them, and each step calls onJump with

@@ -1,6 +1,7 @@
 import type { ChatMessage, MessageReaction } from '@chat/shared';
-import type { ReactionChip, UiMessage } from './types';
-import { PINNED_LINE_QUOTE_MAX } from '@/constants';
+import type { UiMessage } from '../types';
+import { PINNED_LINE_QUOTE_MAX } from './constants';
+import type { ReactionChip } from './types';
 
 // A message the server has saved (from POST /messages, the socket, or history)
 // becomes a 'sent' bubble.

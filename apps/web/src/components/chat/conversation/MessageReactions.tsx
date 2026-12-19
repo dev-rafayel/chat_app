@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { groupReactions } from '@/lib/messages';
+import { groupReactions } from '@/lib/messages/messages';
 import { usePopover } from '@/lib/hooks/conversation/usePopover';
 import type { ReactionChipsProps, ReactionPickerProps } from './types';
 import { PICKER_HEIGHT } from './constants';

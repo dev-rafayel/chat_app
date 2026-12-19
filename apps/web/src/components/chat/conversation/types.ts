@@ -1,8 +1,8 @@
 // Types used only by the conversation components
 import type { UiMessage } from '@/lib/types';
 import type { PinnedMessage, ReplyPreview } from '@chat/shared';
-import type { Mentionable } from '@/lib/mentions';
 import type { AvatarProps } from '../types';
+import type { Mentionable } from '@/lib/types';
 
 export type MessageComposerProps = {
   onSend: (body: string) => void;

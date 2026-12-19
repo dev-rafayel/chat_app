@@ -1,8 +1,7 @@
-import { ANY_TONE, TONE_BASE, TONE_MODIFIERS, SINGLE_EMOJI } from '../constants';
+import { ANY_TONE, TONE_BASE, TONE_MODIFIERS, SINGLE_EMOJI } from './constants';
 
 // Skin tones: 👍 + a tone modifier (🏻🏼🏽🏾🏿) = 👍🏽, one emoji to Unicode.
 // So a toned emoji is just a different string: nothing else to store.
-
 
 // The emoji in every skin tone: [default, light, …, dark].
 // Empty if it has no tones (😀, 🔥, flags…).

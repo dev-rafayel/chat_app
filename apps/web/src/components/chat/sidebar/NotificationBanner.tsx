@@ -3,7 +3,7 @@
 import {
   askNotificationPermission,
   notificationSupported,
-} from '@/lib/systemNotification';
+} from '@/lib/notifications/systemNotification';
 import { useState, useSyncExternalStore } from 'react';
 import { BellIcon } from '../icons/BellIcon';
 

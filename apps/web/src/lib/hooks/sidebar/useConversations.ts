@@ -7,9 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Conversation, ConversationItem, SearchUser } from '../../types';
 import type { ChatMessage } from '@chat/shared';
 import { errorContext, logger } from '../../logger';
-
-// GET /auth/users/by-ids takes at most this many ids per request
-const USERS_PER_REQUEST = 100;
+import { USERS_PER_REQUEST } from './constants';
 
 // Everyone in the list: the other person of each direct chat, and every
 // group's members (for "Ann: hi", author names and "Ann is typing…")

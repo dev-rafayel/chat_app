@@ -21,11 +21,11 @@ import { useTyping } from '@/lib/hooks/conversation/useTyping';
 import { usePresence } from '@/lib/hooks/realtime/usePresence';
 import { useVisible } from '@/lib/hooks/common/useVisible';
 import { useMarkRead } from '@/lib/hooks/conversation/useMarkRead';
-import { handleChatEvent } from '@/lib/chatEvents';
+import { handleChatEvent } from '@/lib/realtime/chatEvents';
 import { usePins } from '@/lib/hooks/conversation/usePins';
 import { useNotificationSettings } from '@/lib/hooks/settings/useNotificationSettings';
 import { WelcomeName } from '@/components/chat/settings/WelcomeName';
-import { squarePhoto } from '@/lib/avatarPhoto';
+import { squarePhoto } from '@/lib/avatar/avatarPhoto';
 import { useMessageSearch } from '@/lib/hooks/conversation/useMessageSearch';
 import { MessageSearchBar } from '@/components/chat/conversation/MessageSearchBar';
 import { PinnedBar } from '@/components/chat/conversation/PinnedBar';
@@ -47,7 +47,7 @@ import {
 } from '@/lib/api';
 import { DELETE_REMOVED_GROUP_CONFIRM_TEXT, userPagePath } from '@/constants';
 import { errorContext, logger } from '@/lib/logger';
-import { formatLastSeen } from '@/lib/lastSeen';
+import { formatLastSeen } from '@/lib/realtime/lastSeen';
 import { useNotifications } from '@/lib/hooks/activity/useNotifications';
 import type {
   ConversationItem,
@@ -55,7 +55,8 @@ import type {
   UiMessage,
 } from '@/lib/types';
 import { nameOf, typingText } from '@/lib/users';
-import { mentionedIds, type Mentionable } from '@/lib/mentions';
+import { mentionedIds } from '@/lib/messages/mentions';
+import type { Mentionable } from '@/lib/types';
 
 export default function ChatPage() {
   const { user, accessToken, loading, logout } = useRequireAuth();
