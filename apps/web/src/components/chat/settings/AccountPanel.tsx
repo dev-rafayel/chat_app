@@ -1,12 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { PASSWORD_CHANGED_TEXT } from '@/constants';
+import type { AccountPanelProps } from './types';
+import { PASSWORD_CHANGED_TEXT } from './constants';
 import { styles } from '@/components/auth/styles';
 import { AccountDetails } from './AccountDetails';
 import { ChangePasswordForm } from './ChangePasswordForm';
 import { PanelHeader } from './PanelHeader';
-import type { AccountPanelProps } from '../types';
 
 // Settings → Account, on the right side: username and phone, Change
 // password, and Log out.

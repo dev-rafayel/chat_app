@@ -1,5 +1,5 @@
-import { MESSAGE_SEARCH_QUERY_MAX } from '@/constants';
-import type { MessageSearchBarProps } from '../types';
+import type { MessageSearchBarProps } from './types';
+import { MESSAGE_SEARCH_QUERY_MAX } from './constants';
 
 // Under the chat header while searching: the text, "2 of 12", ↑ older,
 // ↓ newer, ×. Enter = older (going back in time), Shift+Enter = newer,

@@ -11,7 +11,7 @@ import { playNotificationSound } from '@/lib/notificationSound';
 import { BellIcon } from '../icons/BellIcon';
 import { PanelHeader } from './PanelHeader';
 import { Toggle } from './Toggle';
-import type { NotificationsPanelProps, SettingRowProps } from '../types';
+import type { NotificationsPanelProps, SettingRowProps } from './types';
 
 // Settings → Notifications, on the right side. Two kinds of switches:
 // - account (saved on the server, every device): show notifications,

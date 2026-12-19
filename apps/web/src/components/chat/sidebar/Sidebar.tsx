@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { matchesSearch } from '@/lib/users';
+import type { SidebarProps, ChatFilter } from './types';
 import { EMPTY_CHATS_TEXT } from '@/constants';
 import { ActivityPanel } from '../activity/ActivityPanel';
 import { ChatSearch } from './ChatSearch';
@@ -13,7 +14,6 @@ import { SettingsPanel } from '../settings/SettingsPanel';
 import { SidebarHeader } from './SidebarHeader';
 import { SidebarTabs } from './SidebarTabs';
 import { ChatFilters } from './ChatFilters';
-import type { ChatFilter, SidebarProps } from '../types';
 
 // The left column: header, the current tab's panel, and the tab bar.
 // The search text lives here (nothing else uses it); what the page also

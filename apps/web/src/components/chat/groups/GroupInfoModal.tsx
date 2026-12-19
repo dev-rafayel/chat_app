@@ -1,14 +1,17 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { GroupInfoModalProps } from './types';
 import {
   GROUP_MEMBERS_MAX,
-  GROUP_TITLE_MAX,
-  DELETE_REMOVED_GROUP_CONFIRM_TEXT,
-  LEAVE_GROUP_CONFIRM_TEXT,
-  REMOVED_BAR_TEXT,
-  REMOVE_MEMBER_CONFIRM_TEXT,
   REMOVE_GROUP_PHOTO_CONFIRM_TEXT,
+  LEAVE_GROUP_CONFIRM_TEXT,
+  REMOVE_MEMBER_CONFIRM_TEXT,
+  GROUP_TITLE_MAX,
+} from './constants';
+import {
+  DELETE_REMOVED_GROUP_CONFIRM_TEXT,
+  REMOVED_BAR_TEXT,
 } from '@/constants';
 import { ApiError } from '@/lib/apiError';
 import { PhotoPickError } from '@/lib/avatarPhoto';
@@ -18,7 +21,6 @@ import { Avatar } from '../common/Avatar';
 import { FindByPhone } from './FindByPhone';
 import { PeoplePicker } from './PeoplePicker';
 import { PersonInfo } from '../common/PersonInfo';
-import type { GroupInfoModalProps } from '../types';
 
 // A group's info in a dialog over the chat (opened with ⓘ in its header):
 // its name, its members (searchable; click one to open their page) and

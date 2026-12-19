@@ -3,11 +3,11 @@
 import { useState } from 'react';
 import { changePassword } from '@/lib/api';
 import { useSubmit } from '@/lib/hooks/useSubmit';
-import { PASSWORDS_DONT_MATCH_TEXT } from '@/constants';
+import type { ChangePasswordFormProps } from './types';
+import { PASSWORDS_DONT_MATCH_TEXT } from './constants';
 import { Field } from '@/components/auth/Field';
 import { FormError } from '@/components/auth/FormError';
 import { styles } from '@/components/auth/styles';
-import type { ChangePasswordFormProps } from '../types';
 
 // Settings → Account: current password, new one twice. The server checks
 // the current one; "twice" is only checked here (it needs it once).

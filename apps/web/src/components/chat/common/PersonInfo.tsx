@@ -1,6 +1,6 @@
 import { nameOf } from '@/lib/users';
 import { Avatar } from './Avatar';
-import type { PersonInfoProps } from '../types';
+import type { PersonInfoProps } from './types';
 
 // Avatar, name and a line under it (@username, or `subtitle`) in a row. min-w-0 + truncate: a long name is
 // cut with "…" instead of widening the row.

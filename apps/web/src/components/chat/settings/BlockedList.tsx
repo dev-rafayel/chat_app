@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 import { getUsersByIds } from '@/lib/api';
 import { errorContext, logger } from '@/lib/logger';
 import type { SearchUser } from '@/lib/types';
-import { NO_BLOCKED_TEXT } from '@/constants';
+import type { BlockedListProps } from './types';
+import { NO_BLOCKED_TEXT } from './constants';
 import { PersonInfo } from '../common/PersonInfo';
-import type { BlockedListProps } from '../types';
 
 // Settings → Privacy → Blocked: the people you blocked, with Unblock.
 // Names are loaded from auth by id (a blocked person may have no chat).

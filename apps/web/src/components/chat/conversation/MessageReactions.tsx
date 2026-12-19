@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import { groupReactions } from '@/lib/messages';
 import { usePopover } from '@/lib/hooks/usePopover';
-import { PICKER_HEIGHT } from '@/constants';
+import type { ReactionChipsProps, ReactionPickerProps } from './types';
+import { PICKER_HEIGHT } from './constants';
 import { EmojiPickerPanel } from './EmojiPickerPanel';
 import { SmileyIcon } from '../icons/SmileyIcon';
-import type { ReactionChipsProps, ReactionPickerProps } from '../types';
 
 // The badges hanging off the bubble's bottom corner: one round badge per
 // emoji, with a count only when more than one person chose it. The ring in

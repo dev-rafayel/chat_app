@@ -6,16 +6,16 @@ import { getErrorMessage } from '@/lib/formErrors';
 import { useSubmit } from '@/lib/hooks/useSubmit';
 import { updateSessionUser } from '@/lib/session';
 import type { Profile } from '@/lib/types';
-import { NOT_SET_TEXT, PROFILE_LOADING_TEXT } from '@/constants';
-import { Field } from '@/components/auth/Field';
-import { FormError } from '@/components/auth/FormError';
-import { styles } from '@/components/auth/styles';
-import { PhoneChangeForm } from './PhoneChangeForm';
 import type {
   AccountDetailsProps,
   AccountField,
   AccountRowProps,
-} from '../types';
+} from './types';
+import { PROFILE_LOADING_TEXT, NOT_SET_TEXT } from './constants';
+import { Field } from '@/components/auth/Field';
+import { FormError } from '@/components/auth/FormError';
+import { styles } from '@/components/auth/styles';
+import { PhoneChangeForm } from './PhoneChangeForm';
 
 // Settings → Account: your username and phone. Click a row to change it;
 // the form opens in its place. The server checks the rules and "taken".

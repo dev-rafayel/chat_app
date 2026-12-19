@@ -1,5 +1,5 @@
-import { BLOCKED_BAR_TEXT } from '@/constants';
-import type { BlockedBarProps } from '../types';
+import type { BlockedBarProps } from './types';
+import { BLOCKED_BAR_TEXT } from './constants';
 
 // In place of the composer while you have blocked this person
 export function BlockedBar({ onUnblock }: BlockedBarProps) {

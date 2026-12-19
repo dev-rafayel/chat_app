@@ -1,9 +1,9 @@
 'use client';
 
+import type { FavoritesPanelProps } from './types';
 import { EMPTY_CHATS_TEXT } from '@/constants';
 import { PanelHeader } from './PanelHeader';
 import { PersonInfo } from '../common/PersonInfo';
-import type { FavoritesPanelProps } from '../types';
 
 // Your favorites, on the right side. Opened from the Settings tab.
 // Click a person: their chat opens. Remove: off the list.

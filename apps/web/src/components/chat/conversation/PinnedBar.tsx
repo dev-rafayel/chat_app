@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { PinnedBarProps } from '../types';
+import type { PinnedBarProps } from './types';
 
 // Under the chat header: one pinned message at a time, the newest first.
 // Clicking it scrolls to that message and moves on to the next older pin

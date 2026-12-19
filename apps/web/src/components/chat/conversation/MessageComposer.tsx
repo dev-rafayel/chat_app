@@ -6,7 +6,8 @@ import {
   type SubmitEvent,
 } from 'react';
 import { usePopover } from '@/lib/hooks/usePopover';
-import { MENTION_SUGGESTIONS_MAX } from '@/constants';
+import type { MessageComposerProps } from './types';
+import { MENTION_SUGGESTIONS_MAX } from './constants';
 import {
   mentionAtCursor,
   suggestMentions,
@@ -14,7 +15,6 @@ import {
 } from '@/lib/mentions';
 import { EmojiPickerPanel } from './EmojiPickerPanel';
 import { SmileyIcon } from '../icons/SmileyIcon';
-import type { MessageComposerProps } from '../types';
 
 export function MessageComposer({
   onSend,

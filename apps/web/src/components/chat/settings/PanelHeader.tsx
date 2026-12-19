@@ -1,4 +1,4 @@
-import type { PanelHeaderProps } from '../types';
+import type { PanelHeaderProps } from './types';
 
 // The top bar of a panel on the right (Profile, Favorites): title and ×
 export function PanelHeader({ title, onClose }: PanelHeaderProps) {

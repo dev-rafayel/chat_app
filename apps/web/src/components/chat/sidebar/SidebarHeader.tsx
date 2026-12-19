@@ -1,5 +1,5 @@
 import { UserLabel } from '../common/UserLabel';
-import type { SidebarHeaderProps } from '../types';
+import type { SidebarHeaderProps } from './types';
 
 // top of the sidebar: who is logged in, and the Log out button
 export function SidebarHeader({ user, onLogout }: SidebarHeaderProps) {

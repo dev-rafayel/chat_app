@@ -5,11 +5,11 @@ import { useAuth } from '@/context/AuthProvider';
 import { createGroup } from '@/lib/api';
 import { getErrorMessage } from '@/lib/formErrors';
 import { errorContext, logger } from '@/lib/logger';
-import { GROUP_MEMBERS_MAX, GROUP_TITLE_MAX } from '@/constants';
+import type { NewGroupPanelProps } from './types';
+import { GROUP_MEMBERS_MAX, GROUP_TITLE_MAX } from './constants';
 import type { SearchUser } from '@/lib/types';
 import { FindByPhone } from './FindByPhone';
 import { PeoplePicker } from './PeoplePicker';
-import type { NewGroupPanelProps } from '../types';
 
 // "New group": a title, and members picked from the people you already have
 // direct chats with (new people are found only by phone, in "New chat").

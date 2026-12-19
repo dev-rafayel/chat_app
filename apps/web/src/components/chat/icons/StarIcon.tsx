@@ -1,4 +1,4 @@
-import type { StarIconProps } from '../types';
+import type { StarIconProps } from './types';
 
 // A star outline, filled when `filled`. Takes the text color (currentColor).
 export function StarIcon({ filled }: StarIconProps) {

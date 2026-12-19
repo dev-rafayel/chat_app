@@ -7,7 +7,7 @@ import { findUserByPhone } from '@/lib/api';
 import { ApiError } from '@/lib/apiError';
 import { getErrorMessage, toFieldErrors } from '@/lib/formErrors';
 import { errorContext, logger } from '@/lib/logger';
-import type { FindByPhoneProps } from '../types';
+import type { FindByPhoneProps } from './types';
 
 // Someone to put in a group who isn't in your chats: found by their exact
 // phone number (there's no browsing people, like New chat). Not a <form>:

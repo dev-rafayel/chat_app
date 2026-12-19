@@ -9,7 +9,7 @@ import { errorContext, logger } from '@/lib/logger';
 import { PhoneField } from '@/components/auth/PhoneField';
 import { GroupIcon } from '../icons/GroupIcon';
 import { UserLabel } from '../common/UserLabel';
-import type { NewChatPanelProps, Result } from '../types';
+import type { NewChatPanelProps, Result } from './types';
 
 // "New chat": start a group, or find someone by their exact phone number,
 // then open the chat. Replaces the chat list in the sidebar while open;

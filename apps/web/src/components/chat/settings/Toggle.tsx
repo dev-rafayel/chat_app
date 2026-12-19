@@ -1,4 +1,4 @@
-import type { ToggleProps } from '../types';
+import type { ToggleProps } from './types';
 
 // An on/off switch. role="switch" + aria-checked: screen readers say
 // "on" / "off" instead of just "button".

@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import type { ConversationItem } from '@/lib/types';
-import { PREFETCH_HOVER_MS } from '@/constants';
+import type { ConversationListProps } from './types';
+import { PREFETCH_HOVER_MS } from './constants';
 import { groupLineText } from '@/lib/messages';
 import { ConversationListSkeleton } from './ConversationListSkeleton';
-import type { ConversationListProps } from '../types';
 import { nameOf } from '@/lib/users';
 import { BellIcon } from '../icons/BellIcon';
 import { Avatar } from '../common/Avatar';

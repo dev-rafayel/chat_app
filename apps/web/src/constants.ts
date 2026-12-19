@@ -1,5 +1,3 @@
-// how close to the top (px) counts as "scrolled up far enough to load more"
-export const LOAD_OLDER_AT = 120;
 export const FIRST_RETRY_MS = 1_000;
 export const MAX_RETRY_MS = 30_000;
 
@@ -9,12 +7,6 @@ export const MAX_RETRY_MS = 30_000;
 export const TYPING_SEND_EVERY_MS = 3_000; // send "typing" at most this often
 export const TYPING_SHOW_MS = 5_000; // hide "typing…" after this long without a new one
 
-// Groups. Must match GROUP_MEMBERS_MAX / GROUP_TITLE_MAX in
-// packages/shared/src/chat/constants.ts (copied, like the typing ones)
-export const GROUP_MEMBERS_MAX = 50; // including the creator
-export const GROUP_TITLE_MAX = 64;
-// @mention suggestions shown at once above the message input
-export const MENTION_SUGGESTIONS_MAX = 6;
 // "Ann pinned “…”": how much of the pinned message the line quotes
 export const PINNED_LINE_QUOTE_MAX = 40;
 
@@ -30,13 +22,6 @@ export const AVATAR_SIZE_CLASSES = {
   md: 'size-[54px] text-xl',
   lg: 'size-28 text-5xl',
 } as const;
-// the green online dot on the avatar's bottom-right edge; the white ring
-// cuts it out of the photo
-export const AVATAR_DOT_CLASSES = {
-  sm: 'size-2.5 ring-2',
-  md: 'size-3 ring-2',
-  lg: 'size-5 ring-4',
-} as const;
 
 // Profile photo: cut to a square and shrunk in the browser before upload.
 // Must stay under IMAGE_UPLOAD_MAX_BYTES (2 MB) in
@@ -47,29 +32,8 @@ export const AVATAR_UPLOAD_QUALITY = 0.85;
 export const AVATAR_PICK_MAX_BYTES = 20 * 1024 * 1024;
 export const AVATAR_PICK_TOO_BIG = 'Pick a photo under 20 MB';
 export const AVATAR_PICK_UNREADABLE = "Couldn't read that image";
-export const REMOVE_AVATAR_CONFIRM_TEXT = 'Remove your profile photo?';
-export const REMOVE_GROUP_PHOTO_CONFIRM_TEXT = 'Remove the group photo?';
-
-// Search in one chat. Must match SEARCH_QUERY_MAX in
-// services/chat/src/modules/messages/messages.constants.ts
-export const MESSAGE_SEARCH_QUERY_MAX = 100;
 // wait this long after the last key before asking the server
 export const MESSAGE_SEARCH_DEBOUNCE_MS = 300;
-
-// Settings tab
-export const PROFILE_LOADING_TEXT = '…'; // in a row until GET /auth/me answers
-export const NOT_SET_TEXT = 'Not set'; // display name / phone not chosen
-// "Joined": e.g. "December 6, 2026" (in the viewer's language)
-export const JOINED_DATE_FORMAT: Intl.DateTimeFormatOptions = {
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-};
-
-// Settings → Privacy
-export const SHOW_ONLINE_LABEL = "Show when I'm online"; // also the switch's label
-export const SHOW_ONLINE_HINT =
-  'Off: nobody sees the green dot or "online" for you.';
 
 // "last seen today at 14:05": hours and minutes only
 export const LAST_SEEN_TIME_FORMAT: Intl.DateTimeFormatOptions = {
@@ -77,39 +41,20 @@ export const LAST_SEEN_TIME_FORMAT: Intl.DateTimeFormatOptions = {
   minute: '2-digit',
 };
 
-// Block
-export const BLOCK_CONFIRM_TEXT =
-  "Block this person? They can't message you, and you won't see each other online or typing.";
-export const BLOCKED_BAR_TEXT = 'You blocked this person.';
-
-// Groups
-export const LEAVE_GROUP_CONFIRM_TEXT =
-  "Leave this group? You won't get its messages anymore.";
 // Prefetching a chat's messages before it's clicked (see useChat.prefetch):
-// how long the pointer must rest on a row first (sweeping across the list
-// fetches nothing), how long a fetched page stays usable, and how many are kept
-export const PREFETCH_HOVER_MS = 100;
+// how long a fetched page stays usable, and how many are kept. The hover
+// delay is PREFETCH_HOVER_MS in components/chat/sidebar/constants.ts
 export const PREFETCH_TTL_MS = 30_000;
 export const PREFETCH_CACHE_MAX = 30;
 
 export const REMOVED_BAR_TEXT = 'You were removed from this group';
 export const DELETE_REMOVED_GROUP_CONFIRM_TEXT =
   'Delete this chat? It will be gone from your list.';
-export function REMOVE_MEMBER_CONFIRM_TEXT(name: string) {
-  return `Remove ${name} from this group?`;
-}
 
 // A person's page (not built yet: the members list already links to it)
 export function userPagePath(userId: string) {
   return `/users/${userId}`;
 }
-export const NO_BLOCKED_TEXT = 'Nobody blocked. Open a chat to block someone.';
-// Settings → Account → Change password
-export const PASSWORDS_DONT_MATCH_TEXT = 'Passwords do not match';
-export const PASSWORD_CHANGED_TEXT =
-  'Password changed. Other devices were logged out.';
-// under a message the server refused (403): doesn't say who blocked whom
-export const MESSAGE_REJECTED_TEXT = "Can't be sent";
 
 // The chat list when nothing is shown: a search finds nothing, a chip
 // has no chats, or there are no chats at all
@@ -119,13 +64,6 @@ export const EMPTY_CHATS_TEXT = {
   favorites: 'No favorites yet. Open a chat and tap ☆ to add someone.',
   all: 'No chats yet',
 } as const;
-
-// Chips above the chat list, in this order
-export const CHAT_FILTERS = [
-  { value: 'all', label: 'All' },
-  { value: 'unread', label: 'Unread' },
-  { value: 'favorites', label: 'Favorites' },
-] as const;
 
 // the emoji picker's top row (reactions and the composer): the emoji you
 // used last, newest first
@@ -170,12 +108,6 @@ export const SINGLE_EMOJI = (() => {
     return null;
   }
 })();
-
-// Emoji picker panel. Its height also decides if a popover opens up or down.
-export const PICKER_HEIGHT = 460;
-// the skin tone bar: 6 buttons of 32px + padding (to keep it inside the panel)
-export const TONE_BAR_WIDTH = 6 * 32 + 8;
-export const TONE_BAR_HEIGHT = 32 + 8;
 
 // Emoji-only messages: up to this many emoji are shown without a bubble,
 // bigger the fewer there are. More: a normal bubble.

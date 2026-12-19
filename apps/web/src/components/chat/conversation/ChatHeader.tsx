@@ -1,5 +1,5 @@
-import type { ChatHeaderProps } from '../types';
-import { BLOCK_CONFIRM_TEXT } from '@/constants';
+import type { ChatHeaderProps } from './types';
+import { BLOCK_CONFIRM_TEXT } from './constants';
 import { Avatar } from '../common/Avatar';
 import { BellIcon } from '../icons/BellIcon';
 import { BlockIcon } from '../icons/BlockIcon';

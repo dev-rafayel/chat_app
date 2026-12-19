@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { AVATAR_DOT_CLASSES, AVATAR_SIZE_CLASSES } from '@/constants';
-import { GroupIcon } from '../icons/GroupIcon';
 import type { AvatarProps } from '../types';
+import { AVATAR_SIZE_CLASSES } from '@/constants';
+import { AVATAR_DOT_CLASSES } from './constants';
+import { GroupIcon } from '../icons/GroupIcon';
 
 // A round photo; without one (or if it fails to load) the first letter of
 // the name on purple, or the group icon. `online`: a green dot on the edge

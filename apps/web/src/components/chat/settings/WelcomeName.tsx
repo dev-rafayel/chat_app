@@ -3,7 +3,7 @@
 import { useState, type CSSProperties } from 'react';
 import { useAuth } from '@/context/AuthProvider';
 import { getErrorMessage, toFieldErrors } from '@/lib/formErrors';
-import type { WelcomeNameProps } from '../types';
+import type { WelcomeNameProps } from './types';
 
 // position in the rise-in sequence (see .welcome-step in globals.css)
 const step = (i: number) => ({ '--i': i }) as CSSProperties;

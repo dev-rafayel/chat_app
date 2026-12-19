@@ -1,4 +1,4 @@
-import type { ChatSearchProps } from '../types';
+import type { ChatSearchProps } from './types';
 
 // A person with a + next to them: "new chat"
 function NewContactIcon() {

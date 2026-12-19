@@ -1,5 +1,6 @@
 import { BellIcon } from '../icons/BellIcon';
-import type { SidebarTab, SidebarTabsProps } from '../types';
+import type { SidebarTab } from '../types';
+import type { SidebarTabsProps } from './types';
 
 // Two chat bubbles; filled when the tab is active
 function ChatsIcon({ active }: { active: boolean }) {

@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react';
 import { getProfile, updatePrivacy } from '@/lib/api';
 import { getErrorMessage } from '@/lib/formErrors';
-import { SHOW_ONLINE_HINT, SHOW_ONLINE_LABEL } from '@/constants';
+import type { PrivacyPanelProps } from './types';
+import { SHOW_ONLINE_LABEL, SHOW_ONLINE_HINT } from './constants';
 import { BlockedList } from './BlockedList';
 import { PanelHeader } from './PanelHeader';
 import { Toggle } from './Toggle';
-import type { PrivacyPanelProps } from '../types';
 
 // Settings → Privacy, on the right side: whether others see when you're
 // online, and the people you blocked. The servers enforce both, not this page.

@@ -7,15 +7,15 @@ import { updateSessionUser } from '@/lib/session';
 import { getErrorMessage } from '@/lib/formErrors';
 import { nameOf } from '@/lib/users';
 import type { Profile } from '@/lib/types';
+import type { ProfilePanelProps, ProfileRowProps } from './types';
 import {
-  JOINED_DATE_FORMAT,
-  NOT_SET_TEXT,
-  PROFILE_LOADING_TEXT,
   REMOVE_AVATAR_CONFIRM_TEXT,
-} from '@/constants';
+  PROFILE_LOADING_TEXT,
+  NOT_SET_TEXT,
+  JOINED_DATE_FORMAT,
+} from './constants';
 import { Avatar } from '../common/Avatar';
 import { PanelHeader } from './PanelHeader';
-import type { ProfilePanelProps, ProfileRowProps } from '../types';
 
 // Your profile, on the right side (where a chat is shown).
 // Opened from the row in the Settings tab; × closes it.

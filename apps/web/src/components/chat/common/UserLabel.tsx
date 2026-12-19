@@ -1,4 +1,4 @@
-import type { UserLabelProps } from '../types';
+import type { UserLabelProps } from './types';
 import { nameOf } from '@/lib/users';
 
 // bold display name with a gray @username under it

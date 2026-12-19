@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { GROUP_MEMBERS_MAX } from '@/constants';
+import type { PeoplePickerProps } from './types';
+import { GROUP_MEMBERS_MAX } from './constants';
 import { matchesSearch } from '@/lib/users';
 import { UserLabel } from '../common/UserLabel';
-import type { PeoplePickerProps } from '../types';
 
 // A checklist of people to put in a group (New group, Add members), with a
 // search once the list is long. Stops at `max` picked.

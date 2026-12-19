@@ -8,7 +8,7 @@ import { Field } from '@/components/auth/Field';
 import { FormError } from '@/components/auth/FormError';
 import { PhoneField } from '@/components/auth/PhoneField';
 import { styles } from '@/components/auth/styles';
-import type { PhoneChangeFormProps } from '../types';
+import type { PhoneChangeFormProps } from './types';
 
 // A new phone number is saved only with a code emailed to you, so only you
 // can change it:

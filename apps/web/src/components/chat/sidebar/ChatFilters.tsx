@@ -1,5 +1,5 @@
-import { CHAT_FILTERS } from '@/constants';
-import type { ChatFiltersProps } from '../types';
+import type { ChatFiltersProps } from './types';
+import { CHAT_FILTERS } from './constants';
 
 // All · Unread · Favorites: one chip is selected at a time
 export function ChatFilters({ active, onChange }: ChatFiltersProps) {

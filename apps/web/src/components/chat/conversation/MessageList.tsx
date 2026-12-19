@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef } from 'react';
 import { groupLineText } from '@/lib/messages';
 import { MessageListSkeleton } from './MessageListSkeleton';
-import type { MessageListProps, MessageTextProps, QuoteProps } from '../types';
+import type { MessageListProps, QuoteProps, MessageTextProps } from './types';
+import { LOAD_OLDER_AT, MESSAGE_REJECTED_TEXT } from './constants';
 import { splitMentions } from '@/lib/mentions';
 import { splitMatches } from '@/lib/search';
 import { ReactionChips, ReactionPicker } from './MessageReactions';
-import { LOAD_OLDER_AT, MESSAGE_REJECTED_TEXT } from '@/constants';
 import { emojiOnlySize } from '@/lib/emojiOnly';
 
 function formatTime(iso: string) {

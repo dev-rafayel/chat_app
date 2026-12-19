@@ -1,5 +1,5 @@
+import type { RemovedBarProps } from './types';
 import { REMOVED_BAR_TEXT } from '@/constants';
-import type { RemovedBarProps } from '../types';
 
 // In place of the composer in a group the admin removed you from: you can
 // read what was there until then, nothing more

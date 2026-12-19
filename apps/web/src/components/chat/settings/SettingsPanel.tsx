@@ -5,7 +5,7 @@ import { StarIcon } from '../icons/StarIcon';
 import { LockIcon } from '../icons/LockIcon';
 import { KeyIcon } from '../icons/KeyIcon';
 import { BellIcon } from '../icons/BellIcon';
-import type { SettingsPanelProps } from '../types';
+import type { SettingsPanelProps } from './types';
 
 // The Settings tab in the sidebar: your profile, Favorites, Privacy,
 // Notifications and Account rows. Each opens its panel on the right.

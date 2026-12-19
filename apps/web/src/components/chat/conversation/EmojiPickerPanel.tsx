@@ -4,15 +4,8 @@ import { type MouseEvent, useEffect, useRef, useState } from 'react';
 import { EmojiPicker, type EmojiPickerListComponents } from 'frimousse';
 import { getRecentEmojis, rememberEmoji } from '@/lib/recentEmojis';
 import { skinToneVariations } from '@/lib/skinTones';
-import { PICKER_HEIGHT, TONE_BAR_HEIGHT, TONE_BAR_WIDTH } from '@/constants';
-
-// The skin tone bar opened by a right-click: the emoji in each tone, and
-// where to show it (px, inside the panel)
-type ToneBar = { variations: string[]; left: number; top: number };
-
-type EmojiPickerPanelProps = {
-  onPick: (emoji: string) => void; // also saved as a recent emoji
-};
+import type { EmojiPickerPanelProps, ToneBar } from './types';
+import { TONE_BAR_WIDTH, TONE_BAR_HEIGHT, PICKER_HEIGHT } from './constants';
 
 // The emoji picker itself: recent row, search, all emoji, and a skin tone
 // bar on right-click. Used for reactions and in the message composer; the
