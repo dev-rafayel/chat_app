@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { WebSocketServer } from 'ws';
 import {
+  DELETED_USERS_KEY,
   HIDDEN_ONLINE_KEY,
   LAST_SEEN_KEY,
   PRESENCE_CHANNEL,
@@ -70,24 +71,28 @@ export async function findPresence(
     return presence;
   }
 
-  // three answers per user, still one round trip: is a tab open, did they
-  // hide their online status (Privacy; the set is written by auth), and
-  // when they last went offline
+  // four answers per user, still one round trip: is a tab open, did they
+  // hide their online status (Privacy), was the account deleted (both sets
+  // are written by auth), and when they last went offline
   const pipeline = redis.pipeline();
   for (const userId of userIds) {
     pipeline.exists(presenceKey(userId));
     pipeline.sismember(HIDDEN_ONLINE_KEY, userId);
+    pipeline.sismember(DELETED_USERS_KEY, userId);
     pipeline.hget(LAST_SEEN_KEY, userId);
   }
   const results = (await pipeline.exec()) ?? [];
 
   userIds.forEach((userId, i) => {
-    const answers = results.slice(i * 3, i * 3 + 3);
+    const answers = results.slice(i * 4, i * 4 + 4);
     for (const [err] of answers) if (err) throw err;
-    const [exists, hidden, lastSeenAt] = answers.map(([, value]) => value);
+    const [exists, hidden, deleted, lastSeenAt] = answers.map(
+      ([, value]) => value,
+    );
 
-    if (hidden === 1) {
-      // hidden = offline with no "last seen", to everyone, even while connected
+    if (hidden === 1 || deleted === 1) {
+      // hidden or deleted = offline with no "last seen", to everyone, even
+      // while connected
       presence.set(userId, { online: false, lastSeenAt: null });
     } else if (exists === 1) {
       presence.set(userId, { online: true, lastSeenAt: null });

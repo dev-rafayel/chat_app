@@ -84,6 +84,14 @@ export const PASSWORD_CHANGED_TEXT =
 // under a message the server refused (403): doesn't say who blocked whom
 export const MESSAGE_REJECTED_TEXT = "Can't be sent";
 
+// a deleted account: its name, its texts, and the bar instead of the composer
+export const DELETED_ACCOUNT_TEXT = 'Deleted account';
+export const MESSAGE_UNAVAILABLE_TEXT = 'Message unavailable';
+export const ACCOUNT_DELETED_BAR_TEXT = 'This account was deleted.';
+// Settings → Account → Delete account
+export const DELETE_ACCOUNT_WARNING =
+  "Your account will be deleted and you'll be logged out everywhere. Your messages will show as unavailable to others, and you'll leave all your groups.";
+
 // The chat list when nothing is shown: a search finds nothing, a chip
 // has no chats, or there are no chats at all
 export const EMPTY_CHATS_TEXT = {

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { ConversationItem } from '@/lib/types';
-import { PREFETCH_HOVER_MS } from '@/constants';
+import { MESSAGE_UNAVAILABLE_TEXT, PREFETCH_HOVER_MS } from '@/constants';
 import { groupLineText } from '@/lib/messages';
 import { ConversationListSkeleton } from './ConversationListSkeleton';
 import type { ConversationListProps } from './types';
@@ -50,6 +50,8 @@ export function ConversationList({
   function previewOf({ conversation }: ConversationItem): string | null {
     const last = conversation.lastMessage;
     if (!last) return null;
+    // the author deleted their account: no "Name:" (they're gone)
+    if (last.unavailable) return MESSAGE_UNAVAILABLE_TEXT;
     if (last.kind !== 'text') {
       return groupLineText(last, myId, (id) => {
         const person = people.get(id);

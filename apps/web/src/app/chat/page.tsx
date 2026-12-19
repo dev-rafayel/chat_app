@@ -6,6 +6,7 @@ import { PrivacyPanel } from '@/components/chat/PrivacyPanel';
 import { useFavorites } from '@/lib/hooks/useFavorites';
 import { useBlocks } from '@/lib/hooks/useBlocks';
 import { BlockedBar } from '@/components/chat/BlockedBar';
+import { AccountDeletedBar } from '@/components/chat/AccountDeletedBar';
 import { RemovedBar } from '@/components/chat/RemovedBar';
 import type { AppNotification } from '@chat/shared';
 import { useEffect, useRef, useState } from 'react';
@@ -483,6 +484,9 @@ export default function ChatPage() {
       ? active.user.id
       : null;
 
+  // a direct chat whose other person deleted their account: read-only
+  const partnerDeleted = active?.type === 'direct' && !!active.user.deleted;
+
   if (loading) return <ChatPageSkeleton />;
   if (!user || !accessToken) return null;
 
@@ -618,7 +622,9 @@ export default function ChatPage() {
                   : undefined
               }
             />
-            {blockedUserId ? (
+            {partnerDeleted ? (
+              <AccountDeletedBar />
+            ) : blockedUserId ? (
               <BlockedBar onUnblock={() => blocks.unblock(blockedUserId)} />
             ) : openGroup?.removed ? (
               <RemovedBar

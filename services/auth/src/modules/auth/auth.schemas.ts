@@ -82,6 +82,13 @@ export const updateMeSchema = z.object({
     }),
 });
 
+// DELETE /auth/me: the password proves it's really them
+export const deleteMeSchema = z.object({
+  body: z.object({
+    currentPassword: z.string().min(1, 'Password is required'),
+  }),
+});
+
 // POST /auth/change-password: logged in, so the current password is the proof
 export const changePasswordSchema = z.object({
   body: z
@@ -119,6 +126,7 @@ export type RegisterInput = z.infer<typeof registerSchema>['body'];
 export type UpdateMeInput = z.infer<typeof updateMeSchema>['body'];
 export type LoginInput = z.infer<typeof loginSchema>['body'];
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>['body'];
+export type DeleteMeInput = z.infer<typeof deleteMeSchema>['body'];
 
 export const usersByIdsSchema = z.object({
   query: z.object({

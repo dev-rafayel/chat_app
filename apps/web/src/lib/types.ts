@@ -50,6 +50,9 @@ export type SearchUser = {
   username: string;
   displayName: string | null; // null = not chosen yet (shows the username)
   avatarUrl: string | null;
+  // /users/by-ids only: the account was deleted (username is '', the name
+  // shows as "Deleted account")
+  deleted?: boolean;
 };
 
 export type UiMessage = {
@@ -68,6 +71,8 @@ export type UiMessage = {
   reactions: MessageReaction[];
   replyTo?: ReplyPreview; // a reply: the quote of the message it answers
   mentionIds?: string[]; // groups: who it @mentions
+  // the author deleted their account: body is "Message unavailable"
+  unavailable?: true;
 };
 
 export type DirectConversation = Extract<Conversation, { type: 'direct' }>;

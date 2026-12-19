@@ -19,6 +19,7 @@ import {
   updatePresence,
 } from './ws.presence.js';
 import { startPresenceListener, unwatchAll } from './ws.presenceWatch.js';
+import { startDeletedUsersListener } from './ws.deletedUsers.js';
 import { startDelivery } from './ws.pubsub.js';
 
 export function createWebSocketServer(server: Server): WebSocketServer {
@@ -38,6 +39,9 @@ export function createWebSocketServer(server: Server): WebSocketServer {
   );
   startPresenceListener().catch((err) =>
     logger.error({ err }, 'failed to subscribe to presence channel'),
+  );
+  startDeletedUsersListener().catch((err) =>
+    logger.error({ err }, 'failed to subscribe to deleted users channel'),
   );
 
   return wss;

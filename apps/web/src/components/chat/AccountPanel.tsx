@@ -5,11 +5,12 @@ import { PASSWORD_CHANGED_TEXT } from '@/constants';
 import { styles } from '@/components/auth/styles';
 import { AccountDetails } from './AccountDetails';
 import { ChangePasswordForm } from './ChangePasswordForm';
+import { DeleteAccountForm } from './DeleteAccountForm';
 import { PanelHeader } from './PanelHeader';
 import type { AccountPanelProps } from './types';
 
 // Settings → Account, on the right side: username and phone, Change
-// password, and Log out.
+// password, Log out, and Delete account.
 export function AccountPanel({
   accessToken,
   onLogout,
@@ -18,6 +19,7 @@ export function AccountPanel({
   // the form opens under its row; "changed" shows the success line
   const [changing, setChanging] = useState(false);
   const [changed, setChanged] = useState(false);
+  const [deleting, setDeleting] = useState(false); // its form is open
 
   return (
     <div className="flex flex-1 flex-col">
@@ -61,6 +63,25 @@ export function AccountPanel({
         >
           Log out
         </button>
+
+        {/* last, apart from the rest: it can't be undone from the app */}
+        <div className="mt-6">
+          {deleting ? (
+            <DeleteAccountForm
+              accessToken={accessToken}
+              onDeleted={onLogout}
+              onCancel={() => setDeleting(false)}
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setDeleting(true)}
+              className="flex w-full rounded-lg px-4 py-3 text-left text-sm font-medium text-red-600 hover:bg-red-50"
+            >
+              Delete account
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

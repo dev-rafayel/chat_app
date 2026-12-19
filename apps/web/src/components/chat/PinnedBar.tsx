@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { MESSAGE_UNAVAILABLE_TEXT } from '@/constants';
 import type { PinnedBarProps } from './types';
 
 // Under the chat header: one pinned message at a time, the newest first.
@@ -42,7 +43,7 @@ export function PinnedBar({
         </span>
         <span className="truncate text-xs text-zinc-600">
           <span className="font-medium">{personName(message.authorId)}:</span>{' '}
-          {message.body}
+          {message.unavailable ? MESSAGE_UNAVAILABLE_TEXT : message.body}
         </span>
       </button>
       {onUnpin && (

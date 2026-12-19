@@ -7,6 +7,7 @@ import type {
   LoginInput,
   UpdateMeInput,
   ChangePasswordInput,
+  DeleteMeInput,
 } from './auth.schemas.js';
 import { hashToken } from './tokens.js';
 import { hashPassword } from './password/utils.js';
@@ -25,6 +26,7 @@ import { createActivationLink } from './activation/activation.service.js';
 import { sendActivationEmail } from './password/email.js';
 import { logger } from '../../utils/logger.js';
 import { setShowOnline } from './privacy.js';
+import { announceDeleted } from './deletedUsers.js';
 
 // helper functions
 // checks whether i am trying to insert already existed data
@@ -172,6 +174,44 @@ export async function refreshSession(rawToken: string) {
   return issueTokens(user);
 }
 
+// Soft delete: the row stays (deleted_at set), so old messages keep an
+// author; login, search and /me skip it, and the username, email and phone
+// are free again (the unique indexes only count users not deleted).
+// Every session ends, then chat and the gateways are told.
+export async function deleteAccount(userId: string, input: DeleteMeInput) {
+  const [user] = await db
+    .select({ passwordHash: users.passwordHash })
+    .from(users)
+    .where(and(eq(users.id, userId), isNull(users.deletedAt)));
+
+  if (!user) {
+    throw new AppError('User not found', 404);
+  }
+  if (!(await bcrypt.compare(input.currentPassword, user.passwordHash))) {
+    throw new AppError(WRONG_CURRENT_PASSWORD, 400);
+  }
+
+  await db.transaction(async (tx) => {
+    const now = new Date();
+    await tx
+      .update(users)
+      .set({ deletedAt: now, updatedAt: now })
+      .where(eq(users.id, userId));
+    await tx
+      .update(refreshTokens)
+      .set({ revokedAt: now })
+      .where(
+        and(eq(refreshTokens.userId, userId), isNull(refreshTokens.revokedAt)),
+      );
+  });
+
+  // after the commit. If Redis fails the account is still deleted; the
+  // startup sync puts it in the set (chat then leaves the groups)
+  await announceDeleted(userId).catch((err) =>
+    logger.error({ err, userId }, 'deleted user announce failed'),
+  );
+}
+
 // Logged in: the current password proves it's really them (not someone at
 // an unlocked computer). Every OTHER session is logged out; this one stays.
 // currentRawToken: this browser's refresh cookie (undefined = log out all).
@@ -317,9 +357,24 @@ export async function findUserByPhone(phone: string) {
   return user;
 }
 
+// Deleted users are included, but only as { id, deleted: true } and empty
+// fields: chats and messages still point at them, and the app shows
+// "Deleted account" instead of a name that's gone.
 export async function getUsersByIds(ids: string[]) {
-  return db
-    .select(searchUserFields)
+  const rows = await db
+    .select({ ...searchUserFields, deletedAt: users.deletedAt })
     .from(users)
-    .where(and(inArray(users.id, ids), isNull(users.deletedAt)));
+    .where(inArray(users.id, ids));
+
+  return rows.map(({ deletedAt, ...user }) =>
+    deletedAt
+      ? {
+          id: user.id,
+          username: '',
+          displayName: null,
+          avatarUrl: null,
+          deleted: true,
+        }
+      : { ...user, deleted: false },
+  );
 }

@@ -1,22 +1,29 @@
 import type { ChatMessage, MessageReaction } from '@chat/shared';
 import type { ReactionChip, UiMessage } from './types';
-import { PINNED_LINE_QUOTE_MAX } from '@/constants';
+import { MESSAGE_UNAVAILABLE_TEXT, PINNED_LINE_QUOTE_MAX } from '@/constants';
 
 // A message the server has saved (from POST /messages, the socket, or history)
 // becomes a 'sent' bubble.
+// A deleted account's text comes with body '' + unavailable: it's shown as
+// "Message unavailable" (in the bubble and in a quote of it).
 export function toUiMessage(m: ChatMessage): UiMessage {
+  const replyTo =
+    m.replyTo && !m.replyTo.deleted && m.replyTo.unavailable
+      ? { ...m.replyTo, body: MESSAGE_UNAVAILABLE_TEXT }
+      : m.replyTo;
   return {
     id: m.id,
     clientMsgId: m.clientMsgId,
     kind: m.kind,
     userIds: m.userIds,
-    body: m.body,
+    body: m.unavailable ? MESSAGE_UNAVAILABLE_TEXT : m.body,
+    unavailable: m.unavailable,
     authorId: m.authorId,
     createdAt: m.createdAt,
     editedAt: m.editedAt,
     status: 'sent',
     reactions: m.reactions ?? [],
-    replyTo: m.replyTo,
+    replyTo,
     mentionIds: m.mentionIds,
   };
 }

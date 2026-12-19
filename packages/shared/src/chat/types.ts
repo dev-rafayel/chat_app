@@ -55,11 +55,15 @@ export type ChatMessage = {
   // groups: who the text @mentions (they get a "mentioned you"
   // notification). Missing = nobody
   mentionIds?: string[];
+  // the author deleted their account: body is '' (the text stays in the
+  // DB, it's a soft delete) and the app shows "Message unavailable"
+  unavailable?: true;
 };
 
 // A pinned message of a chat (GET /conversations/:conversationId/pins)
 export type PinnedMessage = {
-  message: { id: string; authorId: string; body: string };
+  // unavailable: as in ChatMessage
+  message: { id: string; authorId: string; body: string; unavailable?: true };
   pinnedBy: string; // who pinned it
   pinnedAt: string; // ISO date
 };
@@ -70,7 +74,14 @@ export type PinsResponse = { pins: PinnedMessage[] };
 
 // What a reply shows of the message it answers
 export type ReplyPreview =
-  | { id: string; deleted: false; authorId: string; body: string }
+  // unavailable: as in ChatMessage
+  | {
+      id: string;
+      deleted: false;
+      authorId: string;
+      body: string;
+      unavailable?: true;
+    }
   | { id: string; deleted: true };
 
 export type MessageReaction = {
@@ -104,6 +115,7 @@ export type LastMessage = {
   authorId: string;
   kind: MessageKind;
   userIds?: string[]; // as in ChatMessage
+  unavailable?: true; // as in ChatMessage
 };
 
 export type ConversationType = 'direct' | 'group';

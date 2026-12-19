@@ -65,6 +65,7 @@ import {
 import { logger } from '../../utils/logger.js';
 import { isMember } from './membership.js';
 import { blockedAmong } from '../blocks/blocks.service.js';
+import { hideIfDeleted, isDeletedUser } from '../../utils/deletedUsers.js';
 
 function toConversationView(row: ConversationRow, myId: string): Conversation {
   const base = {
@@ -74,15 +75,19 @@ function toConversationView(row: ConversationRow, myId: string): Conversation {
     // null in /with/:userId and POST: they don't load it.
     // id: lets the client tell whether an edited message is this one
     // (a member_added line's body is '', so the body isn't checked)
+    // a deleted author's text: '' + unavailable
     lastMessage:
       row.lastId && row.lastAuthorId
-        ? {
-            id: row.lastId,
-            body: row.lastBody ?? '',
-            authorId: row.lastAuthorId,
-            kind: row.lastKind ?? 'text',
-            ...(row.lastUserIds ? { userIds: row.lastUserIds } : {}),
-          }
+        ? hideIfDeleted(
+            {
+              id: row.lastId,
+              body: row.lastBody ?? '',
+              authorId: row.lastAuthorId,
+              kind: row.lastKind ?? 'text',
+              ...(row.lastUserIds ? { userIds: row.lastUserIds } : {}),
+            },
+            row.lastKind ?? 'text',
+          )
         : null,
     // 0-10; 10 means "9+". 0 in /with/:userId and POST: they don't count it
     unreadCount: row.unreadCount ?? 0,
@@ -580,8 +585,12 @@ async function promoteOldestMember(tx: Tx, conversationId: string) {
 
 // 403 if I blocked any of them or any of them blocked me. The message
 // doesn't say who, or which way: that would reveal who blocked me
+// A deleted account can't be added either (same message).
 async function assertNoneBlocked(tx: Tx, myId: string, userIds: string[]) {
-  if ((await blockedAmong(tx, myId, userIds)).length > 0) {
+  if (
+    userIds.some(isDeletedUser) ||
+    (await blockedAmong(tx, myId, userIds)).length > 0
+  ) {
     throw new AppError(CANNOT_ADD_BLOCKED, 403);
   }
 }

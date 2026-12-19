@@ -2,6 +2,7 @@ import { Router, type Response } from 'express';
 import { AppError, validate } from '@chat/shared/http';
 import {
   changePassword,
+  deleteAccount,
   findUserByPhone,
   getUserById,
   updateMe,
@@ -13,6 +14,7 @@ import {
 import {
   activateSchema,
   changePasswordSchema,
+  deleteMeSchema,
   findByPhoneSchema,
   loginSchema,
   resendActivationSchema,
@@ -151,6 +153,21 @@ authRouter.patch(
       'me updated',
     );
     res.json({ user });
+  },
+);
+
+// DELETE /auth/me { currentPassword } -> 204. Soft delete: every session
+// ends, including this one (the cookie is cleared too).
+authRouter.delete(
+  '/me',
+  authenticate,
+  validate(deleteMeSchema),
+  async (req, res) => {
+    const userId = req.user!.userId;
+    await deleteAccount(userId, req.body);
+    req.log.info({ userId }, 'account deleted');
+    res.clearCookie('refreshToken', { path: '/auth' });
+    res.status(204).end();
   },
 );
 

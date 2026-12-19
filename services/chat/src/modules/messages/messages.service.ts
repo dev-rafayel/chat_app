@@ -15,7 +15,8 @@ import {
 import { addToOutbox } from '../outbox/outbox.service.js';
 import { BLOCKED_MESSAGE } from '../blocks/blocks.constants.js';
 import { isBlockedEitherWay } from '../blocks/blocks.service.js';
-import { CLIENT_MSG_ID_REUSED } from './messages.constants.js';
+import { ACCOUNT_DELETED, CLIENT_MSG_ID_REUSED } from './messages.constants.js';
+import { isDeletedUser } from '../../utils/deletedUsers.js';
 import { messageCreatedEvent } from './messages.events.js';
 import { assertCanReplyTo, toChatMessageWithReply } from './replies.service.js';
 import type { SaveMessageResult, SendMessageResult } from './messages.types.js';
@@ -34,6 +35,8 @@ export async function saveMessage(
   authorId: string,
   input: SendMessageInput,
 ): Promise<SaveMessageResult> {
+  // their access token works until it expires: don't let it write
+  if (isDeletedUser(authorId)) throw new AppError(ACCOUNT_DELETED, 403);
   return db.transaction(async (tx) => {
     let conversationId: string;
     let isGroup = false; // mentions only count in groups
@@ -100,11 +103,15 @@ export async function saveMessage(
 
     // only for a new message: a retry's event was saved the first time.
     // + who muted the chat (the notification service skips them)
-    const mutedIds = await findMutedIds(tx, conversationId, recipientIds);
-    await addToOutbox(
-      tx,
-      messageCreatedEvent(inserted, recipientIds, mutedIds),
-    );
+    // nobody else in the chat (a group everyone else left): no event, there
+    // is no one to notify (and the event needs at least one recipient)
+    if (recipientIds.length > 0) {
+      const mutedIds = await findMutedIds(tx, conversationId, recipientIds);
+      await addToOutbox(
+        tx,
+        messageCreatedEvent(inserted, recipientIds, mutedIds),
+      );
+    }
 
     return { message: inserted, created: true, recipientIds };
   });
@@ -121,8 +128,9 @@ function keepMembers(
   return kept.length ? kept : null;
 }
 
-// 403 if either one blocked the other
+// 403 if the other one deleted their account, or either one blocked the other
 async function assertNotBlocked(tx: Tx, authorId: string, otherUserId: string) {
+  if (isDeletedUser(otherUserId)) throw new AppError(ACCOUNT_DELETED, 403);
   if (await isBlockedEitherWay(tx, authorId, otherUserId)) {
     throw new AppError(BLOCKED_MESSAGE, 403);
   }

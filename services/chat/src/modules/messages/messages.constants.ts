@@ -14,6 +14,8 @@ export const REMOVED_FROM_GROUP = "You're no longer a member of this group";
 // a block either way between you and someone you put in a group. It
 // doesn't say who or which way: that would tell you someone blocked you
 export const CANNOT_ADD_BLOCKED = "Some of these people can't be added";
+// sending to (or from) an account that was deleted
+export const ACCOUNT_DELETED = 'This account was deleted';
 export const ALREADY_ADMIN = "You're already an admin";
 // you can't dismiss yourself: a group must keep an admin (leave instead)
 export const CANNOT_DISMISS_SELF = "You can't dismiss yourself as admin";

@@ -186,7 +186,9 @@ export function MessageList({
           !!authorName &&
           !mine &&
           (prev?.authorId !== m.authorId || prev.kind !== 'text');
-        const canReply = !readOnly && m.status === 'sent' && !!m.id;
+        // nothing to answer in "Message unavailable"
+        const canReply =
+          !readOnly && m.status === 'sent' && !!m.id && !m.unavailable;
         const canChange = canReply && mine;
         // only emoji: no bubble, and bigger the fewer there are
         const bigEmoji = emojiOnlySize(m.body);
@@ -219,7 +221,9 @@ export function MessageList({
                       : `px-3 py-2 text-sm ${
                           mine
                             ? 'bg-zinc-900 text-white'
-                            : 'bg-white text-zinc-900 ring-1 ring-zinc-200'
+                            : m.unavailable // a deleted account's: grey
+                              ? 'bg-white italic text-zinc-400 ring-1 ring-zinc-200'
+                              : 'bg-white text-zinc-900 ring-1 ring-zinc-200'
                         }`
                   } ${m.status === 'sending' ? 'opacity-60' : ''} ${
                     m.id && m.id === editingId ? 'ring-2 ring-blue-400' : ''

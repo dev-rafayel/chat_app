@@ -14,6 +14,14 @@ export const PRESENCE_CHANNEL = 'ws:presence';
 // is wiped, people show no "last seen" until they next go offline.
 export const LAST_SEEN_KEY = 'last-seen';
 
+// Redis set of user ids whose account was deleted (users.deleted_at is the
+// truth, in auth). Written by auth; chat and ws-gateway read it.
+export const DELETED_USERS_KEY = 'users:deleted';
+
+// "This account was just deleted": message = the user id. Published by auth.
+// chat: they leave their groups. ws-gateway: their sockets are closed.
+export const USER_DELETED_CHANNEL = 'users:deleted';
+
 // Redis set of user ids that turned "show online" off (Privacy).
 // Written by auth, read by ws-gateway: they count as offline for others.
 export const HIDDEN_ONLINE_KEY = 'privacy:hidden-online';

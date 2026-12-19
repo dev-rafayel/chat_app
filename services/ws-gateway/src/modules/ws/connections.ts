@@ -23,6 +23,18 @@ export function removeConnection(userId: string, ws: WebSocket): void {
   logger.info({ userId, sockets: sockets?.size ?? 0 }, 'user disconnected');
 }
 
+// Ends every tab of this user here (e.g. their account was deleted).
+// Each close runs the normal close handler: presence, watches.
+export function closeUserSockets(
+  userId: string,
+  code: number,
+  reason: string,
+): void {
+  for (const ws of connections.get(userId) ?? []) {
+    ws.close(code, reason);
+  }
+}
+
 export function countConnections(userId: string): number {
   return connections.get(userId)?.size ?? 0;
 }
