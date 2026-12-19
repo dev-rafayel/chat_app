@@ -23,11 +23,38 @@ export const PINNED_LINE_QUOTE_MAX = 40;
 export const ACTIVATION_RESEND_SECONDS = 60; // wait between "resend email" clicks
 export const ACCOUNT_NOT_ACTIVATED_CODE = 'ACCOUNT_NOT_ACTIVATED';
 
-// Avatar circle: md = the row in the Settings tab, lg = the profile panel
+// Avatar circle: sm = the chat header and Activity, md = a chat row and the
+// row in Settings, lg = the profile panel
 export const AVATAR_SIZE_CLASSES = {
-  md: 'h-12 w-12 text-xl',
-  lg: 'h-28 w-28 text-5xl',
+  sm: 'size-10 text-base',
+  md: 'size-[54px] text-xl',
+  lg: 'size-28 text-5xl',
 } as const;
+// the green online dot on the avatar's bottom-right edge; the white ring
+// cuts it out of the photo
+export const AVATAR_DOT_CLASSES = {
+  sm: 'size-2.5 ring-2',
+  md: 'size-3 ring-2',
+  lg: 'size-5 ring-4',
+} as const;
+
+// Profile photo: cut to a square and shrunk in the browser before upload.
+// Must stay under IMAGE_UPLOAD_MAX_BYTES (2 MB) in
+// packages/shared/src/http/imageStore.ts
+export const AVATAR_UPLOAD_PX = 512;
+export const AVATAR_UPLOAD_QUALITY = 0.85;
+// a bigger file isn't even opened (a phone photo is ~3-8 MB)
+export const AVATAR_PICK_MAX_BYTES = 20 * 1024 * 1024;
+export const AVATAR_PICK_TOO_BIG = 'Pick a photo under 20 MB';
+export const AVATAR_PICK_UNREADABLE = "Couldn't read that image";
+export const REMOVE_AVATAR_CONFIRM_TEXT = 'Remove your profile photo?';
+export const REMOVE_GROUP_PHOTO_CONFIRM_TEXT = 'Remove the group photo?';
+
+// Search in one chat. Must match SEARCH_QUERY_MAX in
+// services/chat/src/modules/messages/messages.constants.ts
+export const MESSAGE_SEARCH_QUERY_MAX = 100;
+// wait this long after the last key before asking the server
+export const MESSAGE_SEARCH_DEBOUNCE_MS = 300;
 
 // Settings tab
 export const PROFILE_LOADING_TEXT = '…'; // in a row until GET /auth/me answers

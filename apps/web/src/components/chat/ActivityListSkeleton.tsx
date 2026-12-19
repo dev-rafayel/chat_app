@@ -26,7 +26,7 @@ export function ActivityListSkeleton({
       <ul className="flex flex-col gap-0.5" aria-hidden="true">
         {ROWS.slice(0, rows).map(([action, preview], i) => (
           <li key={i} className="flex items-start gap-3 px-2 py-2.5">
-            <Skeleton className="size-9 shrink-0 rounded-full" />
+            <Skeleton className="size-10 shrink-0 rounded-full" />
             <span className="flex min-w-0 flex-1 flex-col gap-2 pt-1">
               <span className="flex items-center gap-2">
                 <Skeleton className={`h-3.5 ${action}`} />

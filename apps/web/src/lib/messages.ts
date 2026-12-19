@@ -48,6 +48,11 @@ export function groupLineText(
       return `${actor} left`;
     case 'title_changed':
       return `${actor} renamed the group to “${line.body}”`;
+    case 'photo_changed':
+      // body 'removed': the photo was taken away; '' = a new one
+      return line.body === 'removed'
+        ? `${actor} removed the group photo`
+        : `${actor} changed the group photo`;
     case 'admin_changed':
       return `${actor} made ${list} an admin`;
     case 'admin_dismissed':

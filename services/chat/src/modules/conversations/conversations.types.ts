@@ -7,6 +7,7 @@ export type ConversationRow = Pick<
   | 'id'
   | 'type'
   | 'title'
+  | 'avatarUrl'
   | 'userAId'
   | 'userBId'
   | 'lastMessageAt'

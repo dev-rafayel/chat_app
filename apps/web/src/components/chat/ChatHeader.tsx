@@ -1,14 +1,17 @@
 import type { ChatHeaderProps } from './types';
 import { BLOCK_CONFIRM_TEXT } from '@/constants';
+import { Avatar } from './Avatar';
 import { BellIcon } from './BellIcon';
 import { BlockIcon } from './BlockIcon';
 import { InfoIcon } from './InfoIcon';
+import { SearchIcon } from './SearchIcon';
 import { StarIcon } from './StarIcon';
 
 // top of the open chat: its name (a person, or a group's title), a status
 // line under it; direct chats: the favorite star and Block; groups: ⓘ
 export function ChatHeader({
   title,
+  avatar,
   status,
   favorite,
   onToggleFavorite,
@@ -18,6 +21,8 @@ export function ChatHeader({
   onToggleInfo,
   muted,
   onToggleMute,
+  searchOpen,
+  onToggleSearch,
 }: ChatHeaderProps) {
   // blocking asks first; unblocking doesn't (easy to undo)
   function handleBlock() {
@@ -26,11 +31,29 @@ export function ChatHeader({
 
   return (
     <header className="flex items-center justify-between border-b border-zinc-200 bg-white px-6 py-3">
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate text-sm font-semibold">{title}</span>
-        <span className="truncate text-xs text-zinc-500">{status}</span>
+      <span className="flex min-w-0 items-center gap-3">
+        <Avatar name={title} size="sm" {...avatar} />
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate text-sm font-semibold">{title}</span>
+          <span className="truncate text-xs text-zinc-500">{status}</span>
+        </span>
       </span>
       <span className="flex items-center">
+        {/* any saved chat: search in its messages */}
+        {onToggleSearch && (
+          <button
+            type="button"
+            onClick={onToggleSearch}
+            aria-pressed={searchOpen}
+            aria-label="Search in chat"
+            title="Search in chat"
+            className={`rounded-full p-2 hover:bg-zinc-100 ${
+              searchOpen ? 'bg-zinc-100 text-zinc-900' : 'text-zinc-400'
+            }`}
+          >
+            <SearchIcon />
+          </button>
+        )}
         {/* any saved chat: notifications on / off */}
         {onToggleMute && (
           <button

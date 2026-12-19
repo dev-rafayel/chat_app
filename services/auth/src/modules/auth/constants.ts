@@ -68,3 +68,6 @@ export const searchUserFields = {
   displayName: users.displayName,
   avatarUrl: users.avatarUrl,
 };
+
+// profile photos: served at /auth/avatars/<file> (see avatar.service.ts)
+export const AVATAR_URL_PREFIX = '/auth/avatars/';

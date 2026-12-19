@@ -28,6 +28,7 @@ import { env } from '../../config/env.js';
 import { authenticate } from '../../middleware/authenticate.js';
 import { logout } from './auth.service.js';
 import { passwordResetRouter } from './password/password-reset.router.js';
+import { avatarRouter } from './avatar/avatar.router.js';
 import {
   confirmPhoneChange,
   requestPhoneCode,
@@ -42,6 +43,9 @@ export const authRouter = Router();
 
 // /auth/forgot-password and /auth/reset-password
 authRouter.use(passwordResetRouter);
+
+// PUT / DELETE /auth/me/avatar and GET /auth/avatars/<file>
+authRouter.use(avatarRouter);
 
 // helper function
 function setRefreshCookie(res: Response, token: string) {

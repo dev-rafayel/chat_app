@@ -12,6 +12,7 @@ import {
 } from './modules/messages/messages.router.js';
 import { favoritesRouter } from './modules/favorites/favorites.router.js';
 import { blocksRouter } from './modules/blocks/blocks.router.js';
+import { groupPhotoStore } from './modules/conversations/group-photo.service.js';
 import {
   conversationPinsRouter,
   messagePinsRouter,
@@ -26,6 +27,10 @@ export function createApp() {
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok', service: 'chat' });
   });
+
+  // GET /conversations/photos/<file>: group photos, no token (an <img>
+  // can't send one). Before the routers, so "photos" isn't taken for an id
+  app.use('/conversations/photos', groupPhotoStore.serve);
 
   // before /conversations, so it matches first
   app.use(

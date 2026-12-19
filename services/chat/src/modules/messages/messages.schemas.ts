@@ -3,7 +3,16 @@ import { editMessageSchema, sendMessageSchema, ulidSchema } from '@chat/shared';
 import {
   HISTORY_PAGE_DEFAULT,
   HISTORY_PAGE_MAX,
+  SEARCH_QUERY_MAX,
 } from './messages.constants.js';
+
+// GET /conversations/:conversationId/messages/search?q=hello
+export const searchRequestSchema = z.object({
+  params: z.object({ conversationId: z.uuid() }),
+  query: z.object({
+    q: z.string().trim().min(1).max(SEARCH_QUERY_MAX),
+  }),
+});
 
 // POST /messages: validate() checks { body, query, params } against this
 export const sendMessageRequestSchema = z.object({

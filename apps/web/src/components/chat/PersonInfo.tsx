@@ -8,7 +8,7 @@ export function PersonInfo({ user, subtitle }: PersonInfoProps) {
   const name = nameOf(user);
   return (
     <span className="flex min-w-0 items-center gap-3">
-      <Avatar name={name} size="md" />
+      <Avatar name={name} size="md" src={user.avatarUrl} />
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-sm font-semibold text-zinc-900">
           {name}

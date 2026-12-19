@@ -1,11 +1,15 @@
 import type { z } from 'zod';
 import type { ChatMessage } from '@chat/shared';
 import type { Message } from '../../db/schema.js';
-import type { historyRequestSchema } from './messages.schemas.js';
+import type {
+  historyRequestSchema,
+  searchRequestSchema,
+} from './messages.schemas.js';
 
 // GET /conversations/:conversationId/messages
 export type ConversationParams = { conversationId: string };
 export type HistoryQuery = z.infer<typeof historyRequestSchema>['query'];
+export type SearchQuery = z.infer<typeof searchRequestSchema>['query'];
 
 // PATCH /messages/:messageId
 export type MessageParams = { messageId: string };
