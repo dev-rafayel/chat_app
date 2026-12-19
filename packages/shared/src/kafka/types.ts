@@ -29,3 +29,9 @@ export type ConversationDeletedKafkaEvent = z.infer<
 export type ChatMessagesKafkaEvent = z.infer<
   typeof chatMessagesKafkaEventSchema
 >;
+
+export type KafkaLogEntry = {
+  namespace: string; // which part of kafkajs, e.g. "Connection", "Consumer"
+  level: number;
+  log: { message: string; timestamp?: string; [key: string]: unknown };
+};

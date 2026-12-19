@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Notification } from '../../db/schema.js';
+import { CURSOR_PATTERN } from './notifications.constants.js';
 
 // The list cursor: "<created_at ISO>_<id>" of the last notification sent.
 // It carries the position itself, so it still works if that row is deleted
@@ -8,14 +9,12 @@ export function toCursor(row: Notification): string {
   return `${row.createdAt.toISOString()}_${row.id}`;
 }
 
-const CURSOR = /^(.+)_([0-9a-f-]{36})$/;
-
 // ?before=<cursor> -> { createdAt, id }
 export const cursorSchema = z
   .string()
-  .regex(CURSOR, 'Invalid cursor')
+  .regex(CURSOR_PATTERN, 'Invalid cursor')
   .transform((s) => {
-    const [, at, id] = CURSOR.exec(s)!;
+    const [, at, id] = CURSOR_PATTERN.exec(s)!;
     return { createdAt: at!, id: id! };
   })
   .pipe(z.object({ createdAt: z.iso.datetime(), id: z.uuid() }));

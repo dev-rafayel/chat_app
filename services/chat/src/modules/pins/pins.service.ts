@@ -9,7 +9,7 @@ import { AppError } from '@chat/shared/http';
 import { db } from '../../db/client.js';
 import { messages, pinnedMessages } from '../../db/schema.js';
 import { publishToParticipants } from '../../utils/deliver.js';
-import { saveLine } from '../conversations/conversations.service.js';
+import { saveLine } from '../groups/lines.service.js';
 import { memberOf } from '../conversations/membership.js';
 import { assertParticipant } from '../messages/history.service.js';
 import {

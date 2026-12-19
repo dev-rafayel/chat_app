@@ -3,20 +3,15 @@ import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import express from 'express';
 import { AppError } from './AppError.js';
-
-// Uploaded photos (profile photos in auth, group photos in chat). The web
-// app sends a square it already shrank (512 px, ~50 KB); the cap only stops
-// someone sending a huge file
-export const IMAGE_UPLOAD_MAX_BYTES = 2 * 1024 * 1024;
-export const IMAGE_UPLOAD_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-export const IMAGE_WRONG_TYPE = 'Send a JPEG, PNG or WebP image';
-// the browser keeps a photo a year: safe, every upload gets a new file name
-const IMAGE_CACHE_MAX_AGE = '365d';
-
-type Extension = 'jpg' | 'png' | 'webp';
-const PNG_SIGNATURE = Buffer.from([
-  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-]);
+import type { Extension } from './types.js';
+import {
+  PNG_SIGNATURE,
+  IMAGE_FILE_NAME,
+  IMAGE_WRONG_TYPE,
+  IMAGE_UPLOAD_TYPES,
+  IMAGE_UPLOAD_MAX_BYTES,
+  IMAGE_CACHE_MAX_AGE,
+} from './constants.js';
 
 // What the file really is, from its first bytes. The Content-Type header is
 // only what the sender claims. Anything else (SVG with scripts, HTML, a
@@ -34,10 +29,6 @@ export function imageExtension(data: Buffer): Extension | null {
   return null;
 }
 
-// only names we made ourselves: <owner uuid>-<16 hex>.<ext>. Checked before
-// deleting, so a strange value in the DB can't point anywhere else
-const FILE_NAME = /^[0-9a-f-]{36}-[0-9a-f]{16}\.(jpg|png|webp)$/;
-
 // A folder of photos, served at `urlPrefix` (e.g. /auth/avatars/). On a real
 // server this would be object storage (S3); a folder is enough to learn the
 // flow. The DB keeps the URL; the caller decides who may change it
@@ -54,7 +45,7 @@ export function createImageStore({
   function fileOf(url: string | null): string | null {
     if (!url?.startsWith(urlPrefix)) return null;
     const name = url.slice(urlPrefix.length);
-    return FILE_NAME.test(name) ? path.join(dir, name) : null;
+    return IMAGE_FILE_NAME.test(name) ? path.join(dir, name) : null;
   }
 
   return {

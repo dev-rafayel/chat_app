@@ -1,9 +1,9 @@
 import { WS_CLOSE_CODES } from '@chat/shared';
 import { createApp } from './app.js';
 import { env } from './config/env.js';
-import { SHUTDOWN_TIMEOUT_MS } from './modules/ws/constants.js';
-import { clearPresence } from './modules/ws/ws.presence.js';
-import { createWebSocketServer } from './modules/ws/ws.server.js';
+import { SHUTDOWN_TIMEOUT_MS } from './constants.js';
+import { clearPresence } from './modules/presence/presence.service.js';
+import { createWebSocketServer } from './modules/socket/socket.server.js';
 import { logger } from './utils/logger.js';
 import { closeRedis } from './utils/redis.js';
 

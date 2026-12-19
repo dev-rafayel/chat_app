@@ -5,7 +5,7 @@ import { syncBlocks } from './modules/blocks/blocks.service.js';
 import { logger } from './utils/logger.js';
 import { syncMemberSets } from './utils/memberSets.js';
 import { startDeletedUsers } from './utils/deletedUsers.js';
-import { leaveGroupsOfDeleted } from './modules/conversations/deletedMembers.js';
+import { leaveGroupsOfDeleted } from './modules/groups/deleted-members.service.js';
 
 createApp().listen(env.CHAT_PORT, () => {
   logger.info({ port: env.CHAT_PORT }, 'chat listening');

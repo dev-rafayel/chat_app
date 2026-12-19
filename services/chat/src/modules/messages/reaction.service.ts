@@ -15,14 +15,7 @@ import { isMember } from '../conversations/membership.js';
 import { isMuted } from '../conversations/mute.service.js';
 import { reactionRemovedEvent, reactionSetEvent } from './messages.events.js';
 import type { ReactableMessage } from './messages.types.js';
-
-// What the routes return: the list after the change, and whether anything
-// changed (the router logs it; nothing is announced when nothing changed)
-type ReactionResult = {
-  conversationId: string;
-  reactions: MessageReaction[];
-  changed: boolean;
-};
+import type { ReactionResult } from './messages.types.js';
 
 // PUT /messages/:messageId/reaction { emoji }: set yours, or replace it.
 // Picking the same emoji again changes nothing (the client sends DELETE

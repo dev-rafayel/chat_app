@@ -6,13 +6,14 @@ import {
 } from '@chat/shared/http';
 import { logger } from './utils/logger.js';
 import { conversationRouter } from './modules/conversations/conversations.router.js';
+import { groupsRouter } from './modules/groups/groups.router.js';
 import {
   conversationMessagesRouter,
   messagesRouter,
 } from './modules/messages/messages.router.js';
 import { favoritesRouter } from './modules/favorites/favorites.router.js';
 import { blocksRouter } from './modules/blocks/blocks.router.js';
-import { groupPhotoStore } from './modules/conversations/group-photo.service.js';
+import { groupPhotoStore } from './modules/groups/group-photo.service.js';
 import {
   conversationPinsRouter,
   messagePinsRouter,
@@ -39,6 +40,7 @@ export function createApp() {
   );
   app.use('/conversations/:conversationId/pins', conversationPinsRouter);
   app.use('/conversations', conversationRouter);
+  app.use('/conversations', groupsRouter);
   app.use('/messages', messagesRouter);
   app.use('/messages', messagePinsRouter); // PUT/DELETE /messages/:id/pin
   app.use('/favorites', favoritesRouter);
