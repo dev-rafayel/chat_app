@@ -3,6 +3,11 @@ import { validate } from '@chat/shared/http';
 import { authenticate } from '../../middleware/authenticate.js';
 import { setMuted } from './mute.service.js';
 import {
+  groupPhotoStore,
+  removeGroupPhoto,
+  setGroupPhoto,
+} from './group-photo.service.js';
+import {
   conversationWithUserSchema,
   createConversationSchema,
   markReadSchema,
@@ -11,6 +16,7 @@ import {
   addMembersRequestSchema,
   removeMemberSchema,
   renameGroupRequestSchema,
+  groupPhotoSchema,
   makeAdminRequestSchema,
   dismissAdminSchema,
   muteRequestSchema,
@@ -174,6 +180,38 @@ conversationRouter.patch(
     const conversation = await renameGroup(myId, conversationId, req.body);
     // no title in the log: it's user content
     req.log.info({ conversationId, userId: myId }, 'group renamed');
+    res.json({ conversation });
+  },
+);
+
+// PUT /conversations/:conversationId/photo, body = the image bytes
+// (image/jpeg, png or webp) -> 200 { conversation }. Admins only (403);
+// 413 over 2 MB, 415 not a real image
+conversationRouter.put(
+  '/:conversationId/photo',
+  authenticate,
+  validate(groupPhotoSchema),
+  groupPhotoStore.readBody,
+  async (req, res) => {
+    const myId = req.user!.userId;
+    const { conversationId } = req.params as { conversationId: string };
+    const conversation = await setGroupPhoto(myId, conversationId, req.body);
+    req.log.info({ conversationId, userId: myId }, 'group photo changed');
+    res.json({ conversation });
+  },
+);
+
+// DELETE /conversations/:conversationId/photo -> 200 { conversation }:
+// back to the group icon. Admins only (403)
+conversationRouter.delete(
+  '/:conversationId/photo',
+  authenticate,
+  validate(groupPhotoSchema),
+  async (req, res) => {
+    const myId = req.user!.userId;
+    const { conversationId } = req.params as { conversationId: string };
+    const conversation = await removeGroupPhoto(myId, conversationId);
+    req.log.info({ conversationId, userId: myId }, 'group photo removed');
     res.json({ conversation });
   },
 );

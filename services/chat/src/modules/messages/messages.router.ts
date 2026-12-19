@@ -1,3 +1,4 @@
+import { searchMessages } from './search.service.js';
 import { Router } from 'express';
 import { validate } from '@chat/shared/http';
 import { authenticate } from '../../middleware/authenticate.js';
@@ -9,6 +10,7 @@ import {
   editMessageRequestSchema,
   deleteMessageRequestSchema,
   historyRequestSchema,
+  searchRequestSchema,
   removeReactionRequestSchema,
   sendMessageRequestSchema,
   setReactionRequestSchema,
@@ -17,6 +19,7 @@ import { sendMessage } from './messages.service.js';
 import type {
   ConversationParams,
   HistoryQuery,
+  SearchQuery,
   MessageParams,
 } from './messages.types.js';
 
@@ -149,6 +152,32 @@ conversationMessagesRouter.get(
       'history loaded',
     );
     res.json(page);
+  },
+);
+
+// GET /conversations/:conversationId/messages/search?q= -> 200
+// { matches, more }. 404 not your chat
+conversationMessagesRouter.get(
+  '/search',
+  authenticate,
+  validate(searchRequestSchema),
+  async (req, res) => {
+    const userId = req.user!.userId;
+    const { conversationId } = req.params as ConversationParams;
+    const query = req.query as unknown as SearchQuery;
+
+    const result = await searchMessages(userId, conversationId, query);
+    // the length, never the text: it's what someone looked for
+    req.log.info(
+      {
+        conversationId,
+        userId,
+        queryLength: query.q.length,
+        count: result.matches.length,
+      },
+      'messages searched',
+    );
+    res.json(result);
   },
 );
 

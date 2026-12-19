@@ -38,6 +38,7 @@ export type ChatEventContext = {
     | 'onCreated'
     | 'onMemberLeft'
     | 'onRenamed'
+    | 'onPhotoChanged'
     | 'onAdminChanged'
     | 'onAdminDismissed'
     | 'onMuted'
@@ -145,6 +146,10 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
 
     case 'conversation.renamed':
       ctx.conversations.onRenamed(e.conversationId, e.title);
+      return;
+
+    case 'conversation.photo_changed':
+      ctx.conversations.onPhotoChanged(e.conversationId, e.avatarUrl);
       return;
 
     case 'conversation.member_left':

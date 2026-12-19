@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ActivityListSkeleton } from './ActivityListSkeleton';
 import { notificationAction } from '@/lib/notificationText';
 import { nameOf } from '@/lib/users';
+import { Avatar } from './Avatar';
 import { BellIcon } from './BellIcon';
 import type { ActivityPanelProps } from './types';
 
@@ -71,13 +72,7 @@ export function ActivityPanel({
                     unread ? 'bg-indigo-50/70' : ''
                   }`}
                 >
-                  {/* avatar: the first letter of the name */}
-                  <span
-                    aria-hidden="true"
-                    className="flex size-9 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-sm font-semibold text-zinc-600 uppercase"
-                  >
-                    {name[0]}
-                  </span>
+                  <Avatar name={name} size="sm" src={actor?.avatarUrl} />
 
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex items-baseline gap-2">

@@ -1,14 +1,17 @@
 import type { ChatHeaderProps } from './types';
 import { BLOCK_CONFIRM_TEXT } from '@/constants';
+import { Avatar } from './Avatar';
 import { BellIcon } from './BellIcon';
 import { BlockIcon } from './BlockIcon';
 import { InfoIcon } from './InfoIcon';
+import { SearchIcon } from './SearchIcon';
 import { StarIcon } from './StarIcon';
 
 // top of the open chat: its name (a person, or a group's title), a status
 // line under it; direct chats: the favorite star and Block; groups: ⓘ
 export function ChatHeader({
   title,
+  avatar,
   status,
   favorite,
   onToggleFavorite,
@@ -18,19 +21,56 @@ export function ChatHeader({
   onToggleInfo,
   muted,
   onToggleMute,
+  searchOpen,
+  onToggleSearch,
 }: ChatHeaderProps) {
   // blocking asks first; unblocking doesn't (easy to undo)
   function handleBlock() {
     if (blocked || window.confirm(BLOCK_CONFIRM_TEXT)) onToggleBlock?.();
   }
 
-  return (
-    <header className="flex items-center justify-between border-b border-zinc-200 bg-white px-6 py-3">
+  // the photo, the name and the status line under it
+  const who = (
+    <>
+      <Avatar name={title} size="sm" {...avatar} />
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-sm font-semibold">{title}</span>
         <span className="truncate text-xs text-zinc-500">{status}</span>
       </span>
+    </>
+  );
+
+  return (
+    <header className="flex items-center justify-between border-b border-zinc-200 bg-white px-6 py-3">
+      {onToggleInfo ? (
+        // groups: the photo and name open the group's info, like ⓘ
+        <button
+          type="button"
+          onClick={onToggleInfo}
+          title="Group info"
+          className="-my-1 -ml-2 flex min-w-0 cursor-pointer items-center gap-3 rounded-lg py-1 pr-3 pl-2 text-left hover:bg-zinc-100"
+        >
+          {who}
+        </button>
+      ) : (
+        <span className="flex min-w-0 items-center gap-3">{who}</span>
+      )}
       <span className="flex items-center">
+        {/* any saved chat: search in its messages */}
+        {onToggleSearch && (
+          <button
+            type="button"
+            onClick={onToggleSearch}
+            aria-pressed={searchOpen}
+            aria-label="Search in chat"
+            title="Search in chat"
+            className={`rounded-full p-2 hover:bg-zinc-100 ${
+              searchOpen ? 'bg-zinc-100 text-zinc-900' : 'text-zinc-400'
+            }`}
+          >
+            <SearchIcon />
+          </button>
+        )}
         {/* any saved chat: notifications on / off */}
         {onToggleMute && (
           <button

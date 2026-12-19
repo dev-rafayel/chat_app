@@ -61,6 +61,12 @@ export const dismissAdminSchema = z.object({
   params: z.object({ conversationId: uuidSchema, userId: uuidSchema }),
 });
 
+// PUT / DELETE /conversations/:conversationId/photo (the image is the raw
+// body, read by groupPhotoStore.readBody, not checked here)
+export const groupPhotoSchema = z.object({
+  params: z.object({ conversationId: uuidSchema }),
+});
+
 export const muteRequestSchema = z.object({
   params: z.object({ conversationId: uuidSchema }),
   body: muteSchema,

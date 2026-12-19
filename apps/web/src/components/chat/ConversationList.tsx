@@ -6,7 +6,7 @@ import { ConversationListSkeleton } from './ConversationListSkeleton';
 import type { ConversationListProps } from './types';
 import { nameOf } from '@/lib/users';
 import { BellIcon } from './BellIcon';
-import { GroupIcon } from './GroupIcon';
+import { Avatar } from './Avatar';
 
 // today: "14:05"; earlier: "Dec 3"
 function formatWhen(iso: string) {
@@ -95,36 +95,35 @@ export function ConversationList({
               onFocus={() => canOpen && onPrefetch?.(item)}
               onTouchStart={() => canOpen && onPrefetch?.(item)}
               disabled={!canOpen}
-              className={`flex w-full items-start justify-between gap-2 rounded-md px-3 py-2 text-left disabled:cursor-default ${
+              // 72 px tall: the 54 px avatar + 9 px above and below
+              className={`flex w-full items-center gap-3 rounded-lg px-3 py-[9px] text-left disabled:cursor-default ${
                 isActive ? 'bg-zinc-100' : 'hover:bg-zinc-100'
               }`}
             >
+              {isGroup ? (
+                <Avatar
+                  name={conversation.title}
+                  size="md"
+                  group
+                  src={conversation.avatarUrl}
+                />
+              ) : (
+                <Avatar
+                  name={user ? nameOf(user) : '?'}
+                  size="md"
+                  src={user?.avatarUrl}
+                  online={!!user && isOnline(user.id)}
+                />
+              )}
               {/* min-w-0: lets this column shrink, so a long preview is
                   cut with "…" instead of pushing the time out of the row */}
               <span className="flex min-w-0 flex-1 flex-col">
-                {isGroup ? (
-                  <span className="flex items-center gap-1.5">
-                    <GroupIcon className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
-                    <span
-                      className={`truncate text-sm ${unread > 0 ? 'font-bold' : 'font-semibold'}`}
-                    >
-                      {conversation.title}
-                    </span>
-                  </span>
-                ) : user ? (
+                {isGroup || user ? (
                   // only the name here: the preview line takes the @username's place
-                  <span className="flex items-center gap-1.5">
-                    <span
-                      className={`truncate text-sm ${unread > 0 ? 'font-bold' : 'font-semibold'}`}
-                    >
-                      {nameOf(user)}
-                    </span>
-                    {isOnline(user.id) && (
-                      <span
-                        aria-label="online"
-                        className="h-2 w-2 shrink-0 rounded-full bg-green-500"
-                      />
-                    )}
+                  <span
+                    className={`truncate text-sm ${unread > 0 ? 'font-bold' : 'font-semibold'}`}
+                  >
+                    {isGroup ? conversation.title : nameOf(user!)}
                   </span>
                 ) : (
                   <span className="text-sm text-zinc-500 italic">

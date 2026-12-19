@@ -29,6 +29,8 @@ export const conversations = chatSchema.table(
     lastMessageAt: timestamp('last_message_at', { withTimezone: true }),
     type: text('type').$type<'direct' | 'group'>().notNull().default('direct'),
     title: text('title'), // groups only
+    // groups only: the photo's URL (/conversations/photos/<file>); null = none
+    avatarUrl: text('avatar_url'),
     createdBy: uuid('created_by'), // groups only: who made it
   },
   (t) => [
@@ -115,12 +117,13 @@ export const messages = chatSchema.table(
     check('messages_id_ulid_length', sql`char_length(${t.id}) = 26`),
     check(
       'messages_kind_valid',
-      sql`${t.kind} IN ('text', 'member_added', 'member_removed', 'member_left', 'title_changed', 'group_created', 'admin_changed', 'admin_dismissed', 'message_pinned')`,
+      sql`${t.kind} IN ('text', 'member_added', 'member_removed', 'member_left', 'title_changed', 'group_created', 'admin_changed', 'admin_dismissed', 'message_pinned', 'photo_changed')`,
     ),
     // text: 1-1000 characters. title_changed / group_created: the title (1-64).
     // member_added / member_removed / admin_changed / admin_dismissed:
     // empty body, 1+ ids. member_left: empty
-    // body (authorId is who left)
+    // body (authorId is who left). photo_changed: '' = a new group photo,
+    // 'removed' = the photo was taken away
     check(
       'messages_kind_shape',
       sql`CASE ${t.kind}
@@ -128,6 +131,7 @@ export const messages = chatSchema.table(
         WHEN 'title_changed' THEN char_length(${t.body}) BETWEEN 1 AND 64 AND ${t.userIds} IS NULL
         WHEN 'group_created' THEN char_length(${t.body}) BETWEEN 1 AND 64 AND ${t.userIds} IS NULL
         WHEN 'member_left' THEN ${t.body} = '' AND ${t.userIds} IS NULL
+        WHEN 'photo_changed' THEN ${t.body} IN ('', 'removed') AND ${t.userIds} IS NULL
         WHEN 'message_pinned' THEN ${t.body} = '' AND ${t.userIds} IS NULL AND ${t.replyToId} IS NOT NULL
         ELSE ${t.body} = '' AND cardinality(${t.userIds}) >= 1
       END`,

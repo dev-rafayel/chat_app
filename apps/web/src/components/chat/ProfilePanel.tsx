@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { getProfile } from '@/lib/api';
+import { useEffect, useRef, useState } from 'react';
+import { getProfile, removeAvatar, uploadAvatar } from '@/lib/api';
+import { squarePhoto } from '@/lib/avatarPhoto';
+import { updateSessionUser } from '@/lib/session';
 import { getErrorMessage } from '@/lib/formErrors';
 import { nameOf } from '@/lib/users';
 import type { Profile } from '@/lib/types';
@@ -9,6 +11,7 @@ import {
   JOINED_DATE_FORMAT,
   NOT_SET_TEXT,
   PROFILE_LOADING_TEXT,
+  REMOVE_AVATAR_CONFIRM_TEXT,
 } from '@/constants';
 import { Avatar } from './Avatar';
 import { PanelHeader } from './PanelHeader';
@@ -27,6 +30,46 @@ export function ProfilePanel({
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+
+  // the sidebar, Settings row and this panel all read the session user
+  function applyUser(next: Profile) {
+    setProfile(next);
+    updateSessionUser({
+      id: next.id,
+      username: next.username,
+      displayName: next.displayName,
+      avatarUrl: next.avatarUrl,
+    });
+  }
+
+  async function changePhoto(run: () => Promise<{ user: Profile }>) {
+    setPhotoBusy(true);
+    setError(null);
+    try {
+      applyUser((await run()).user);
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
+
+  function handlePick(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // picking the same file again fires onChange again
+    if (!file) return;
+    void changePhoto(async () =>
+      uploadAvatar(accessToken, await squarePhoto(file)),
+    );
+  }
+
+  function handleRemove() {
+    if (!window.confirm(REMOVE_AVATAR_CONFIRM_TEXT)) return;
+    void changePhoto(() => removeAvatar(accessToken));
+  }
+
   // load them once when the panel opens
   useEffect(() => {
     getProfile(accessToken)
@@ -40,7 +83,47 @@ export function ProfilePanel({
 
       <div className="flex flex-1 flex-col items-center gap-6 overflow-y-auto p-8">
         <div className="flex flex-col items-center gap-3">
-          <Avatar name={name} size="lg" />
+          {/* the photo is a button: clicking it picks a new one */}
+          <button
+            type="button"
+            onClick={() => fileInput.current?.click()}
+            disabled={photoBusy}
+            aria-label="Change profile photo"
+            className={`rounded-full transition-opacity hover:opacity-90 ${photoBusy ? 'opacity-50' : ''}`}
+          >
+            <Avatar name={name} size="lg" src={user.avatarUrl} />
+          </button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={handlePick}
+          />
+          <span className="flex gap-2 text-sm">
+            <button
+              type="button"
+              onClick={() => fileInput.current?.click()}
+              disabled={photoBusy}
+              className="rounded-md px-2 py-1 font-medium text-indigo-600 hover:bg-indigo-50 disabled:opacity-50"
+            >
+              {photoBusy
+                ? 'Saving…'
+                : user.avatarUrl
+                  ? 'Change photo'
+                  : 'Add photo'}
+            </button>
+            {user.avatarUrl && (
+              <button
+                type="button"
+                onClick={handleRemove}
+                disabled={photoBusy}
+                className="rounded-md px-2 py-1 font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+              >
+                Remove
+              </button>
+            )}
+          </span>
           <div className="text-center">
             <p className="text-xl font-semibold text-zinc-900">{name}</p>
             <p className="text-sm text-zinc-500">@{user.username}</p>

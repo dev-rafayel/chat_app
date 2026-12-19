@@ -145,6 +145,14 @@ export type ConversationRenamedEvent = {
   title: string;
 };
 
+// an admin set a new group photo (avatarUrl) or removed it (null). To all
+// its members
+export type ConversationPhotoChangedEvent = {
+  type: 'conversation.photo_changed';
+  conversationId: string;
+  avatarUrl: string | null;
+};
+
 export type ConversationReadEvent = {
   type: 'conversation.read';
   conversationId: string;
@@ -194,6 +202,7 @@ export type ServerEvent =
   | ConversationMemberLeftEvent
   | ConversationMembersAddedEvent
   | ConversationRenamedEvent
+  | ConversationPhotoChangedEvent
   | ConversationAdminChangedEvent
   | ConversationAdminDismissedEvent
   | ConversationMutedEvent

@@ -64,8 +64,9 @@ export function Sidebar({
       return true;
     }) ?? null;
 
+  // w-96 (384 px): minus p-3 on each side, a chat row is 360 px wide
   return (
-    <aside className="flex w-80 shrink-0 flex-col border-r border-zinc-200 bg-white">
+    <aside className="flex w-96 shrink-0 flex-col border-r border-zinc-200 bg-white">
       <SidebarHeader user={user} onLogout={onLogout} />
       {tab === 'settings' ? (
         <SettingsPanel
