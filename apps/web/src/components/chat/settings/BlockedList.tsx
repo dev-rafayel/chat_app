@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { blocks } from '@/lib/stores/people';
 import { getUsersByIds } from '@/lib/api';
 import { errorContext, logger } from '@/lib/logger';
 import type { SearchUser } from '@/lib/types';
@@ -10,7 +11,8 @@ import { PersonInfo } from '../common/PersonInfo';
 
 // Settings → Privacy → Blocked: the people you blocked, with Unblock.
 // Names are loaded from auth by id (a blocked person may have no chat).
-export function BlockedList({ accessToken, ids, onUnblock }: BlockedListProps) {
+export function BlockedList({ accessToken }: BlockedListProps) {
+  const ids = blocks.useIds();
   const [people, setPeople] = useState<Map<string, SearchUser>>(new Map());
   const missing = [...ids].filter((id) => !people.has(id));
   const missingKey = missing.join(',');
@@ -51,7 +53,7 @@ export function BlockedList({ accessToken, ids, onUnblock }: BlockedListProps) {
               </span>
               <button
                 type="button"
-                onClick={() => onUnblock(person.id)}
+                onClick={() => blocks.change(person.id, false)}
                 className="rounded-md px-2 py-1 text-xs text-blue-600 hover:bg-blue-50"
               >
                 Unblock

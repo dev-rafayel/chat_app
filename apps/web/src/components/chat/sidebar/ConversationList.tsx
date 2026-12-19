@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { usePresence } from '@/lib/stores/presence';
 import type { ConversationItem } from '@/lib/types';
 import type { ConversationListProps } from './types';
 import { PREFETCH_HOVER_MS } from './constants';
@@ -17,7 +18,7 @@ function formatWhen(iso: string) {
     : date.toLocaleDateString([], { month: 'short', day: 'numeric' });
 }
 
-// Only displays rows: the data comes from useConversations in the page.
+// Only displays rows: the data comes from the conversations store, through Sidebar.
 export function ConversationList({
   items,
   loading,
@@ -25,11 +26,11 @@ export function ConversationList({
   activeId,
   onSelect,
   onPrefetch,
-  isOnline,
   emptyText,
   people,
   myId,
 }: ConversationListProps) {
+  const { isOnline } = usePresence();
   // Hover = "probably about to open it": after the pointer rests on a row
   // for PREFETCH_HOVER_MS, its messages are fetched. Leaving earlier cancels,
   // so moving across the list doesn't fetch every chat on the way

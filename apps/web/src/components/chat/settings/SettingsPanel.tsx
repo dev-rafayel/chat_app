@@ -1,5 +1,9 @@
 'use client';
 
+import {
+  setSettingsView as onOpen,
+  useNavigation,
+} from '@/lib/stores/navigation';
 import { PersonInfo } from '../common/PersonInfo';
 import { StarIcon } from '../icons/StarIcon';
 import { LockIcon } from '../icons/LockIcon';
@@ -9,12 +13,8 @@ import type { SettingsPanelProps } from './types';
 
 // The Settings tab in the sidebar: your profile, Favorites, Privacy,
 // Notifications and Account rows. Each opens its panel on the right.
-export function SettingsPanel({
-  user,
-  open,
-  onOpen,
-  favoritesCount,
-}: SettingsPanelProps) {
+export function SettingsPanel({ user, favoritesCount }: SettingsPanelProps) {
+  const open = useNavigation((s) => s.settingsView);
   return (
     <div className="flex-1 overflow-y-auto p-3">
       <button

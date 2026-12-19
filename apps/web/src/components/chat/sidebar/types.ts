@@ -1,11 +1,6 @@
 // Types used only by the sidebar components
-import type {
-  ConversationItem,
-  GroupConversation,
-  SearchUser,
-  User,
-} from '@/lib/types';
-import type { SidebarTab, SettingsView, ActivityPanelProps } from '../types';
+import type { ConversationItem, SearchUser, User } from '@/lib/types';
+import type { SidebarTab, ActivityPanelProps } from '../types';
 
 export type ChatSearchProps = {
   query: string;
@@ -34,7 +29,6 @@ export type ConversationListProps = {
   // the pointer rested on a row (or it got focus / a touch): it'll likely be
   // opened, so its messages can be fetched now
   onPrefetch?: (item: ConversationItem) => void;
-  isOnline: (userId: string) => boolean; // green dot next to the name
   emptyText: string; // shown when items is empty (depends on search / chip)
   people: ReadonlyMap<string, SearchUser>; // names for group previews
   myId: string; // your own messages in a group preview: "You: …"
@@ -61,29 +55,11 @@ export type SidebarTabsProps = {
 export type SidebarProps = {
   user: User;
   onLogout: () => void;
-  tab: SidebarTab;
   onTabChange: (tab: SidebarTab) => void;
   counts: SidebarTabsProps['counts'];
-  settingsView: SettingsView | null; // Settings: that row is highlighted
-  onOpenSettings: (view: SettingsView) => void;
-  favoriteIds: ReadonlySet<string>; // for the Favorites chip
   favoritesCount: number; // shown on the Settings → Favorites row
   activity: ActivityPanelProps; // passed straight to the Activity tab
-  newChatOpen: boolean; // "New chat" (find by phone) replaces the chat list
-  onNewChatOpenChange: (open: boolean) => void;
-  newGroupOpen: boolean; // "New group" replaces the chat list too
-  onNewGroupOpenChange: (open: boolean) => void;
-  onGroupCreated: (conversation: GroupConversation) => void; // open it
-  // the chat list; filtered by the search box inside the sidebar
-  conversations: Pick<
-    ConversationListProps,
-    'items' | 'loading' | 'error' | 'activeId' | 'isOnline' | 'people'
-  >;
-  openError: string | null; // a chat failed to open: shown above the list
-  onSelectUser: (user: SearchUser) => void; // open the chat with them
-  onOpenItem: (item: ConversationItem) => void; // a chat list row was clicked
   contacts: SearchUser[]; // who "New group" can pick (see the page)
-  onPrefetchItem: (item: ConversationItem) => void; // see ConversationListProps.onPrefetch
 };
 
 export type Result =

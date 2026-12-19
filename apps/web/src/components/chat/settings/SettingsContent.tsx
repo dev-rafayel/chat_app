@@ -1,3 +1,6 @@
+import { mutedChatsOf } from '@/lib/conversations/chatList';
+import { setMuted, useConversationsStore } from '@/lib/stores/conversations';
+import { openFavorite, setSettingsView } from '@/lib/stores/navigation';
 import { AccountPanel } from './AccountPanel';
 import { FavoritesPanel } from './FavoritesPanel';
 import { NotificationsPanel } from './NotificationsPanel';
@@ -12,16 +15,11 @@ export function SettingsContent({
   user,
   accessToken,
   onLogout,
-  onClose,
   favoritePeople,
-  onOpenFavorite,
-  onRemoveFavorite,
   notificationSettings,
-  mutedChats,
-  onUnmute,
-  blockedIds,
-  onUnblock,
 }: SettingsContentProps) {
+  const items = useConversationsStore((s) => s.items);
+  const onClose = () => setSettingsView(null);
   switch (view) {
     case 'profile':
       return (
@@ -36,8 +34,7 @@ export function SettingsContent({
       return (
         <FavoritesPanel
           people={favoritePeople}
-          onOpenChat={onOpenFavorite}
-          onRemove={onRemoveFavorite}
+          onOpenChat={openFavorite}
           onClose={onClose}
         />
       );
@@ -49,20 +46,13 @@ export function SettingsContent({
           onChange={(key, value) =>
             void notificationSettings.change(key, value)
           }
-          mutedChats={mutedChats}
-          onUnmute={onUnmute}
+          mutedChats={mutedChatsOf(items)}
+          onUnmute={(id) => void setMuted(id, false)}
           onClose={onClose}
         />
       );
     case 'privacy':
-      return (
-        <PrivacyPanel
-          accessToken={accessToken}
-          blockedIds={blockedIds}
-          onUnblock={onUnblock}
-          onClose={onClose}
-        />
-      );
+      return <PrivacyPanel accessToken={accessToken} onClose={onClose} />;
     case 'account':
       return (
         <AccountPanel

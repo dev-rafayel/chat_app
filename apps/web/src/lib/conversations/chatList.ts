@@ -1,7 +1,7 @@
 import type { ConversationItem, SearchUser } from '@/lib/types';
 import { nameOf } from '@/lib/users';
 
-// Facts worked out from the chat list (useConversations' items). Pure
+// Facts worked out from the chat list (the conversations store's items). Pure
 // functions: the list is the newest copy of every chat, so the page asks it
 // instead of keeping its own copies. null = the list isn't loaded yet
 type Items = ConversationItem[] | null;

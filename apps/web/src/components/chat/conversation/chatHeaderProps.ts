@@ -1,4 +1,6 @@
 import type { Conversation, GroupConversation } from '@/lib/types';
+import { blocks, favorites } from '@/lib/stores/people';
+import { setMuted } from '@/lib/stores/conversations';
 import { presenceText } from '@/lib/realtime/presence';
 import { nameOf, typingText } from '@/lib/users';
 import type { ChatHeaderInput, ChatHeaderProps } from './types';
@@ -15,14 +17,13 @@ export function chatHeaderProps({
   typingNames,
   isOnline,
   lastSeen,
-  favorites,
-  blocks,
-  onSetMuted,
+  favoriteIds,
+  blockedIds,
   search,
   infoOpen,
   onToggleInfo,
 }: ChatHeaderInput): ChatHeaderProps | null {
-  const muteProps = bellProps(listed, openGroup, onSetMuted);
+  const muteProps = bellProps(listed, openGroup);
   const searchProps = active?.conversation
     ? { searchOpen: search.open, onToggleSearch: search.toggle }
     : {};
@@ -52,13 +53,10 @@ export function chatHeaderProps({
       typingNames.length > 0
         ? 'typing…'
         : presenceText(person, isOnline, lastSeen),
-    favorite: favorites.ids.has(person.id),
-    onToggleFavorite: () => favorites.toggle(person.id),
-    blocked: blocks.ids.has(person.id),
-    onToggleBlock: () =>
-      blocks.ids.has(person.id)
-        ? blocks.unblock(person.id)
-        : blocks.block(person.id),
+    favorite: favoriteIds.has(person.id),
+    onToggleFavorite: () => void favorites.toggle(person.id),
+    blocked: blockedIds.has(person.id),
+    onToggleBlock: () => void blocks.toggle(person.id),
   };
 }
 
@@ -68,11 +66,10 @@ export function chatHeaderProps({
 function bellProps(
   listed: Conversation | undefined,
   openGroup: GroupConversation | null,
-  onSetMuted: (conversationId: string, muted: boolean) => void,
 ) {
   if (!listed || openGroup?.removed) return {};
   return {
     muted: listed.muted,
-    onToggleMute: () => onSetMuted(listed.id, !listed.muted),
+    onToggleMute: () => void setMuted(listed.id, !listed.muted),
   };
 }

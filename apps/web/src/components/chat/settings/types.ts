@@ -7,8 +7,6 @@ import type { useNotificationSettings } from '@/lib/hooks/settings/useNotificati
 // Settings → Privacy → Blocked
 export type BlockedListProps = {
   accessToken: string; // to load the names
-  ids: ReadonlySet<string>; // the people you blocked
-  onUnblock: (userId: string) => void;
 };
 
 export type WelcomeNameProps = {
@@ -74,8 +72,6 @@ export type ChangePasswordFormProps = {
 // Settings → Privacy, on the right side
 export type PrivacyPanelProps = {
   accessToken: string; // to load and save your settings (/auth/me)
-  blockedIds: ReadonlySet<string>;
-  onUnblock: (userId: string) => void;
   onClose: () => void; // the × button
 };
 
@@ -88,8 +84,6 @@ export type ToggleProps = {
 
 export type SettingsPanelProps = {
   user: User;
-  open: SettingsView | null; // that row is highlighted
-  onOpen: (view: SettingsView) => void;
   favoritesCount: number; // shown on the Favorites row
 };
 
@@ -97,7 +91,6 @@ export type SettingsPanelProps = {
 export type FavoritesPanelProps = {
   people: SearchUser[]; // favorites that are in your chat list
   onOpenChat: (user: SearchUser) => void; // a row was clicked
-  onRemove: (userId: string) => void;
   onClose: () => void; // the × button
 };
 
@@ -126,16 +119,9 @@ export type SettingsContentProps = {
   user: User;
   accessToken: string;
   onLogout: () => void;
-  onClose: () => void; // × in any panel
   favoritePeople: SearchUser[];
-  onOpenFavorite: (person: SearchUser) => void; // opens the chat with them
-  onRemoveFavorite: (userId: string) => void;
   notificationSettings: Pick<
     ReturnType<typeof useNotificationSettings>,
     'settings' | 'error' | 'change'
   >;
-  mutedChats: { id: string; name: string }[];
-  onUnmute: (conversationId: string) => void;
-  blockedIds: ReadonlySet<string>;
-  onUnblock: (userId: string) => void;
 };

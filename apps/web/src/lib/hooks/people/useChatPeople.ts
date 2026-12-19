@@ -6,7 +6,7 @@ import type { ChatPeopleInput } from './types';
 
 // "Who is this?" for the open chat: names, usernames, who can be
 // @mentioned, and the online / last seen line. Everything comes from the
-// chat list's people (useConversations), plus you and the open direct
+// chat list's people (the conversations store), plus you and the open direct
 // chat's person. Plain functions of this render's data: no state
 export function useChatPeople({
   me,

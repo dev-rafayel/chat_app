@@ -1,7 +1,13 @@
 'use client';
 
 import { handleChatEvent } from '@/lib/realtime/chatEvents';
-import { isGroupChat, presenceWatchIds } from '@/lib/conversations/chatList';
+import { presenceWatchIds } from '@/lib/conversations/chatList';
+import * as chat from '@/lib/stores/chat';
+import {
+  refreshConversations,
+  useConversationsStore,
+} from '@/lib/stores/conversations';
+import { resetPresence } from '@/lib/stores/presence';
 import { useChatSocket } from './useChatSockets';
 import { usePresenceSubscription } from './usePresenceSubscription';
 import { useReconnectCatchUp } from './useReconnectCatchUp';
@@ -13,51 +19,30 @@ import type { LiveEventsInput } from './types';
 // sendEvent, for what the page sends itself (typing…)
 export function useLiveEvents({
   accessToken,
-  myId,
-  openId,
-  chatOnScreen,
   visible,
-  chat,
-  conversations,
-  pins,
-  notifications,
-  presence,
-  onDeleted,
   watchIds,
-  ...rest // the rest of handleChatEvent's context, passed as is
+  ...ctx // the rest of handleChatEvent's context, passed as is
 }: LiveEventsInput) {
-  const { items } = conversations;
+  const items = useConversationsStore((s) => s.items);
 
   const { sendEvent, connected, reconnects } = useChatSocket(accessToken, (e) =>
-    handleChatEvent(e, {
-      ...rest,
-      myId,
-      openConversationId: openId,
-      chatOnScreen,
-      pageVisible: visible,
-      chat: { ...chat, onDeleted },
-      conversations,
-      pins,
-      notifications,
-      presence,
-      isGroupChat: (id) => isGroupChat(items, id),
-    }),
+    handleChatEvent(e, { ...ctx, pageVisible: visible }),
   );
 
   // events missed while the socket was down: fetch it all again
   useReconnectCatchUp(reconnects, () => {
     chat.forget(); // prefetched pages may miss what happened while offline
-    conversations.refresh();
+    void refreshConversations();
     void chat.catchUp();
-    void notifications.refresh(); // the bell: count and Activity
-    pins.reload(); // pins and unpins that were missed
+    void ctx.notifications.refresh(); // the bell: count and Activity
+    ctx.pins.reload(); // pins and unpins that were missed
   });
 
   usePresenceSubscription(
-    presenceWatchIds(items, watchIds, myId),
+    presenceWatchIds(items, watchIds, ctx.myId),
     connected,
     sendEvent,
-    presence.reset,
+    resetPresence,
   );
 
   return { sendEvent };

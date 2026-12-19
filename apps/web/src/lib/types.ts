@@ -74,7 +74,7 @@ export type GroupConversation = Extract<Conversation, { type: 'group' }>;
 export type ConversationItem = {
   conversation: Conversation;
   // direct: the other person (null = they were deleted). Groups: always
-  // null; their members' names come from useConversations' `people`
+  // null; their members' names come from the conversations store's `people`
   user: SearchUser | null;
 };
 

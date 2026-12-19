@@ -1,7 +1,6 @@
 // Types used only by the conversation components
 import type { Conversation, GroupConversation, UiMessage } from '@/lib/types';
-import type { ActiveChat } from '@/lib/hooks/conversation/types';
-import type { useChat } from '@/lib/hooks/conversation/useChat';
+import type { ActiveChat } from '@/lib/stores/types';
 import type { useMessageSearch } from '@/lib/hooks/conversation/useMessageSearch';
 import type { usePins } from '@/lib/hooks/conversation/usePins';
 import type { PinnedMessage, ReplyPreview } from '@chat/shared';
@@ -138,7 +137,7 @@ export type MessageSearchBarProps = {
 
 // in place of the composer while you have blocked this person
 export type BlockedBarProps = {
-  onUnblock: () => void;
+  userId: string; // the person you blocked (Unblock)
 };
 
 // in place of the composer in a group the admin removed you from
@@ -162,13 +161,8 @@ export type ChatHeaderInput = {
   typingNames: string[]; // who is typing in the open chat
   isOnline: (userId: string) => boolean;
   lastSeen: (userId: string) => string | null | undefined;
-  favorites: { ids: ReadonlySet<string>; toggle: (userId: string) => void };
-  blocks: {
-    ids: ReadonlySet<string>;
-    block: (userId: string) => void;
-    unblock: (userId: string) => void;
-  };
-  onSetMuted: (conversationId: string, muted: boolean) => void;
+  favoriteIds: ReadonlySet<string>; // the star
+  blockedIds: ReadonlySet<string>; // Block / Unblock
   search: { open: boolean; toggle: () => void };
   infoOpen: boolean; // a group's info dialog is open
   onToggleInfo: () => void;
@@ -180,28 +174,8 @@ export type OpenChatProps = {
   myId: string;
   conversationId: string | undefined; // undefined: a direct chat not saved yet
   header: ChatHeaderProps;
-  chat: Pick<
-    ReturnType<typeof useChat>,
-    | 'messages'
-    | 'loadingHistory'
-    | 'hasOlder'
-    | 'loadingOlder'
-    | 'loadOlder'
-    | 'retry'
-    | 'send'
-    | 'edit'
-    | 'remove'
-    | 'react'
-  >;
   search: ReturnType<typeof useMessageSearch>;
   pins: Pick<ReturnType<typeof usePins>, 'pins' | 'pin' | 'unpin'>;
-  // the message being edited (the page keeps it: a delete event ends it)
-  editing: { id: string; body: string } | null;
-  onEditingChange: (editing: { id: string; body: string } | null) => void;
-  // scroll to this message and flash it (a notification, a quote, a pin,
-  // a search match), and clear it once there
-  focusId: string | null;
-  onFocus: (messageId: string | null) => void;
   personName: (userId: string) => string; // "You" for me
   // groups only (undefined in a direct chat)
   usernameOf?: (userId: string) => string | null; // to mark @mentions
@@ -209,8 +183,6 @@ export type OpenChatProps = {
   mentionable?: Mentionable[]; // who @ can suggest
   mentionsIn: (body: string) => string[] | undefined;
   removed: boolean; // a group you were removed from: read-only
-  onDeleteRemoved: () => void; // its "Delete chat"
   blockedUserId: string | null; // a direct chat with someone you blocked
-  onUnblock: (userId: string) => void;
   onTyping: () => void;
 };

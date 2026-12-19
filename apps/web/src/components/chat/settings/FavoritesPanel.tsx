@@ -1,5 +1,6 @@
 'use client';
 
+import { favorites } from '@/lib/stores/people';
 import type { FavoritesPanelProps } from './types';
 import { EMPTY_CHATS_TEXT } from '@/constants';
 import { PanelHeader } from './PanelHeader';
@@ -10,7 +11,6 @@ import { PersonInfo } from '../common/PersonInfo';
 export function FavoritesPanel({
   people,
   onOpenChat,
-  onRemove,
   onClose,
 }: FavoritesPanelProps) {
   return (
@@ -35,7 +35,7 @@ export function FavoritesPanel({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onRemove(person.id)}
+                  onClick={() => favorites.change(person.id, false)}
                   className="rounded-md px-2 py-1 text-xs text-red-600 hover:bg-red-50"
                 >
                   Remove

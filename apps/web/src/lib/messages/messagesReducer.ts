@@ -4,7 +4,7 @@ import type { UiMessage } from '../types';
 import type { MessagesAction } from './types';
 
 // Pure: the same list + action always gives the same new list. No API
-// calls, no logging, no awaiting: useChat does those, then dispatches.
+// calls, no logging, no awaiting: lib/stores/chat does those, then dispatches.
 // Never changes `state` itself: always returns a new array (React compares
 // by reference to know something changed).
 export function messagesReducer(

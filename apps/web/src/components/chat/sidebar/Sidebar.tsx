@@ -1,6 +1,19 @@
 'use client';
 
 import { useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import * as chat from '@/lib/stores/chat';
+import { useChatStore } from '@/lib/stores/chat';
+import { useConversationsStore } from '@/lib/stores/conversations';
+import {
+  openItem,
+  openNewGroup,
+  prefetchItem,
+  setNewChatOpen,
+  setNewGroupOpen,
+  useNavigation,
+} from '@/lib/stores/navigation';
+import { favorites } from '@/lib/stores/people';
 import { matchesSearch } from '@/lib/users';
 import type { SidebarProps, ChatFilter } from './types';
 import { EMPTY_CHATS_TEXT } from '@/constants';
@@ -17,30 +30,24 @@ import { ChatFilters } from './ChatFilters';
 
 // The left column: header, the current tab's panel, and the tab bar.
 // The search text lives here (nothing else uses it); what the page also
-// needs (which tab, the New chat panel, the profile) comes in as props.
+// needs comes in as props; what's open comes from the stores (lib/stores).
 export function Sidebar({
   user,
   onLogout,
-  tab,
   onTabChange,
   counts,
-  settingsView,
-  onOpenSettings,
-  favoriteIds,
   favoritesCount,
   activity,
-  newChatOpen,
-  onNewChatOpenChange,
-  newGroupOpen,
-  onNewGroupOpenChange,
-  onGroupCreated,
-  conversations,
-  openError,
-  onSelectUser,
-  onOpenItem,
   contacts,
-  onPrefetchItem,
 }: SidebarProps) {
+  const { tab, newChatOpen, newGroupOpen } = useNavigation(
+    useShallow((s) => s),
+  );
+  const favoriteIds = favorites.useIds();
+  const { items, loading, error, people } = useConversationsStore(
+    useShallow((s) => ({ ...s, loading: s.items === null && !s.error })),
+  );
+  const { active, openError } = useChatStore(useShallow((s) => s));
   // the chat search text: filters the loaded chat list, nothing is fetched
   const [query, setQuery] = useState('');
   const searching = query.trim() !== '';
@@ -50,7 +57,7 @@ export function Sidebar({
   // can't match a name or be a favorite: hidden then. Groups match by
   // title, and aren't favorites (a favorite is a person).
   const shownItems =
-    conversations.items?.filter(({ conversation, user }) => {
+    items?.filter(({ conversation, user }) => {
       // read = gone, even the open chat (it stays open on the right).
       // Before the group check: groups can be unread too.
       if (filter === 'unread' && conversation.unreadCount === 0) return false;
@@ -69,12 +76,7 @@ export function Sidebar({
     <aside className="flex w-96 shrink-0 flex-col border-r border-zinc-200 bg-white">
       <SidebarHeader user={user} onLogout={onLogout} />
       {tab === 'settings' ? (
-        <SettingsPanel
-          user={user}
-          open={settingsView}
-          onOpen={onOpenSettings}
-          favoritesCount={favoritesCount}
-        />
+        <SettingsPanel user={user} favoritesCount={favoritesCount} />
       ) : tab === 'activity' ? (
         <div className="flex-1 overflow-y-auto p-3">
           <ActivityPanel {...activity} />
@@ -84,11 +86,11 @@ export function Sidebar({
           <NewGroupPanel
             contacts={contacts}
             onCreated={(conversation) => {
-              onNewGroupOpenChange(false);
-              onGroupCreated(conversation);
+              setNewGroupOpen(false);
+              openNewGroup(conversation);
             }}
             // ← goes back to New chat, where "New group" was opened
-            onClose={() => onNewChatOpenChange(true)}
+            onClose={() => setNewChatOpen(true)}
           />
         </div>
       ) : newChatOpen ? (
@@ -96,11 +98,11 @@ export function Sidebar({
           <NewChatPanel
             myId={user.id}
             onSelect={(found) => {
-              onNewChatOpenChange(false);
-              onSelectUser(found);
+              setNewChatOpen(false);
+              void chat.selectUser(found);
             }}
-            onNewGroup={() => onNewGroupOpenChange(true)}
-            onClose={() => onNewChatOpenChange(false)}
+            onNewGroup={() => setNewGroupOpen(true)}
+            onClose={() => setNewChatOpen(false)}
           />
         </div>
       ) : (
@@ -109,22 +111,25 @@ export function Sidebar({
           <ChatSearch
             query={query}
             onQueryChange={setQuery}
-            onNewChat={() => onNewChatOpenChange(true)}
+            onNewChat={() => setNewChatOpen(true)}
           />
           <ChatFilters active={filter} onChange={setFilter} />
           {openError && (
             <p className="mt-2 px-1 text-sm text-red-600">{openError}</p>
           )}
-          {/* the full list keeps live-updating (useConversations) even
+          {/* the full list keeps live-updating (the conversations store) even
               while a search shows only part of it */}
           <div className="mt-3">
             <ConversationList
-              {...conversations}
               items={shownItems}
+              loading={loading}
+              error={error}
+              people={people}
+              activeId={active?.conversation?.id}
               // a search beats the chip: it's the last thing typed
               emptyText={EMPTY_CHATS_TEXT[searching ? 'search' : filter]}
-              onSelect={onOpenItem}
-              onPrefetch={onPrefetchItem}
+              onSelect={openItem}
+              onPrefetch={prefetchItem}
               myId={user.id}
             />
           </div>

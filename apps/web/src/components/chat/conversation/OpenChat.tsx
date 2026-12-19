@@ -1,6 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import * as chat from '@/lib/stores/chat';
+import { useChatStore } from '@/lib/stores/chat';
+import { focus, setEditing, useNavigation } from '@/lib/stores/navigation';
+import { deleteRemovedGroup } from '@/lib/conversations/groupActions';
 import type { UiMessage } from '@/lib/types';
 import { BlockedBar } from './BlockedBar';
 import { ChatHeader } from './ChatHeader';
@@ -18,24 +23,22 @@ export function OpenChat({
   myId,
   conversationId,
   header,
-  chat,
   search,
   pins,
-  editing,
-  onEditingChange,
-  focusId,
-  onFocus,
   personName,
   usernameOf,
   authorName,
   mentionable,
   mentionsIn,
   removed,
-  onDeleteRemoved,
   blockedUserId,
-  onUnblock,
   onTyping,
 }: OpenChatProps) {
+  const editing = useNavigation((s) => s.editing);
+  const focusMessageId = useNavigation((s) => s.focusMessageId);
+  const { messages, loadingHistory, nextCursor, loadingOlder } = useChatStore(
+    useShallow((s) => s),
+  );
   // the message being answered, and its chat. Only shown while that chat
   // is open; found in the loaded messages, so an edit shows and a delete
   // ends it
@@ -45,12 +48,12 @@ export function OpenChat({
   } | null>(null);
   const replyTo =
     (replying?.chatId === conversationId &&
-      chat.messages.find((m) => m.id === replying?.messageId)) ||
+      messages.find((m) => m.id === replying?.messageId)) ||
     null;
 
   function startReply(message: UiMessage) {
     if (!conversationId || !message.id) return;
-    onEditingChange(null); // one at a time: answering or editing
+    setEditing(null); // one at a time: answering or editing
     setReplying({ chatId: conversationId, messageId: message.id });
   }
 
@@ -78,44 +81,48 @@ export function OpenChat({
         key={pins.pins[0]?.message.id ?? 'none'}
         pins={pins.pins}
         personName={personName}
-        onOpen={onFocus}
+        onOpen={focus}
         onUnpin={removed ? undefined : pins.unpin}
       />
       <MessageList
-        messages={chat.messages}
+        messages={messages}
         myId={myId}
         onRetry={chat.retry}
-        hasOlder={chat.hasOlder}
-        loadingOlder={chat.loadingOlder}
+        hasOlder={nextCursor !== null}
+        loadingOlder={loadingOlder}
         onLoadOlder={chat.loadOlder}
         onStartEdit={(m) => {
           setReplying(null);
-          onEditingChange(m);
+          setEditing(m);
         }}
         editingId={editing?.id}
         onDelete={(id) => {
-          if (editing?.id === id) onEditingChange(null);
+          if (editing?.id === id) setEditing(null);
           chat.remove(id);
         }}
-        focusId={focusId}
-        onFocused={() => onFocus(null)}
+        focusId={focusMessageId}
+        onFocused={() => focus(null)}
         highlight={search.highlight}
         onReact={chat.react}
         onReply={startReply}
         pinnedIds={pinnedIds}
         onPin={pins.pin}
         onUnpin={pins.unpin}
-        onOpenQuote={onFocus}
+        onOpenQuote={focus}
         personName={personName}
         usernameOf={usernameOf}
         readOnly={removed}
-        loading={chat.loadingHistory}
+        loading={loadingHistory}
         authorName={authorName}
       />
       {blockedUserId ? (
-        <BlockedBar onUnblock={() => onUnblock(blockedUserId)} />
+        <BlockedBar userId={blockedUserId} />
       ) : removed ? (
-        <RemovedBar onDelete={onDeleteRemoved} />
+        <RemovedBar
+          onDelete={() =>
+            conversationId && void deleteRemovedGroup(conversationId)
+          }
+        />
       ) : (
         <MessageComposer
           // a new key = a fresh composer whose draft starts from the
@@ -123,10 +130,10 @@ export function OpenChat({
           key={editing?.id ?? 'new'}
           editing={editing}
           onEdit={(id, body) => {
-            onEditingChange(null);
+            setEditing(null);
             chat.edit(id, body, mentionsIn(body));
           }}
-          onCancelEdit={() => onEditingChange(null)}
+          onCancelEdit={() => setEditing(null)}
           replyingTo={
             replyTo && {
               id: replyTo.id!,

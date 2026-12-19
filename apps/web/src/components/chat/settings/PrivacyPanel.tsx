@@ -11,12 +11,7 @@ import { Toggle } from './Toggle';
 
 // Settings → Privacy, on the right side: whether others see when you're
 // online, and the people you blocked. The servers enforce both, not this page.
-export function PrivacyPanel({
-  accessToken,
-  blockedIds,
-  onUnblock,
-  onClose,
-}: PrivacyPanelProps) {
+export function PrivacyPanel({ accessToken, onClose }: PrivacyPanelProps) {
   // null = still loading your current setting
   const [showOnline, setShowOnline] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
@@ -68,11 +63,7 @@ export function PrivacyPanel({
           <p className="mx-auto mt-2 max-w-md text-sm text-red-600">{error}</p>
         )}
 
-        <BlockedList
-          accessToken={accessToken}
-          ids={blockedIds}
-          onUnblock={onUnblock}
-        />
+        <BlockedList accessToken={accessToken} />
       </div>
     </div>
   );
