@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { ActivityListSkeleton } from './ActivityListSkeleton';
 import { notificationAction } from '@/lib/notifications/notificationText';
-import { nameOf } from '@/lib/users';
+import { nameOrSomeone } from '@/lib/users';
 import { Avatar } from '../common/Avatar';
 import { BellIcon } from '../icons/BellIcon';
 import type { ActivityPanelProps } from '../types';
@@ -60,7 +60,7 @@ export function ActivityPanel({
         <ul className="flex flex-col gap-0.5">
           {items.map((n) => {
             const actor = actorOf(n.actorId);
-            const name = actor ? nameOf(actor) : 'Someone';
+            const name = nameOrSomeone(actor);
             // unread now, or unread when you opened Activity this time
             const unread = n.readAt === null || freshIds.has(n.id);
             return (

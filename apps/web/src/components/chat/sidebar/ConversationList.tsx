@@ -4,7 +4,7 @@ import type { ConversationListProps } from './types';
 import { PREFETCH_HOVER_MS } from './constants';
 import { groupLineText } from '@/lib/messages/messages';
 import { ConversationListSkeleton } from './ConversationListSkeleton';
-import { nameOf } from '@/lib/users';
+import { nameOf, nameOrSomeone } from '@/lib/users';
 import { BellIcon } from '../icons/BellIcon';
 import { Avatar } from '../common/Avatar';
 
@@ -51,10 +51,7 @@ export function ConversationList({
     const last = conversation.lastMessage;
     if (!last) return null;
     if (last.kind !== 'text') {
-      return groupLineText(last, myId, (id) => {
-        const person = people.get(id);
-        return person ? nameOf(person) : 'Someone';
-      });
+      return groupLineText(last, myId, (id) => nameOrSomeone(people.get(id)));
     }
     if (conversation.type === 'direct') return last.body;
     if (last.authorId === myId) return `You: ${last.body}`;

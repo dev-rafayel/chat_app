@@ -2,6 +2,7 @@
 import type { Profile, SearchUser, User } from '@/lib/types';
 import type { NotificationSettings } from '@chat/shared';
 import type { SettingsView } from '../types';
+import type { useNotificationSettings } from '@/lib/hooks/settings/useNotificationSettings';
 
 // Settings → Privacy → Blocked
 export type BlockedListProps = {
@@ -117,4 +118,24 @@ export type PanelHeaderProps = {
 export type ProfileRowProps = {
   label: string;
   value: string;
+};
+
+// the right side while a Settings row is open: one of its panels
+export type SettingsContentProps = {
+  view: SettingsView;
+  user: User;
+  accessToken: string;
+  onLogout: () => void;
+  onClose: () => void; // × in any panel
+  favoritePeople: SearchUser[];
+  onOpenFavorite: (person: SearchUser) => void; // opens the chat with them
+  onRemoveFavorite: (userId: string) => void;
+  notificationSettings: Pick<
+    ReturnType<typeof useNotificationSettings>,
+    'settings' | 'error' | 'change'
+  >;
+  mutedChats: { id: string; name: string }[];
+  onUnmute: (conversationId: string) => void;
+  blockedIds: ReadonlySet<string>;
+  onUnblock: (userId: string) => void;
 };
