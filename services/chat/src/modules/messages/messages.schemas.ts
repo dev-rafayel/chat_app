@@ -5,6 +5,7 @@ import {
   HISTORY_PAGE_MAX,
   SEARCH_QUERY_MAX,
 } from './messages.constants.js';
+import { SINGLE_EMOJI } from './messages.constants.js';
 
 // GET /conversations/:conversationId/messages/search?q=hello
 export const searchRequestSchema = z.object({
@@ -26,8 +27,6 @@ export const editMessageRequestSchema = z.object({
   }),
   body: editMessageSchema,
 });
-
-const SINGLE_EMOJI = /^\p{RGI_Emoji}$/v;
 
 const emojiSchema = z
   .string({ error: 'Emoji is required' })

@@ -2,50 +2,19 @@ import bcrypt from 'bcrypt';
 import { db } from '../../db/client.js';
 import { refreshTokens, users } from '../../db/schema.js';
 import { AppError } from '@chat/shared/http';
-import type {
-  RegisterInput,
-  LoginInput,
-  UpdateMeInput,
-  ChangePasswordInput,
-} from './auth.schemas.js';
-import { hashToken } from './tokens.js';
-import { hashPassword } from './password/utils.js';
-import { and, eq, isNotNull, isNull, ne, sql, inArray } from 'drizzle-orm';
-import { issueTokens } from './tokens.js';
+import type { RegisterInput, LoginInput } from './auth.schemas.js';
+import { hashToken } from './auth.tokens.js';
+import { and, eq, isNull, sql } from 'drizzle-orm';
+import { issueTokens } from './auth.tokens.js';
 import {
   ACCOUNT_NOT_ACTIVATED,
   ACCOUNT_NOT_ACTIVATED_CODE,
-  DUPLICATE_MESSAGES,
-  PHONE_NOT_FOUND,
-  WRONG_CURRENT_PASSWORD,
-  publicUserFields,
-  searchUserFields,
-} from './constants.js';
-import { createActivationLink } from './activation/activation.service.js';
-import { sendActivationEmail } from './password/email.js';
+} from './auth.constants.js';
+import { publicUserFields } from '../../constants.js';
+import { createActivationLink } from '../activation/activation.service.js';
+import { sendActivationEmail } from '../../utils/email.js';
 import { logger } from '../../utils/logger.js';
-import { setShowOnline } from './privacy.js';
-
-// helper functions
-// checks whether i am trying to insert already existed data
-function isUniqueViolation(error: unknown): boolean {
-  const err = error as { code?: string; cause?: { code?: string } };
-  return err?.code === '23505' || err?.cause?.code === '23505';
-}
-
-// a unique rule was broken (register, PATCH /me): 409 saying which one
-export function throwIfDuplicate(error: unknown): void {
-  if (!isUniqueViolation(error)) return;
-  const err = error as {
-    constraint?: string;
-    cause?: { constraint?: string };
-  };
-  const constraint = err.constraint ?? err.cause?.constraint ?? '';
-  throw new AppError(
-    DUPLICATE_MESSAGES[constraint] ?? 'Account already exists',
-    409,
-  );
-}
+import { throwIfDuplicate } from '../../utils/duplicates.js';
 
 // Creates the account NOT activated, and emails an activation link.
 // No tokens are issued: the user signs in by opening the link.
@@ -172,95 +141,6 @@ export async function refreshSession(rawToken: string) {
   return issueTokens(user);
 }
 
-// Logged in: the current password proves it's really them (not someone at
-// an unlocked computer). Every OTHER session is logged out; this one stays.
-// currentRawToken: this browser's refresh cookie (undefined = log out all).
-export async function changePassword(
-  userId: string,
-  input: ChangePasswordInput,
-  currentRawToken: string | undefined,
-) {
-  const [user] = await db
-    .select({ passwordHash: users.passwordHash })
-    .from(users)
-    .where(and(eq(users.id, userId), isNull(users.deletedAt)));
-
-  if (!user) {
-    throw new AppError('User not found', 404);
-  }
-  if (!(await bcrypt.compare(input.currentPassword, user.passwordHash))) {
-    throw new AppError(WRONG_CURRENT_PASSWORD, 400);
-  }
-
-  const passwordHash = await hashPassword(input.newPassword);
-  const currentHash = currentRawToken ? hashToken(currentRawToken) : null;
-
-  // both or neither: a new password with old sessions still open is unsafe
-  await db.transaction(async (tx) => {
-    await tx
-      .update(users)
-      .set({ passwordHash, updatedAt: new Date() })
-      .where(eq(users.id, userId));
-
-    await tx
-      .update(refreshTokens)
-      .set({ revokedAt: new Date() })
-      .where(
-        and(
-          eq(refreshTokens.userId, userId),
-          isNull(refreshTokens.revokedAt),
-          currentHash ? ne(refreshTokens.tokenHash, currentHash) : undefined,
-        ),
-      );
-  });
-}
-
-export async function getUserById(userId: string) {
-  const [user] = await db
-    .select(publicUserFields)
-    .from(users)
-    .where(and(eq(users.id, userId), isNull(users.deletedAt)));
-
-  if (!user) {
-    throw new AppError('User not found', 404);
-  }
-
-  return user;
-}
-
-// returns whose session ended, or null if the token was unknown or already revoked
-// PATCH /auth/me: changes your own profile (display name, privacy)
-export async function updateMe(userId: string, input: UpdateMeInput) {
-  let user;
-  try {
-    [user] = await db
-      .update(users)
-      // undefined fields are left out of the UPDATE (drizzle skips them)
-      .set({
-        displayName: input.displayName,
-        showOnline: input.showOnline,
-        username: input.username,
-        updatedAt: new Date(),
-      })
-      .where(and(eq(users.id, userId), isNull(users.deletedAt)))
-      .returning(publicUserFields);
-  } catch (error) {
-    // someone else has that username / phone: 409 with the register message
-    throwIfDuplicate(error);
-    throw error;
-  }
-
-  if (!user) {
-    throw new AppError('User not found', 404);
-  }
-  // after the DB: if Redis fails, the request fails (500) and the client
-  // can retry; the DB already has the new value, so a retry converges
-  if (input.showOnline !== undefined) {
-    await setShowOnline(userId, input.showOnline);
-  }
-  return user;
-}
-
 export async function logout(rawToken: string): Promise<string | null> {
   const hashedToken = hashToken(rawToken);
 
@@ -276,49 +156,4 @@ export async function logout(rawToken: string): Promise<string | null> {
     .returning({ userId: refreshTokens.userId });
 
   return row?.userId ?? null;
-}
-
-// returns the active user with this email, or undefined
-export async function getUserByEmail(email: string) {
-  const [user] = await db
-    .select(publicUserFields)
-    .from(users)
-    .where(
-      and(
-        sql`lower(${users.email}) = lower(${email})`,
-        isNull(users.deletedAt),
-      ),
-    );
-
-  return user;
-}
-
-// POST /auth/users/find-by-phone: the one user with exactly this number
-// (already E.164). Exact match only: a "starts with" search would let anyone
-// list every user of a country code. Unactivated accounts are never found:
-// they may hold a number that isn't theirs. Your own number IS found: the
-// web app compares the id and shows "That's you".
-export async function findUserByPhone(phone: string) {
-  const [user] = await db
-    .select(searchUserFields)
-    .from(users)
-    .where(
-      and(
-        eq(users.phone, phone),
-        isNull(users.deletedAt),
-        isNotNull(users.emailVerifiedAt),
-      ),
-    );
-
-  if (!user) {
-    throw new AppError(PHONE_NOT_FOUND, 404);
-  }
-  return user;
-}
-
-export async function getUsersByIds(ids: string[]) {
-  return db
-    .select(searchUserFields)
-    .from(users)
-    .where(and(inArray(users.id, ids), isNull(users.deletedAt)));
 }

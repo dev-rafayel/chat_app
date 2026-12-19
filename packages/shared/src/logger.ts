@@ -45,3 +45,28 @@ export function createLogger(service: string, opts: LoggerOptions): Logger {
     transport: { targets },
   });
 }
+
+// A service's logger from its environment (see baseEnvSchema in
+// @chat/shared/server): pretty in development, Better Stack when both of
+// its settings are there
+export function createServiceLogger(
+  service: string,
+  env: {
+    LOG_LEVEL: string;
+    NODE_ENV: string;
+    BETTER_STACK_SOURCE_TOKEN?: string;
+    BETTER_STACK_INGESTING_HOST?: string;
+  },
+): Logger {
+  return createLogger(service, {
+    level: env.LOG_LEVEL,
+    pretty: env.NODE_ENV === 'development',
+    betterStack:
+      env.BETTER_STACK_SOURCE_TOKEN && env.BETTER_STACK_INGESTING_HOST
+        ? {
+            sourceToken: env.BETTER_STACK_SOURCE_TOKEN,
+            endpoint: `https://${env.BETTER_STACK_INGESTING_HOST}`,
+          }
+        : undefined,
+  });
+}

@@ -7,7 +7,7 @@ import {
 } from '@chat/shared/http';
 import { logger } from './utils/logger.js';
 import { env } from './config/env.js';
-import { wsRouter } from './modules/ws/ws.router.js';
+import { wsRouter } from './modules/tickets/tickets.router.js';
 
 export function createApp() {
   const app = express();

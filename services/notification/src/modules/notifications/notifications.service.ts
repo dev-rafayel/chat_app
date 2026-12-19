@@ -15,6 +15,7 @@ import { toCursor } from './notifications.cursor.js';
 import { toAppNotification } from './notifications.mapper.js';
 import { getSettings, settingsFor } from './settings.service.js';
 import type { ListNotificationsQuery } from './notifications.types.js';
+import type { ReactionNotificationChange } from './notifications.types.js';
 
 // A row's place in the list: newest first by created_at, then id (for rows
 // with the same time)
@@ -102,13 +103,6 @@ export async function removeConversationNotifications(
     .where(eq(notifications.conversationId, event.conversationId))
     .returning();
 }
-
-// What a reaction event changed, for the live updates: the notification
-// that was replaced or removed, and the new one. null = nothing there.
-export type ReactionNotificationChange = {
-  removed: Notification | null;
-  added: Notification | null;
-};
 
 export async function setReactionNotification(
   event: ReactionSetKafkaEvent,

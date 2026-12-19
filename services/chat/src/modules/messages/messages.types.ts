@@ -5,6 +5,7 @@ import type {
   historyRequestSchema,
   searchRequestSchema,
 } from './messages.schemas.js';
+import type { MessageReaction } from '@chat/shared';
 
 // GET /conversations/:conversationId/messages
 export type ConversationParams = { conversationId: string };
@@ -31,3 +32,11 @@ export type ReactableMessage = Pick<
   Message,
   'id' | 'conversationId' | 'authorId' | 'body'
 >;
+
+// What the routes return: the list after the change, and whether anything
+// changed (the router logs it; nothing is announced when nothing changed)
+export type ReactionResult = {
+  conversationId: string;
+  reactions: MessageReaction[];
+  changed: boolean;
+};

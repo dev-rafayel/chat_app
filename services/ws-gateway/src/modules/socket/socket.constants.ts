@@ -1,0 +1,2 @@
+export const MAX_PAYLOAD_BYTES = 16 * 1024;
+export const HEARTBEAT_INTERVAL_MS = 30_000;
