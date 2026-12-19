@@ -1,0 +1,29 @@
+// Constants used only by the settings components
+
+export const REMOVE_AVATAR_CONFIRM_TEXT = 'Remove your profile photo?';
+
+// Settings tab
+export const PROFILE_LOADING_TEXT = '…'; // in a row until GET /auth/me answers
+
+export const NOT_SET_TEXT = 'Not set'; // display name / phone not chosen
+
+// "Joined": e.g. "December 6, 2026" (in the viewer's language)
+export const JOINED_DATE_FORMAT: Intl.DateTimeFormatOptions = {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+};
+
+// Settings → Privacy
+export const SHOW_ONLINE_LABEL = "Show when I'm online"; // also the switch's label
+
+export const SHOW_ONLINE_HINT =
+  'Off: nobody sees the green dot or "online" for you.';
+
+export const NO_BLOCKED_TEXT = 'Nobody blocked. Open a chat to block someone.';
+
+// Settings → Account → Change password
+export const PASSWORDS_DONT_MATCH_TEXT = 'Passwords do not match';
+
+export const PASSWORD_CHANGED_TEXT =
+  'Password changed. Other devices were logged out.';

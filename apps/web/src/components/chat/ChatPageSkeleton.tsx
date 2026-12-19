@@ -1,5 +1,5 @@
 import { Skeleton } from '@/components/ui/Skeleton';
-import { ConversationListSkeleton } from './ConversationListSkeleton';
+import { ConversationListSkeleton } from './sidebar/ConversationListSkeleton';
 
 // The chat page while login is being checked: its outline (sidebar with
 // your name, search, filters, chats and the tabs; the empty chat area), in

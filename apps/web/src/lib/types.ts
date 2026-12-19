@@ -69,38 +69,27 @@ export type UiMessage = {
   replyTo?: ReplyPreview; // a reply: the quote of the message it answers
   mentionIds?: string[]; // groups: who it @mentions
 };
-
-export type DirectConversation = Extract<Conversation, { type: 'direct' }>;
 export type GroupConversation = Extract<Conversation, { type: 'group' }>;
-
-// the chat open on the right:
-// - direct: who it's with, and its conversation (null until the first
-//   message is sent, because empty direct chats aren't saved)
-// - group: always saved (it was made with POST /conversations/groups)
-export type ActiveChat =
-  | {
-      type: 'direct';
-      conversation: DirectConversation | null;
-      user: SearchUser;
-    }
-  | { type: 'group'; conversation: GroupConversation };
 
 export type ConversationItem = {
   conversation: Conversation;
   // direct: the other person (null = they were deleted). Groups: always
-  // null; their members' names come from useConversations' `people`
+  // null; their members' names come from the conversations store's `people`
   user: SearchUser | null;
 };
 
-export type PopupOptions = {
-  title: string;
-  body: string;
-  tag: string;
-  onClick: () => void;
-};
+// @mentions are written as @username: usernames are unique and have no
+// spaces (letters, digits, _; 3-32), so "@ann" can only mean one person
 
-export type ReactionChip = {
-  emoji: string;
-  count: number; // how many people reacted with it
-  mine: boolean;
+// someone a message can mention (a group member, not you)
+export type Mentionable = { id: string; username: string; name: string };
+
+// Settings → Notifications that belong to THIS device (browser), not the
+// account: whether a notification plays a sound, and whether pop-ups show
+// the message text. Kept in localStorage; every tab of this browser sees a
+// change (the storage event)
+export type DeviceSettings = {
+  directSound: boolean;
+  groupSound: boolean;
+  showPreview: boolean; // the pop-up shows the text (off: "New message")
 };
