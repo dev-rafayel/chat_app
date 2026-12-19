@@ -8,6 +8,7 @@ export const DELIVER_CHANNEL = 'ws:deliver';
 export const WS_CLOSE_CODES = {
   GOING_AWAY: 1001, // gateway shutting down: reconnect
   MESSAGE_TOO_BIG: 1009, // frame over the size limit
+  ACCOUNT_DELETED: 4003, // the user deleted their account: don't reconnect
 } as const;
 
 // Typing indicator.

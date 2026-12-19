@@ -19,7 +19,7 @@ import {
   updatePresence,
 } from './ws.presence.js';
 import { startPresenceListener, unwatchAll } from './ws.presenceWatch.js';
-import { startDeletedUsersListener } from './ws.deletedUsers.js';
+import { isDeletedUser, startDeletedUsersListener } from './ws.deletedUsers.js';
 import { startDelivery } from './ws.pubsub.js';
 
 export function createWebSocketServer(server: Server): WebSocketServer {
@@ -56,8 +56,11 @@ async function handleUpgrade(
   socket.on('error', onSocketError);
 
   let user: AccessTokenPayload | null;
+  let deleted = false;
   try {
     user = await authenticate(req);
+    // a ticket made just before the account was deleted
+    if (user) deleted = await isDeletedUser(user.userId);
   } catch (err) {
     logger.error({ err }, 'ticket check failed');
     rejectUpgrade(socket, 503, 'Service Unavailable');
@@ -67,6 +70,14 @@ async function handleUpgrade(
   if (!user) {
     logger.warn('connection rejected: unauthorized');
     rejectUpgrade(socket, 401, 'Unauthorized');
+    return;
+  }
+  if (deleted) {
+    logger.warn(
+      { userId: user.userId },
+      'connection rejected: account deleted',
+    );
+    rejectUpgrade(socket, 403, 'Forbidden');
     return;
   }
 

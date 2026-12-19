@@ -1,18 +1,27 @@
-import { USER_DELETED_CHANNEL } from '@chat/shared';
+import {
+  DELETED_USERS_KEY,
+  USER_DELETED_CHANNEL,
+  WS_CLOSE_CODES,
+} from '@chat/shared';
 import { logger } from '../../utils/logger.js';
-import { redisSubscriber } from '../../utils/redis.js';
+import { redis, redisSubscriber } from '../../utils/redis.js';
 import { closeUserSockets } from './connections.js';
-import { ACCOUNT_DELETED_CLOSE_CODE } from './constants.js';
+
+// Their access token may still be valid for a few minutes after deleting
+// the account: the ticket route and the upgrade check this, so a closed
+// tab can't connect again with it.
+export async function isDeletedUser(userId: string): Promise<boolean> {
+  return (await redis.sismember(DELETED_USERS_KEY, userId)) === 1;
+}
 
 // Hears "this account was deleted" (published by auth) and closes that
-// user's sockets here. Their access token may still be valid for a while:
-// without this, an open tab would keep receiving messages.
+// user's sockets here, with a code that tells the app not to reconnect.
 export async function startDeletedUsersListener(): Promise<void> {
   redisSubscriber.on('message', (channel, userId) => {
     if (channel !== USER_DELETED_CHANNEL) {
       return; // another channel: not ours
     }
-    closeUserSockets(userId, ACCOUNT_DELETED_CLOSE_CODE, 'account deleted');
+    closeUserSockets(userId, WS_CLOSE_CODES.ACCOUNT_DELETED, 'account deleted');
   });
 
   await redisSubscriber.subscribe(USER_DELETED_CHANNEL);

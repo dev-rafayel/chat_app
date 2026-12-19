@@ -9,9 +9,6 @@ export const PRESENCE_REFRESH_MS = 30_000;
 // last tab closed: wait this long before "offline", so a reload (close +
 // reconnect) doesn't show "last seen just now" for a moment
 export const OFFLINE_GRACE_MS = 5_000;
-// close code sent when the user's account was deleted (4000-4999: ours)
-export const ACCOUNT_DELETED_CLOSE_CODE = 4003;
-
 // typing: a socket may send "typing" at most once per this long (anti-spam)
 export const TYPING_MIN_INTERVAL_MS = 1_000;
 

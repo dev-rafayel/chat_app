@@ -2,6 +2,10 @@
 export const LOAD_OLDER_AT = 120;
 export const FIRST_RETRY_MS = 1_000;
 export const MAX_RETRY_MS = 30_000;
+// The gateway closes with this code when your account was deleted: don't
+// reconnect. Must match WS_CLOSE_CODES.ACCOUNT_DELETED in @chat/shared
+// (copied: a value import would bundle the whole package)
+export const WS_ACCOUNT_DELETED_CODE = 4003;
 
 // Typing indicator. Must match TYPING_SEND_EVERY_MS / TYPING_SHOW_MS in
 // packages/shared/src/ws/constants.ts (copied: the web app imports only

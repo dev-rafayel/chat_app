@@ -447,11 +447,15 @@ export default function ChatPage() {
   }
 
   // who you can put in a group: the people you have direct chats with, but
-  // not ones you blocked (the server refuses them; someone who blocked YOU
-  // can't be hidden here, you don't know it: the server refuses those too)
+  // not ones you blocked or deleted accounts (the server refuses them;
+  // someone who blocked YOU can't be hidden here, you don't know it: the
+  // server refuses those too)
   const contacts =
     conversations.items?.flatMap((i) =>
-      i.conversation.type === 'direct' && i.user && !blocks.ids.has(i.user.id)
+      i.conversation.type === 'direct' &&
+      i.user &&
+      !i.user.deleted &&
+      !blocks.ids.has(i.user.id)
         ? [i.user]
         : [],
     ) ?? [];
