@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c7407fdc-36ba-44c5-a00d-629cd80ec4c6",
+  "prevIds": [
+    "6598e71b-b22d-4449-8a59-2a37dbf3d651"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "chat",
+        "conversation_participants",
+        "cleared_up_to"
+      ],
+      "writes": [
+        "s|col|chat.conversation_participants.cleared_up_to",
+        "n|col|chat.conversation_participants.cleared_up_to",
+        "e|col|chat.conversation_participants.cleared_up_to"
+      ],
+      "reads": [
+        "n|tbl|chat.conversation_participants",
+        "n|sch|chat"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "conversation_participants",
+        "name": "cleared_up_to",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

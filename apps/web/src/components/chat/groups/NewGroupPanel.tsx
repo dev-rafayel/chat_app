@@ -7,36 +7,20 @@ import { getErrorMessage } from '@/lib/formErrors';
 import { errorContext, logger } from '@/lib/logger';
 import type { NewGroupPanelProps } from './types';
 import { GROUP_MEMBERS_MAX, GROUP_TITLE_MAX } from './constants';
-import type { SearchUser } from '@/lib/types';
-import { FindByPhone } from './FindByPhone';
 import { PeoplePicker } from './PeoplePicker';
 
 // "New group": a title, and members picked from the people you already have
-// direct chats with (new people are found only by phone, in "New chat").
+// direct chats with. Nobody else can be added here: to add someone new,
+// start a chat with them first (New chat finds people by phone).
 // Replaces the chat list in the sidebar while open; ← goes back.
 export function NewGroupPanel({
   contacts,
   onCreated,
   onClose,
 }: NewGroupPanelProps) {
-  const { accessToken, user } = useAuth();
+  const { accessToken } = useAuth();
   const [title, setTitle] = useState('');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
-  // people found by phone (not in your chats): listed first, ticked
-  const [found, setFound] = useState<SearchUser[]>([]);
-  const people = [
-    ...found,
-    ...contacts.filter((c) => !found.some((f) => f.id === c.id)),
-  ];
-  const excluded = new Map(user ? [[user.id, "That's you"]] : []);
-
-  function addFound(person: SearchUser) {
-    setFound((prev) => [person, ...prev.filter((p) => p.id !== person.id)]);
-    setPicked((prev) =>
-      // you are one of the members too
-      prev.size >= GROUP_MEMBERS_MAX - 1 ? prev : new Set(prev).add(person.id),
-    );
-  }
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -112,18 +96,13 @@ export function NewGroupPanel({
           className="rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-900"
         />
 
-        <FindByPhone
-          id="new-group-phone"
-          excluded={excluded}
-          onFound={addFound}
-        />
         <PeoplePicker
-          people={people}
+          people={contacts}
           picked={picked}
           onToggle={toggle}
           // you are one of the members too
           max={GROUP_MEMBERS_MAX - 1}
-          emptyText="No chats yet: find people by their phone number above."
+          emptyText="No chats yet: start a chat in New chat first."
         />
 
         {error && <p className="px-1 text-sm text-red-600">{error}</p>}

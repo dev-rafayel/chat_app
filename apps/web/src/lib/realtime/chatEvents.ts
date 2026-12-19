@@ -8,6 +8,7 @@ import { nameOf } from '../users';
 import * as chat from '../stores/chat';
 import * as conversations from '../stores/conversations';
 import { isGroupChat } from '../conversations/chatList';
+import { chatCleared } from '../conversations/deleteChat';
 import {
   openNotification,
   rightPanelOf,
@@ -130,6 +131,11 @@ export function handleChatEvent(e: ServerEvent) {
     // you muted / unmuted a chat in another tab
     case 'conversation.muted':
       conversations.onMuted(e.conversationId, e.muted);
+      return;
+
+    // you deleted a direct chat in another tab
+    case 'conversation.cleared':
+      chatCleared(e.conversationId);
       return;
 
     case 'conversation.read':

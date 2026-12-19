@@ -70,6 +70,10 @@ export const conversationParticipants = chatSchema.table(
     removedLineId: text('removed_line_id'),
     // you muted this chat: no notifications from it, except @mentions
     muted: boolean('muted').notNull().default(false),
+    // "Delete chat" (direct chats): the id of the newest message when you
+    // deleted it. You only see messages after it; the other person still
+    // sees everything. NULL: never deleted
+    clearedUpTo: text('cleared_up_to'),
   },
   (t) => [
     primaryKey({ columns: [t.conversationId, t.userId] }),

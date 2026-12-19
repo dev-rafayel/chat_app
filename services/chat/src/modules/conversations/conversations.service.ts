@@ -76,9 +76,10 @@ export async function createConversation(myId: string, otherUserId: string) {
 }
 
 export async function listConversations(myId: string) {
-  // removed from a group: nothing after the "removed" line counts for you
+  // removed from a group: nothing after the "removed" line counts for you;
+  // deleted the chat: nothing up to where you deleted it
   // (my row is the outer query's conversation_participants)
-  const visibleToMe = sql`(${conversationParticipants.removedLineId} is null or ${messages.id} <= ${conversationParticipants.removedLineId})`;
+  const visibleToMe = sql`(${conversationParticipants.removedLineId} is null or ${messages.id} <= ${conversationParticipants.removedLineId}) and (${conversationParticipants.clearedUpTo} is null or ${messages.id} > ${conversationParticipants.clearedUpTo})`;
 
   // newest message of each chat: 1 row from the (conversation_id, id desc) index
   const lastMessage = db
@@ -168,12 +169,10 @@ export async function listConversations(myId: string) {
     .where(
       and(
         eq(conversationParticipants.userId, myId),
-        // an empty direct chat is hidden (opening one doesn't save a chat
-        // worth listing); an empty group was made on purpose, so it shows
-        or(
-          eq(conversations.type, 'group'),
-          isNotNull(conversations.lastMessageAt),
-        ),
+        // a direct chat with nothing for you to see is hidden: empty
+        // (opening one doesn't save a chat worth listing), or deleted with
+        // nothing new since. An empty group was made on purpose: it shows
+        or(eq(conversations.type, 'group'), isNotNull(lastMessage.id)),
       ),
     )
     // a new group with no messages yet sorts by when it was created

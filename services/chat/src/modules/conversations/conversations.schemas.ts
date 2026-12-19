@@ -26,3 +26,7 @@ export const muteRequestSchema = z.object({
   params: z.object({ conversationId: uuidSchema }),
   body: muteSchema,
 });
+
+export const deleteChatSchema = z.object({
+  params: z.object({ conversationId: uuidSchema }),
+});

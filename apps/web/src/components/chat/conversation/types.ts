@@ -118,6 +118,8 @@ export type ChatHeaderProps = {
   onToggleMute?: () => void;
   searchOpen?: boolean; // the search bar is open: 🔍 looks pressed
   onToggleSearch?: () => void;
+  // a saved direct chat: the trash button ("Delete chat", only for you)
+  onDeleteChat?: () => void;
 };
 
 // under the chat header while searching in it

@@ -247,6 +247,14 @@ export function onMemberLeft(
   }));
 }
 
+// you deleted a direct chat (here or in another tab): it leaves the list.
+// A new message brings it back (onMessage fetches the list)
+export function onCleared(conversationId: string) {
+  set((s) => ({
+    items: s.items?.filter((i) => i.conversation.id !== conversationId) ?? null,
+  }));
+}
+
 // logout: nothing of this login may stay
 export function resetConversations() {
   loadSeq++;
