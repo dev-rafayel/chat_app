@@ -12,6 +12,8 @@ import { ApiError } from './apiError';
 import { logger } from './logger';
 import { getAccessToken, refreshSession } from './session';
 import type {
+  NotificationSettings,
+  NotificationSettingsUpdate,
   ChatMessage,
   PinnedMessage,
   PinsResponse,
@@ -161,12 +163,36 @@ export function getProfile(accessToken: string) {
 // answers with your whole profile, saved
 export function updateAccount(
   accessToken: string,
-  changes: { username: string } | { phone: string },
+  changes: { username: string },
 ) {
   return api<{ user: Profile }>('/auth/me', {
     method: 'PATCH',
     token: accessToken,
     body: changes,
+  });
+}
+
+// changing your phone, step 1: phone is the NEW number ("+374 91 234567");
+// a code is emailed to you. maskedEmail: where it went ("an•••@gmail.com").
+// The next one can be asked for after resendAfterSeconds
+export function requestPhoneCode(accessToken: string, phone: string) {
+  return api<{
+    maskedEmail: string;
+    resendAfterSeconds: number;
+    expiresInSeconds: number;
+  }>('/auth/me/phone/code', {
+    method: 'POST',
+    token: accessToken,
+    body: { phone },
+  });
+}
+
+// step 2: that code saves the number; answers with your profile
+export function confirmPhoneChange(accessToken: string, code: string) {
+  return api<{ user: Profile }>('/auth/me/phone', {
+    method: 'POST',
+    token: accessToken,
+    body: { code },
   });
 }
 
@@ -437,6 +463,25 @@ export function pinMessage(token: string, messageId: string) {
 
 export function unpinMessage(token: string, messageId: string) {
   return api<void>(`/messages/${messageId}/pin`, { method: 'DELETE', token });
+}
+
+// Settings → Notifications (saved on the account)
+export function getNotificationSettings(token: string) {
+  return api<{ settings: NotificationSettings }>('/notifications/settings', {
+    token,
+  });
+}
+
+// only the switches that change; answers with all of them
+export function updateNotificationSettings(
+  token: string,
+  changes: NotificationSettingsUpdate,
+) {
+  return api<{ settings: NotificationSettings }>('/notifications/settings', {
+    method: 'PUT',
+    token,
+    body: changes,
+  });
 }
 
 // turn a chat's notifications off (muted: true) or back on (204). Your

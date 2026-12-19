@@ -1,9 +1,10 @@
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { MessageReaction, MessageReactionsEvent } from '@chat/shared';
 import { AppError } from '@chat/shared/http';
-import { db } from '../../db/client.js';
+import { db, type Tx } from '../../db/client.js';
 import {
   conversationParticipants,
+  conversations,
   messageReactions,
   messages,
 } from '../../db/schema.js';
@@ -55,7 +56,11 @@ export async function setReaction(
           message.authorId !== userId &&
           !(await isMuted(tx, message.conversationId, message.authorId))
         ) {
-          await addToOutbox(tx, reactionSetEvent(message, userId, emoji));
+          const isGroup = await isGroupChat(tx, message.conversationId);
+          await addToOutbox(
+            tx,
+            reactionSetEvent(message, userId, emoji, isGroup),
+          );
         }
       });
     } catch (err) {
@@ -211,4 +216,13 @@ async function finish(
 function isForeignKeyViolation(error: unknown): boolean {
   const err = error as { code?: string; cause?: { code?: string } };
   return err?.code === '23503' || err?.cause?.code === '23503';
+}
+
+// a group (true) or a direct chat: the notification settings differ
+async function isGroupChat(tx: Tx, conversationId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ type: conversations.type })
+    .from(conversations)
+    .where(eq(conversations.id, conversationId));
+  return row?.type === 'group';
 }

@@ -7,11 +7,13 @@ import type {
   NotificationsPage,
   ReactionRemovedKafkaEvent,
   ReactionSetKafkaEvent,
+  NotificationSettings,
 } from '@chat/shared';
 import { db } from '../../db/client.js';
 import { notifications, type Notification } from '../../db/schema.js';
 import { toCursor } from './notifications.cursor.js';
 import { toAppNotification } from './notifications.mapper.js';
+import { getSettings, settingsFor } from './settings.service.js';
 import type { ListNotificationsQuery } from './notifications.types.js';
 
 // A row's place in the list: newest first by created_at, then id (for rows
@@ -20,25 +22,31 @@ const listPosition = sql`(${notifications.createdAt}, ${notifications.id})`;
 
 // message.created -> a notification for each recipient (everyone in the
 // chat but the author): "mention" for those it @mentions, else dm_received.
-// Recipients who muted the chat get none, unless it @mentions them. The same event can arrive twice: the unique
+// Who gets one (see wantsMessage): their Settings → Notifications, and
+// whether they muted the chat. The same event can arrive twice: the unique
 // (message_id, user_id, type, actor_id) index makes a repeat insert skip the rows that
 // exist. Returns the new rows ([] if they all existed).
 export async function addMessageNotification(
   event: MessageCreatedKafkaEvent,
 ): Promise<Notification[]> {
-  const notified = event.recipientIds.filter(
-    (id) => !event.mutedIds.includes(id) || event.mentionIds.includes(id),
+  const settings = await settingsFor(event.recipientIds);
+  const notified = event.recipientIds.filter((id) =>
+    wantsMessage(event, id, settings.get(id)!),
   );
-  if (notified.length === 0) return []; // everyone muted it
+  if (notified.length === 0) return []; // nobody wants this one
 
   return db
     .insert(notifications)
     .values(
       notified.map((userId) => ({
         userId,
-        type: event.mentionIds.includes(userId)
-          ? ('mention' as const)
-          : ('dm_received' as const),
+        // "mentioned you" only with mention notifications on; otherwise it
+        // came through as a plain message
+        type:
+          event.mentionIds.includes(userId) &&
+          settings.get(userId)!.groupMentions
+            ? ('mention' as const)
+            : ('dm_received' as const),
         actorId: event.authorId,
         conversationId: event.conversationId,
         messageId: event.messageId,
@@ -56,6 +64,21 @@ export async function addMessageNotification(
       ],
     })
     .returning();
+}
+
+// Does this recipient get a notification for this message?
+// 1. @mentioned, with mention notifications on: yes (even in a muted chat,
+//    or with group messages off)
+// 2. muted the chat: no
+// 3. otherwise: their "show notifications" for this kind of chat
+function wantsMessage(
+  event: MessageCreatedKafkaEvent,
+  userId: string,
+  settings: NotificationSettings,
+): boolean {
+  if (event.mentionIds.includes(userId) && settings.groupMentions) return true;
+  if (event.mutedIds.includes(userId)) return false;
+  return event.isGroup ? settings.groupMessages : settings.directMessages;
 }
 
 // message.deleted -> remove its notifications (the message one, and any
@@ -91,6 +114,12 @@ export async function setReactionNotification(
   event: ReactionSetKafkaEvent,
 ): Promise<ReactionNotificationChange> {
   const occurredAt = new Date(event.occurredAt);
+
+  // the author turned reaction notifications off for this kind of chat
+  const settings = await getSettings(event.authorId);
+  if (!(event.isGroup ? settings.groupReactions : settings.directReactions)) {
+    return { removed: null, added: null };
+  }
 
   return db.transaction(async (tx) => {
     const [existing] = await tx

@@ -8,6 +8,9 @@ import type { useTyping } from './hooks/useTyping';
 import { logger } from './logger';
 import { notificationAction } from './notificationText';
 import { showPopup } from './systemNotification';
+import { readDeviceSettings } from './deviceSettings';
+import { playNotificationSound } from './notificationSound';
+import type { useNotificationSettings } from './hooks/useNotificationSettings';
 import { nameOf } from './users';
 import type { SearchUser } from './types';
 
@@ -49,6 +52,13 @@ export type ChatEventContext = {
     ReturnType<typeof useNotifications>,
     'onNew' | 'onRemoved' | 'onReadElsewhere' | 'onChatRead'
   >;
+  notificationSettings: Pick<
+    ReturnType<typeof useNotificationSettings>,
+    'onChanged'
+  >;
+  // a group (true) or a direct chat, from the chat list: which device
+  // settings (sound) apply
+  isGroupChat: (conversationId: string) => boolean;
   actorOf: (actorId: string) => SearchUser | null;
   openNotification: (n: AppNotification) => void;
 };
@@ -151,6 +161,11 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
       if (e.userId === ctx.myId && !e.removed) ctx.chat.close(e.conversationId);
       return;
 
+    // Settings → Notifications changed in another tab
+    case 'notification.settings':
+      ctx.notificationSettings.onChanged(e.settings);
+      return;
+
     // you muted / unmuted a chat in another tab
     case 'conversation.muted':
       ctx.conversations.onMuted(e.conversationId, e.muted);
@@ -164,18 +179,34 @@ export function handleChatEvent(e: ServerEvent, ctx: ChatEventContext) {
       // the Activity badge always counts it; the pop-up only when you're
       // not looking at this tab
       ctx.notifications.onNew(e.notification);
-      if (ctx.pageVisible && document.hasFocus()) return;
-
       const n = e.notification;
+      const device = readDeviceSettings(); // this browser's settings
+      const looking = ctx.pageVisible && document.hasFocus();
+
+      // the sound: not for the chat you're reading right now
+      const reading =
+        looking &&
+        ctx.chatOnScreen &&
+        ctx.openConversationId === n.conversationId;
+      const group = ctx.isGroupChat(n.conversationId);
+      if (!reading && (group ? device.groupSound : device.directSound)) {
+        playNotificationSound();
+      }
+      if (looking) return;
+
       const actor = ctx.actorOf(n.actorId);
       // a message shows its text; a reaction says what happened, then quotes
-      // the message it was on
+      // the message it was on. Show preview off: no text from the message
+      const action = capitalize(notificationAction(n));
       showPopup({
         title: actor ? nameOf(actor) : 'New activity',
-        body:
-          n.type === 'reaction'
-            ? `${capitalize(notificationAction(n))}: "${n.preview}"`
-            : n.preview,
+        body: device.showPreview
+          ? n.type === 'reaction'
+            ? `${action}: "${n.preview}"`
+            : n.preview
+          : n.type === 'dm_received'
+            ? 'New message'
+            : action,
         tag: n.id,
         onClick: () => ctx.openNotification(n),
       });

@@ -28,6 +28,9 @@ export const messageCreatedKafkaEventSchema = z.object({
     .array(z.uuid())
     .max(GROUP_MEMBERS_MAX - 1)
     .default([]),
+  // a group (true) or a direct chat: which notification settings apply.
+  // default: events from before this field were all treated as direct
+  isGroup: z.boolean().default(false),
 });
 
 // A message was deleted. Notification removes its notification.
@@ -63,6 +66,7 @@ export const reactionSetKafkaEventSchema = z.object({
   authorId: z.uuid(), // who wrote the message: gets the notification
   emoji: z.string().min(1).max(32),
   preview: z.string().max(EVENT_PREVIEW_MAX), // start of the message's body
+  isGroup: z.boolean().default(false), // as in message.created
 });
 
 // Someone took their reaction back. Notification removes the notification

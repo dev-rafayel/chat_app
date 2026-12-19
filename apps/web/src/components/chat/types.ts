@@ -2,11 +2,13 @@ import type { AVATAR_SIZE_CLASSES } from '@/constants';
 import type {
   ConversationItem,
   GroupConversation,
+  Profile,
   SearchUser,
   UiMessage,
   User,
 } from '@/lib/types';
 import type {
+  NotificationSettings,
   AppNotification,
   PinnedMessage,
   ReplyPreview,
@@ -228,7 +230,27 @@ export type WelcomeNameProps = {
 
 // the Settings tab in the sidebar: one row that opens your profile
 // what the Settings tab has open on the right (null = nothing)
-export type SettingsView = 'profile' | 'favorites' | 'privacy' | 'account';
+export type SettingsView =
+  'profile' | 'favorites' | 'privacy' | 'notifications' | 'account';
+
+// Settings → Notifications, on the right side
+export type NotificationsPanelProps = {
+  settings: NotificationSettings | null; // the account's; null = loading
+  error: string | null; // loading or saving failed
+  onChange: (key: keyof NotificationSettings, value: boolean) => void;
+  mutedChats: { id: string; name: string }[]; // "Muted chats" lists them
+  onUnmute: (conversationId: string) => void;
+  onClose: () => void; // the × button
+};
+
+// one switch in a settings list
+export type SettingRowProps = {
+  label: string;
+  hint?: string; // a smaller line under the label
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (value: boolean) => void;
+};
 
 // Settings → Account, on the right side
 export type AccountPanelProps = {
@@ -242,6 +264,14 @@ export type AccountField = 'username' | 'phone';
 
 export type AccountDetailsProps = {
   accessToken: string;
+};
+
+// Settings → Account → Phone: new number, then the texted code
+export type PhoneChangeFormProps = {
+  accessToken: string;
+  currentPhone: string | null; // the field starts with it
+  onChanged: (profile: Profile) => void; // the code was right: number saved
+  onCancel: () => void;
 };
 
 export type AccountRowProps = {

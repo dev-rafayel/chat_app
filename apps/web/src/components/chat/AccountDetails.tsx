@@ -9,8 +9,8 @@ import type { Profile } from '@/lib/types';
 import { NOT_SET_TEXT, PROFILE_LOADING_TEXT } from '@/constants';
 import { Field } from '@/components/auth/Field';
 import { FormError } from '@/components/auth/FormError';
-import { PhoneField } from '@/components/auth/PhoneField';
 import { styles } from '@/components/auth/styles';
+import { PhoneChangeForm } from './PhoneChangeForm';
 import type {
   AccountDetailsProps,
   AccountField,
@@ -19,6 +19,7 @@ import type {
 
 // Settings → Account: your username and phone. Click a row to change it;
 // the form opens in its place. The server checks the rules and "taken".
+// A new phone number also needs the code texted to it (PhoneChangeForm)
 export function AccountDetails({ accessToken }: AccountDetailsProps) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -35,7 +36,7 @@ export function AccountDetails({ accessToken }: AccountDetailsProps) {
 
   function startEdit(field: AccountField) {
     if (!profile) return;
-    setDraft(field === 'username' ? profile.username : (profile.phone ?? ''));
+    setDraft(profile.username);
     setEditing(field);
   }
 
@@ -43,9 +44,7 @@ export function AccountDetails({ accessToken }: AccountDetailsProps) {
     e.preventDefault();
     if (!editing) return;
     run(async () => {
-      const changes =
-        editing === 'username' ? { username: draft } : { phone: draft };
-      const { user } = await updateAccount(accessToken, changes);
+      const { user } = await updateAccount(accessToken, { username: draft });
       setProfile(user);
       // the sidebar header shows @username: update the logged-in user too
       updateSessionUser({
@@ -58,26 +57,37 @@ export function AccountDetails({ accessToken }: AccountDetailsProps) {
     });
   }
 
+  // the phone has its own two-step form
+  if (editing === 'phone' && profile) {
+    return (
+      <PhoneChangeForm
+        accessToken={accessToken}
+        currentPhone={profile.phone}
+        onChanged={(user) => {
+          setProfile(user);
+          setEditing(null);
+        }}
+        onCancel={() => setEditing(null)}
+      />
+    );
+  }
+
   if (editing) {
     return (
       <form onSubmit={handleSubmit} className={styles.form}>
         <FormError message={error} />
-        {editing === 'username' ? (
-          <Field
-            id="username"
-            label="Username"
-            autoComplete="username"
-            required
-            autoFocus
-            minLength={3}
-            maxLength={32}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            hint="3-32 letters, digits or _"
-          />
-        ) : (
-          <PhoneField phone={draft} onPhoneChange={setDraft} autoFocus />
-        )}
+        <Field
+          id="username"
+          label="Username"
+          autoComplete="username"
+          required
+          autoFocus
+          minLength={3}
+          maxLength={32}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          hint="3-32 letters, digits or _"
+        />
         <div className={styles.actions}>
           <button
             type="button"
