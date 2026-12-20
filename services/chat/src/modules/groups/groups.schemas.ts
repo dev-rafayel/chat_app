@@ -5,6 +5,7 @@ import {
   addMembersSchema,
   renameGroupSchema,
   makeAdminSchema,
+  groupSettingsSchema,
 } from '@chat/shared';
 
 export const createGroupRequestSchema = z.object({
@@ -35,4 +36,8 @@ export const dismissAdminSchema = z.object({
 // body, read by groupPhotoStore.readBody, not checked here)
 export const groupPhotoSchema = z.object({
   params: z.object({ conversationId: uuidSchema }),
+});
+export const groupSettingsRequestSchema = z.object({
+  params: z.object({ conversationId: uuidSchema }),
+  body: groupSettingsSchema,
 });

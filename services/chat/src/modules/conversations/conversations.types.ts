@@ -8,6 +8,8 @@ export type ConversationRow = Pick<
   | 'type'
   | 'title'
   | 'avatarUrl'
+  | 'onlyAdminsSend'
+  | 'onlyAdminsAdd'
   | 'userAId'
   | 'userBId'
   | 'lastMessageAt'

@@ -14,12 +14,14 @@ import { setInfoFor } from '@/lib/stores/navigation';
 import { AddMembers } from './AddMembers';
 import { GroupMembers } from './GroupMembers';
 import { GroupProfile } from './GroupProfile';
+import { GroupSettings } from './GroupSettings';
 
 const close = () => setInfoFor(null);
 
 // A group's info in a dialog over the chat (opened with ⓘ in its header):
 // its photo and name (GroupProfile), its members (GroupMembers) and
-// "Leave group"; admins can also add people (AddMembers). This frame keeps
+// "Leave group"; admins also get the group's switches (GroupSettings), and
+// whoever may add people gets AddMembers. This frame keeps
 // what the parts share: one save at a time, and its error.
 // Closes with ×, Escape, or a click outside.
 export function GroupInfoModal({
@@ -68,9 +70,11 @@ export function GroupInfoModal({
     }
   };
 
+  const isAdmin = conversation.adminIds.includes(myId);
   const part: GroupInfoPartProps = {
     conversation,
-    isAdmin: conversation.adminIds.includes(myId),
+    isAdmin,
+    canAdd: isAdmin || !conversation.onlyAdminsAdd,
     busy,
     run,
     clearError: () => setError(null),
@@ -145,14 +149,17 @@ export function GroupInfoModal({
                 {REMOVED_BAR_TEXT}
               </p>
             ) : (
-              <GroupMembers
-                {...part}
-                people={people}
-                myId={myId}
-                onOpenUser={onOpenUser}
-                statusOf={statusOf}
-                onAdd={() => setView('add')}
-              />
+              <>
+                {isAdmin && <GroupSettings conversation={conversation} />}
+                <GroupMembers
+                  {...part}
+                  people={people}
+                  myId={myId}
+                  onOpenUser={onOpenUser}
+                  statusOf={statusOf}
+                  onAdd={() => setView('add')}
+                />
+              </>
             )}
             <footer className="border-t border-zinc-200 p-3">
               {error && (

@@ -25,6 +25,7 @@ import { newMessageId } from '../../utils/messageId.js';
 import { addMembersToSet } from '../../utils/memberSets.js';
 import { assertParticipant } from './history.service.js';
 import { findMutedIds } from '../conversations/mute.service.js';
+import { assertCanSend } from '../groups/group-settings.service.js';
 
 // Saves a message to `toUserId` (a DM) or to `conversationId` (any chat
 // you're in). All or nothing: a DM's conversation is created together with
@@ -60,6 +61,8 @@ export async function saveMessage(
       const otherUserId = await directPartner(tx, conversationId, authorId);
       if (otherUserId) await assertNotBlocked(tx, authorId, otherUserId);
       else isGroup = true;
+      // a group where only admins can write: 403 for the others
+      if (isGroup) await assertCanSend(tx, conversationId, authorId);
     }
 
     // everyone in the chat but the author: loaded once, used three times

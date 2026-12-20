@@ -10,10 +10,12 @@ import {
   groupPhotoSchema,
   makeAdminRequestSchema,
   dismissAdminSchema,
+  groupSettingsRequestSchema,
 } from './groups.schemas.js';
 import { createGroup, leaveGroup, renameGroup } from './groups.service.js';
 import { addMembers, removeMember } from './members.service.js';
 import { makeAdmin, dismissAdmin } from './admins.service.js';
+import { updateGroupSettings } from './group-settings.service.js';
 import {
   groupPhotoStore,
   removeGroupPhoto,
@@ -147,6 +149,29 @@ groupsRouter.delete(
     const { conversationId } = req.params as { conversationId: string };
     const conversation = await removeGroupPhoto(myId, conversationId);
     req.log.info({ conversationId, userId: myId }, 'group photo removed');
+    res.json({ conversation });
+  },
+);
+
+// PATCH /conversations/:conversationId/settings { onlyAdminsSend?,
+// onlyAdminsAdd? } -> 200 { conversation }. Admins only (403); 400 for a
+// direct chat or an empty body
+groupsRouter.patch(
+  '/:conversationId/settings',
+  authenticate,
+  validate(groupSettingsRequestSchema),
+  async (req, res) => {
+    const myId = req.user!.userId;
+    const { conversationId } = req.params as { conversationId: string };
+    const conversation = await updateGroupSettings(
+      myId,
+      conversationId,
+      req.body,
+    );
+    req.log.info(
+      { conversationId, userId: myId, ...req.body },
+      'group settings changed',
+    );
     res.json({ conversation });
   },
 );

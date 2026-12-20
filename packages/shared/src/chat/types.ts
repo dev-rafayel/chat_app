@@ -5,6 +5,8 @@ import type {
   renameGroupSchema,
   makeAdminSchema,
   muteSchema,
+  groupSettingsSchema,
+  privacySettingsSchema,
 } from './conversations.js';
 import type { editMessageSchema, sendMessageSchema } from './messages.js';
 
@@ -102,6 +104,9 @@ export type AddMembersInput = z.infer<typeof addMembersSchema>;
 export type RenameGroupInput = z.infer<typeof renameGroupSchema>;
 export type MakeAdminInput = z.infer<typeof makeAdminSchema>;
 export type MuteInput = z.infer<typeof muteSchema>;
+export type GroupSettingsInput = z.infer<typeof groupSettingsSchema>;
+export type PrivacySettings = z.infer<typeof privacySettingsSchema>;
+export type GroupAddPolicy = PrivacySettings['groupAdd'];
 
 // Response of GET /conversations/:conversationId/messages/search?q=
 // The newest matches first, at most SEARCH_RESULTS_MAX. Only ids and who /
@@ -159,4 +164,8 @@ export type Conversation =
       // history stops at the "removed you" line, memberIds is [], and you
       // can't send, react, edit or delete. Leaving deletes it from your list
       removed: boolean;
+      // set by the admins: only they can write (members get a 403), and
+      // only they can add people (false: any member can)
+      onlyAdminsSend: boolean;
+      onlyAdminsAdd: boolean;
     });

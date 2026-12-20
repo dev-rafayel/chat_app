@@ -8,6 +8,12 @@ export const GROUP_TITLE_MAX = 64;
 
 export const REMOVE_GROUP_PHOTO_CONFIRM_TEXT = 'Remove the group photo?';
 
+// the admins' switches in the group info (also the switches' labels)
+export const ONLY_ADMINS_SEND_LABEL = 'Only admins can send messages';
+export const ONLY_ADMINS_ADD_LABEL = 'Only admins can add members';
+export const GROUP_SETTING_FAILED_TEXT =
+  "Couldn't save the setting. Try again.";
+
 // Groups
 export const LEAVE_GROUP_CONFIRM_TEXT =
   "Leave this group? You won't get its messages anymore.";

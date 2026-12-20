@@ -110,6 +110,14 @@ export function handleChatEvent(e: ServerEvent) {
       conversations.onRenamed(e.conversationId, e.title);
       return;
 
+    case 'conversation.settings_changed':
+      conversations.onGroupSettingsChanged(
+        e.conversationId,
+        e.onlyAdminsSend,
+        e.onlyAdminsAdd,
+      );
+      return;
+
     case 'conversation.photo_changed':
       conversations.onPhotoChanged(e.conversationId, e.avatarUrl);
       return;

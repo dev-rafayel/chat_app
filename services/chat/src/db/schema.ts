@@ -12,7 +12,7 @@ import {
   boolean,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
-import type { MessageKind } from '@chat/shared';
+import type { GroupAddPolicy, MessageKind } from '@chat/shared';
 
 export const chatSchema = pgSchema('chat');
 
@@ -32,6 +32,10 @@ export const conversations = chatSchema.table(
     // groups only: the photo's URL (/conversations/photos/<file>); null = none
     avatarUrl: text('avatar_url'),
     createdBy: uuid('created_by'), // groups only: who made it
+    // groups only, set by the admins: only admins can write / add people.
+    // (direct chats keep the defaults and never read them)
+    onlyAdminsSend: boolean('only_admins_send').notNull().default(false),
+    onlyAdminsAdd: boolean('only_admins_add').notNull().default(true),
   },
   (t) => [
     // NULLs are distinct in a unique index, and a check that gives NULL
@@ -279,3 +283,23 @@ export const outbox = chatSchema.table(
 
 export type OutboxRow = typeof outbox.$inferSelect;
 export type NewOutboxRow = typeof outbox.$inferInsert;
+
+// Settings → Privacy kept by the chat service (it's the one that checks
+// them). No row = the defaults (everyone can add you to groups)
+export const userSettings = chatSchema.table(
+  'user_settings',
+  {
+    userId: uuid('user_id').primaryKey(),
+    // who can put you in a group (createGroup, addMembers)
+    groupAdd: text('group_add')
+      .$type<GroupAddPolicy>()
+      .notNull()
+      .default('everyone'),
+  },
+  (t) => [
+    check(
+      'user_settings_group_add_valid',
+      sql`${t.groupAdd} IN ('everyone', 'contacts', 'nobody')`,
+    ),
+  ],
+);

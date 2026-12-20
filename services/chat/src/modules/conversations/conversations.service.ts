@@ -143,6 +143,8 @@ export async function listConversations(myId: string) {
       type: conversations.type,
       title: conversations.title,
       avatarUrl: conversations.avatarUrl,
+      onlyAdminsSend: conversations.onlyAdminsSend,
+      onlyAdminsAdd: conversations.onlyAdminsAdd,
       userAId: conversations.userAId,
       userBId: conversations.userBId,
       createdAt: conversations.createdAt,

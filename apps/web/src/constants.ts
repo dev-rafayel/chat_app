@@ -12,6 +12,8 @@ export const AVATAR_SIZE_CLASSES = {
 } as const;
 
 export const REMOVED_BAR_TEXT = 'You were removed from this group';
+// instead of the composer, for members of a group where only admins write
+export const ADMINS_ONLY_BAR_TEXT = 'Only admins can send messages';
 export const DELETE_REMOVED_GROUP_CONFIRM_TEXT =
   'Delete this chat? It will be gone from your list.';
 // "Delete chat" in a direct chat: only for you

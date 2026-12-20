@@ -9,6 +9,7 @@ import { pin, unpin, usePinnedIn } from '@/lib/stores/pins';
 import { deleteRemovedGroup } from '@/lib/conversations/groupActions';
 import type { UiMessage } from '@/lib/types';
 import { AccountDeletedBar } from './AccountDeletedBar';
+import { AdminsOnlyBar } from './AdminsOnlyBar';
 import { BlockedBar } from './BlockedBar';
 import { ChatHeader } from './ChatHeader';
 import { MessageComposer } from './MessageComposer';
@@ -20,7 +21,7 @@ import type { OpenChatProps } from './types';
 
 // The open chat on the right: header, search bar (🔍), pinned bar, the
 // messages, and the composer at the bottom ("You blocked…" / "You were
-// removed" in its place when you can't write)
+// removed" / "Only admins can send" in its place when you can't write)
 export function OpenChat({
   myId,
   conversationId,
@@ -32,6 +33,7 @@ export function OpenChat({
   mentionable,
   mentionsIn,
   removed,
+  adminsOnly,
   blockedUserId,
   partnerDeleted,
   onTyping,
@@ -128,6 +130,8 @@ export function OpenChat({
             conversationId && void deleteRemovedGroup(conversationId)
           }
         />
+      ) : adminsOnly ? (
+        <AdminsOnlyBar />
       ) : (
         <MessageComposer
           // a new key = a fresh composer whose draft starts from the

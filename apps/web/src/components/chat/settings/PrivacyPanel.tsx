@@ -6,11 +6,13 @@ import { getErrorMessage } from '@/lib/formErrors';
 import type { PrivacyPanelProps } from './types';
 import { SHOW_ONLINE_LABEL, SHOW_ONLINE_HINT } from './constants';
 import { BlockedList } from './BlockedList';
+import { GroupAddSetting } from './GroupAddSetting';
 import { PanelHeader } from './PanelHeader';
 import { Toggle } from './Toggle';
 
 // Settings → Privacy, on the right side: whether others see when you're
-// online, and the people you blocked. The servers enforce both, not this page.
+// online, who can add you to groups, and the people you blocked. The
+// servers enforce them, not this page.
 export function PrivacyPanel({ accessToken, onClose }: PrivacyPanelProps) {
   // null = still loading your current setting
   const [showOnline, setShowOnline] = useState<boolean | null>(null);
@@ -63,6 +65,7 @@ export function PrivacyPanel({ accessToken, onClose }: PrivacyPanelProps) {
           <p className="mx-auto mt-2 max-w-md text-sm text-red-600">{error}</p>
         )}
 
+        <GroupAddSetting accessToken={accessToken} />
         <BlockedList accessToken={accessToken} />
       </div>
     </div>

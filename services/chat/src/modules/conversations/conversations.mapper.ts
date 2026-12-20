@@ -49,6 +49,8 @@ export function toConversationView(
       // sure one stays)
       adminIds: removed ? [] : (row.adminIds ?? []),
       removed,
+      onlyAdminsSend: row.onlyAdminsSend,
+      onlyAdminsAdd: row.onlyAdminsAdd,
     };
   }
 

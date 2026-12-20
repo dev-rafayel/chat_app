@@ -145,6 +145,15 @@ export type ConversationClearedEvent = {
   conversationId: string;
 };
 
+// an admin changed the group's switches (who can send, who can add). To
+// all its members: both values, as they are now
+export type ConversationSettingsChangedEvent = {
+  type: 'conversation.settings_changed';
+  conversationId: string;
+  onlyAdminsSend: boolean;
+  onlyAdminsAdd: boolean;
+};
+
 // the group's admin gave it a new title. To all its members
 export type ConversationRenamedEvent = {
   type: 'conversation.renamed';
@@ -214,6 +223,7 @@ export type ServerEvent =
   | ConversationAdminDismissedEvent
   | ConversationMutedEvent
   | ConversationClearedEvent
+  | ConversationSettingsChangedEvent
   | MessagePinnedEvent
   | MessageUnpinnedEvent
   | ConversationReadEvent

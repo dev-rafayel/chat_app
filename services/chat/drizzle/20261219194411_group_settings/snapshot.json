@@ -1,0 +1,164 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "62c0029a-bddb-4eca-b8bc-a79b1503fd98",
+  "prevIds": [
+    "c7407fdc-36ba-44c5-a00d-629cd80ec4c6"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "chat",
+        "user_settings"
+      ],
+      "writes": [
+        "s|tbl|chat.user_settings",
+        "n|tbl|chat.user_settings",
+        "e|tbl|chat.user_settings",
+        "n|rel|chat.user_settings",
+        "n|type|chat.user_settings",
+        "n|rel|chat.user_settings_pkey"
+      ],
+      "reads": [
+        "n|sch|chat"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "chat",
+        "conversations",
+        "only_admins_send"
+      ],
+      "writes": [
+        "s|col|chat.conversations.only_admins_send",
+        "n|col|chat.conversations.only_admins_send",
+        "e|col|chat.conversations.only_admins_send"
+      ],
+      "reads": [
+        "n|tbl|chat.conversations",
+        "n|sch|chat"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "chat",
+        "conversations",
+        "only_admins_add"
+      ],
+      "writes": [
+        "s|col|chat.conversations.only_admins_add",
+        "n|col|chat.conversations.only_admins_add",
+        "e|col|chat.conversations.only_admins_add"
+      ],
+      "reads": [
+        "n|tbl|chat.conversations",
+        "n|sch|chat"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "name": "user_settings",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "conversations",
+        "name": "only_admins_send",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "conversations",
+        "name": "only_admins_add",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "user_settings",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "user_settings",
+        "name": "group_add",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'everyone'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "user_settings",
+        "name": "user_settings_pkey",
+        "columns": [
+          "user_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "user_settings",
+        "name": "user_settings_group_add_valid",
+        "value": "\"group_add\" IN ('everyone', 'contacts', 'nobody')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

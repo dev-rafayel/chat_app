@@ -4,6 +4,7 @@ import {
   getUsersByIds,
   listConversations,
   setConversationMuted,
+  updateGroupSettings,
 } from '@/lib/api';
 import { errorContext, logger } from '@/lib/logger';
 import { getAccessToken } from '@/lib/session';
@@ -125,6 +126,60 @@ export const onPhotoChanged = (
   conversationId: string,
   avatarUrl: string | null,
 ) => updateGroup(conversationId, (g) => ({ ...g, avatarUrl }));
+
+// a group's admin switches (Group info)
+type GroupSwitch = 'onlyAdminsSend' | 'onlyAdminsAdd';
+// the switches being saved right now, as "<groupId>:<switch>"
+const savingSwitches = new Set<string>();
+const switchKey = (groupId: string, key: GroupSwitch) => `${groupId}:${key}`;
+
+// an admin changed the group's switches (live). A switch you're saving
+// right now keeps what you clicked: an event from an earlier save (or the
+// other switch's) must not flip it back for a moment
+export function onGroupSettingsChanged(
+  conversationId: string,
+  onlyAdminsSend: boolean,
+  onlyAdminsAdd: boolean,
+) {
+  const saving = (key: GroupSwitch) =>
+    savingSwitches.has(switchKey(conversationId, key));
+  updateGroup(conversationId, (g) => ({
+    ...g,
+    onlyAdminsSend: saving('onlyAdminsSend')
+      ? g.onlyAdminsSend
+      : onlyAdminsSend,
+    onlyAdminsAdd: saving('onlyAdminsAdd') ? g.onlyAdminsAdd : onlyAdminsAdd,
+  }));
+}
+
+// a switch in Group info: moves at once, moves back if the server says no.
+// Throws then (after moving it back), so the dialog can say why. A second
+// click on the same switch while it's saving is ignored
+export async function changeGroupSetting(
+  conversationId: string,
+  key: GroupSwitch,
+  value: boolean,
+) {
+  const token = getAccessToken();
+  const saving = switchKey(conversationId, key);
+  if (!token || savingSwitches.has(saving)) return;
+  savingSwitches.add(saving);
+  updateGroup(conversationId, (g) => ({ ...g, [key]: value }));
+  try {
+    await updateGroupSettings(token, conversationId, { [key]: value });
+    logger.info('group setting changed', { conversationId, key, value });
+  } catch (err) {
+    updateGroup(conversationId, (g) => ({ ...g, [key]: !value }));
+    logger.warn('group setting failed', {
+      conversationId,
+      key,
+      ...errorContext(err),
+    });
+    throw err;
+  } finally {
+    savingSwitches.delete(saving);
+  }
+}
 
 // a chat was muted or unmuted (here, or live from another tab)
 export const onMuted = (conversationId: string, muted: boolean) =>
@@ -259,5 +314,6 @@ export function onCleared(conversationId: string) {
 export function resetConversations() {
   loadSeq++;
   asked.clear();
+  savingSwitches.clear();
   set(initial);
 }

@@ -169,6 +169,10 @@ export default function ChatPage() {
             mentionable={who.mentionable}
             mentionsIn={who.mentionsIn}
             removed={!!openGroup?.removed}
+            adminsOnly={
+              !!openGroup?.onlyAdminsSend &&
+              !openGroup.adminIds.includes(user.id)
+            }
             // a direct chat with someone you blocked: "You blocked …"
             // instead of the composer (groups aren't affected by blocks)
             blockedUserId={

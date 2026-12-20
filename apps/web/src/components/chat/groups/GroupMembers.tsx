@@ -8,11 +8,12 @@ import { REMOVE_MEMBER_CONFIRM_TEXT } from './constants';
 import { PersonInfo } from '../common/PersonInfo';
 
 // The group info dialog's member list: searchable, you first, then the
-// admins, then everyone by name. A click opens their page. Admins also get
-// "Add members", Make / Dismiss admin and Remove
+// admins, then everyone by name. A click opens their page. "Add members"
+// for whoever may add (canAdd); admins also get Make / Dismiss admin and Remove
 export function GroupMembers({
   conversation,
   isAdmin,
+  canAdd,
   busy,
   run,
   clearError,
@@ -80,7 +81,7 @@ export function GroupMembers({
       </div>
 
       <ul className="min-h-0 flex-1 overflow-y-auto px-2">
-        {isAdmin && !query.trim() && (
+        {canAdd && !query.trim() && (
           <li>
             <button
               type="button"

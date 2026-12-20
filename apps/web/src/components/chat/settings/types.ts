@@ -4,6 +4,10 @@ import type { NotificationSettings } from '@chat/shared';
 import type { SettingsView } from '../types';
 
 // Settings → Privacy → Blocked
+export type GroupAddSettingProps = {
+  accessToken: string; // to load and save it (the chat service's /privacy)
+};
+
 export type BlockedListProps = {
   accessToken: string; // to load the names
 };
