@@ -2,11 +2,13 @@ import { Router } from 'express';
 import { validate } from '@chat/shared/http';
 import { authenticate } from '../../middleware/authenticate.js';
 import { setMuted } from './mute.service.js';
+import { deleteChat } from './delete-chat.service.js';
 import {
   conversationWithUserSchema,
   createConversationSchema,
   markReadSchema,
   muteRequestSchema,
+  deleteChatSchema,
 } from './conversations.schemas.js';
 import {
   createConversation,
@@ -85,6 +87,23 @@ conversationRouter.put(
       { conversationId, userId: myId, muted: req.body.muted },
       'conversation mute set',
     );
+    res.status(204).end();
+  },
+);
+
+// DELETE /conversations/:conversationId -> 204. "Delete chat": direct chats,
+// only for you (the other person keeps everything). 400 for a group (leave
+// it instead), 404 if you're not in it
+conversationRouter.delete(
+  '/:conversationId',
+  authenticate,
+  validate(deleteChatSchema),
+  async (req, res) => {
+    const myId = req.user!.userId;
+    const { conversationId } = req.params as { conversationId: string };
+
+    await deleteChat(myId, conversationId);
+    req.log.info({ conversationId, userId: myId }, 'chat deleted for user');
     res.status(204).end();
   },
 );

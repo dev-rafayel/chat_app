@@ -1,13 +1,15 @@
 import type { Conversation, GroupConversation } from '@/lib/types';
 import { blocks, favorites } from '@/lib/stores/people';
 import { setMuted } from '@/lib/stores/conversations';
+import { deleteChat } from '@/lib/conversations/deleteChat';
 import { presenceText } from '@/lib/realtime/presence';
 import { nameOf, typingText } from '@/lib/users';
 import type { ChatHeaderInput, ChatHeaderProps } from './types';
 
 // The top of the open chat, worked out from the page's state (a pure
 // function: same input, same header). A person: typing… beats online,
-// online beats last seen, then @username; the star, Block. A group:
+// online beats last seen, then @username; the star, Block, and the trash
+// can (a saved chat). A group:
 // "Ann is typing…" or "3 members"; ⓘ. Both: the bell (a saved chat you're
 // in) and 🔍 (a saved chat). null: no chat open
 export function chatHeaderProps({
@@ -57,6 +59,8 @@ export function chatHeaderProps({
     onToggleFavorite: () => void favorites.toggle(person.id),
     blocked: blockedIds.has(person.id),
     onToggleBlock: () => void blocks.toggle(person.id),
+    // not saved yet: nothing to delete
+    ...(listed ? { onDeleteChat: () => void deleteChat(listed.id) } : {}),
   };
 }
 

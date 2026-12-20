@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, gt } from 'drizzle-orm';
 import type {
   MessagePinnedEvent,
   MessageUnpinnedEvent,
@@ -117,12 +117,13 @@ export async function unpinMessage(
 }
 
 // GET /conversations/:conversationId/pins: all of them, newest pin first.
-// Members only (404 for a stranger, 403 if the admin removed you)
+// Members only (404 for a stranger, 403 if the admin removed you). After a
+// "Delete chat", only pins of messages written since
 export async function listPins(
   myId: string,
   conversationId: string,
 ): Promise<PinnedMessage[]> {
-  await assertParticipant(conversationId, myId);
+  const { clearedUpTo } = await assertParticipant(conversationId, myId);
 
   const rows = await db
     .select({
@@ -134,7 +135,12 @@ export async function listPins(
     })
     .from(pinnedMessages)
     .innerJoin(messages, eq(messages.id, pinnedMessages.messageId))
-    .where(eq(pinnedMessages.conversationId, conversationId))
+    .where(
+      and(
+        eq(pinnedMessages.conversationId, conversationId),
+        clearedUpTo ? gt(messages.id, clearedUpTo) : undefined,
+      ),
+    )
     .orderBy(desc(pinnedMessages.pinnedAt), desc(pinnedMessages.messageId));
 
   return rows.map((r) => toPin(r, r));

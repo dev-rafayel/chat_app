@@ -6,9 +6,11 @@ import { BlockIcon } from '../icons/BlockIcon';
 import { InfoIcon } from '../icons/InfoIcon';
 import { SearchIcon } from '../icons/SearchIcon';
 import { StarIcon } from '../icons/StarIcon';
+import { TrashIcon } from '../icons/TrashIcon';
 
 // top of the open chat: its name (a person, or a group's title), a status
-// line under it; direct chats: the favorite star and Block; groups: ⓘ
+// line under it; direct chats: the favorite star, Block and Delete chat;
+// groups: ⓘ
 export function ChatHeader({
   title,
   avatar,
@@ -23,6 +25,7 @@ export function ChatHeader({
   onToggleMute,
   searchOpen,
   onToggleSearch,
+  onDeleteChat,
 }: ChatHeaderProps) {
   // blocking asks first; unblocking doesn't (easy to undo)
   function handleBlock() {
@@ -116,6 +119,18 @@ export function ChatHeader({
               <BlockIcon />
             </button>
           </span>
+        )}
+        {/* a saved direct chat: delete it for me (it asks first) */}
+        {onDeleteChat && (
+          <button
+            type="button"
+            onClick={onDeleteChat}
+            aria-label="Delete chat"
+            title="Delete chat"
+            className="rounded-full p-2 text-zinc-400 hover:bg-zinc-100 hover:text-red-600"
+          >
+            <TrashIcon />
+          </button>
         )}
         {/* groups only: the group's info (its members) */}
         {onToggleInfo && (

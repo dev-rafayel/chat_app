@@ -1,4 +1,4 @@
-import { and, desc, eq, lt, lte } from 'drizzle-orm';
+import { and, desc, eq, gt, lt, lte } from 'drizzle-orm';
 import type { MessagesPage } from '@chat/shared';
 import { AppError } from '@chat/shared/http';
 import { db, type DbOrTx } from '../../db/client.js';
@@ -18,15 +18,19 @@ import { getReactions } from './reaction.service.js';
 // 404 (not 403): a stranger shouldn't learn that the chat exists.
 // Someone the admin removed gets 403 (they know the group: it's in their
 // list), unless allowRemoved (reading what they could see). Returns where
-// their history ends: the "removed" line's id, or null for a member
+// their history ends (the "removed" line's id, or null for a member) and
+// where it starts (clearedUpTo: they deleted the chat; only newer ones)
 export async function assertParticipant(
   conversationId: string,
   userId: string,
   executor: DbOrTx = db, // pass tx to check inside a transaction
   { allowRemoved = false } = {},
-): Promise<{ removedLineId: string | null }> {
+): Promise<{ removedLineId: string | null; clearedUpTo: string | null }> {
   const [participant] = await executor
-    .select({ removedLineId: conversationParticipants.removedLineId })
+    .select({
+      removedLineId: conversationParticipants.removedLineId,
+      clearedUpTo: conversationParticipants.clearedUpTo,
+    })
     .from(conversationParticipants)
     .where(
       and(
@@ -50,8 +54,9 @@ export async function getHistory(
   conversationId: string,
   { before, limit }: HistoryQuery,
 ): Promise<MessagesPage> {
-  // removed from a group: only up to the "removed" line
-  const { removedLineId } = await assertParticipant(
+  // removed from a group: only up to the "removed" line. Deleted the
+  // chat: only what came after
+  const { removedLineId, clearedUpTo } = await assertParticipant(
     conversationId,
     userId,
     db,
@@ -68,6 +73,7 @@ export async function getHistory(
         eq(messages.conversationId, conversationId),
         before ? lt(messages.id, before) : undefined,
         removedLineId ? lte(messages.id, removedLineId) : undefined,
+        clearedUpTo ? gt(messages.id, clearedUpTo) : undefined,
       ),
     )
     .orderBy(desc(messages.id)) // newest first

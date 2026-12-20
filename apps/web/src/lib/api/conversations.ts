@@ -1,7 +1,7 @@
 import { api } from './client';
 import type { Conversation } from '../types';
 
-// the chat list: chats, mute, and how far you've read
+// the chat list: chats, mute, delete, and how far you've read
 
 export function listConversations(token: string) {
   return api<{
@@ -40,5 +40,14 @@ export function markRead(
     method: 'POST',
     token,
     body: { messageId },
+  });
+}
+
+// "Delete chat" (direct chats, 204): its messages are hidden for you only.
+// Your other tabs get conversation.cleared
+export function deleteChat(token: string, conversationId: string) {
+  return api<void>(`/conversations/${conversationId}`, {
+    method: 'DELETE',
+    token,
   });
 }

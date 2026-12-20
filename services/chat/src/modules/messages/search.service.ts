@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, lte, sql } from 'drizzle-orm';
 import type { MessageSearchResult } from '@chat/shared';
 import { db } from '../../db/client.js';
 import { messages } from '../../db/schema.js';
@@ -15,15 +15,15 @@ function likePattern(text: string): string {
 // GET /conversations/:conversationId/messages/search?q=: text messages
 // that contain q (any case), newest first. Lines ("Ann added Bob") and
 // deleted messages are skipped; removed from a group = only up to the
-// "removed" line, the same as the history. ILIKE reads every message of the
-// chat: fine for a chat's few thousand; a big app would add a trigram or
-// full-text index
+// "removed" line, and after a "Delete chat" only newer ones, the same as
+// the history. ILIKE reads every message of the chat: fine for a chat's
+// few thousand; a big app would add a trigram or full-text index
 export async function searchMessages(
   userId: string,
   conversationId: string,
   { q }: SearchQuery,
 ): Promise<MessageSearchResult> {
-  const { removedLineId } = await assertParticipant(
+  const { removedLineId, clearedUpTo } = await assertParticipant(
     conversationId,
     userId,
     db,
@@ -46,6 +46,7 @@ export async function searchMessages(
         isNull(messages.deletedAt),
         sql`${messages.body} ILIKE ${likePattern(q)} ESCAPE '\\'`,
         removedLineId ? lte(messages.id, removedLineId) : undefined,
+        clearedUpTo ? gt(messages.id, clearedUpTo) : undefined,
       ),
     )
     .orderBy(desc(messages.id)) // newest first

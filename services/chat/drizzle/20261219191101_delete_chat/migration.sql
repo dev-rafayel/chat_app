@@ -1,0 +1,1 @@
+ALTER TABLE "chat"."conversation_participants" ADD COLUMN "cleared_up_to" text;

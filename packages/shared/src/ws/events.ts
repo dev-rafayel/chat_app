@@ -138,6 +138,13 @@ export type ConversationMutedEvent = {
   muted: boolean;
 };
 
+// you deleted a direct chat ("Delete chat", only for you): your other tabs
+// drop it from the list too. It comes back when someone writes in it again
+export type ConversationClearedEvent = {
+  type: 'conversation.cleared';
+  conversationId: string;
+};
+
 // the group's admin gave it a new title. To all its members
 export type ConversationRenamedEvent = {
   type: 'conversation.renamed';
@@ -206,6 +213,7 @@ export type ServerEvent =
   | ConversationAdminChangedEvent
   | ConversationAdminDismissedEvent
   | ConversationMutedEvent
+  | ConversationClearedEvent
   | MessagePinnedEvent
   | MessageUnpinnedEvent
   | ConversationReadEvent
