@@ -1,9 +1,23 @@
 // Types used only by the settings components
-import type { Profile, SearchUser, User } from '@/lib/types';
+import type { Profile, SearchUser, User, VisibilityField } from '@/lib/types';
 import type { NotificationSettings } from '@chat/shared';
 import type { SettingsView } from '../types';
 
 // Settings → Privacy → Blocked
+export type VisibilitySettingProps = {
+  accessToken: string; // to load and save it (the auth service's /me)
+  field: VisibilityField; // which one: the phone number or the birthday
+};
+
+// the birthday pickers' values while editing (year null = "No year")
+export type BirthdayDraft = { day: number; month: number; year: number | null };
+
+export type BirthdayRowProps = {
+  accessToken: string; // to save it
+  profile: Profile | null; // null: still loading
+  onSaved: (profile: Profile) => void;
+};
+
 export type GroupAddSettingProps = {
   accessToken: string; // to load and save it (the chat service's /privacy)
 };

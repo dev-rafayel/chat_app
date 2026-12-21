@@ -3,7 +3,8 @@ import { Avatar } from '../common/Avatar';
 import { SearchIcon } from '../icons/SearchIcon';
 
 // top of the open chat: its photo, name (a person, or a group's title) and
-// a status line under it, and 🔍 on the right. A group's name opens its info
+// a status line under it, and 🔍 on the right. The name opens the group's
+// info, or the person's contact info
 export function ChatHeader({
   title,
   avatar,
@@ -49,11 +50,11 @@ export function ChatHeader({
         </button>
       )}
       {onToggleInfo ? (
-        // groups: the photo and name open the group's info
+        // the photo and name open the group's / the person's info
         <button
           type="button"
           onClick={onToggleInfo}
-          title="Group info"
+          title={avatar.group ? 'Group info' : 'Contact info'}
           className="-my-1 -ml-2 flex min-w-0 cursor-pointer items-center gap-3 rounded-lg py-1 pr-3 pl-2 text-left hover:bg-fill"
         >
           {who}

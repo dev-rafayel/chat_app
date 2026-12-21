@@ -13,11 +13,6 @@ export const AVATAR_SIZE_CLASSES = {
 
 export const REMOVED_BAR_TEXT = 'You were removed from this group';
 
-// A person's page (not built yet: the members list already links to it)
-export function userPagePath(userId: string) {
-  return `/users/${userId}`;
-}
-
 // The chat list when nothing is shown: a search finds nothing, a chip
 // has no chats, or there are no chats at all
 export const EMPTY_CHATS_TEXT = {

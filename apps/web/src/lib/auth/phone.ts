@@ -2,6 +2,7 @@ import {
   AsYouType,
   getCountries,
   getCountryCallingCode,
+  parsePhoneNumberFromString,
   type CountryCode,
 } from 'libphonenumber-js';
 import { MAIN_COUNTRY, CALLING_CODES } from './constants';
@@ -32,6 +33,12 @@ export function detectCountry(
     MAIN_COUNTRY[code] ??
     getCountries().find((c) => getCountryCallingCode(c) === code)
   );
+}
+
+// a saved number for reading: "+37491234567" -> "+374 91 234567"
+// (unparseable: as it is)
+export function displayPhone(e164: string): string {
+  return parsePhoneNumberFromString(e164)?.formatInternational() ?? e164;
 }
 
 // "091234567" (AM) -> "091 234567", "+37491234567" -> "+374 91 234567".

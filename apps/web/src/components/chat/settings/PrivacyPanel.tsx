@@ -7,11 +7,13 @@ import type { PrivacyPanelProps } from './types';
 import { SHOW_ONLINE_LABEL, SHOW_ONLINE_HINT } from './constants';
 import { BlockedList } from './BlockedList';
 import { GroupAddSetting } from './GroupAddSetting';
+import { VisibilitySetting } from './VisibilitySetting';
 import { PanelHeader } from './PanelHeader';
 import { Toggle } from './Toggle';
 
 // Settings → Privacy, on the right side: whether others see when you're
-// online, who can add you to groups, and the people you blocked. The
+// online, who sees your phone number and your birthday, who can add you
+// to groups, and the people you blocked. The
 // servers enforce them, not this page.
 export function PrivacyPanel({ accessToken, onClose }: PrivacyPanelProps) {
   // null = still loading your current setting
@@ -65,6 +67,11 @@ export function PrivacyPanel({ accessToken, onClose }: PrivacyPanelProps) {
           <p className="mx-auto mt-2 max-w-md text-sm text-danger">{error}</p>
         )}
 
+        <VisibilitySetting accessToken={accessToken} field="phoneVisibility" />
+        <VisibilitySetting
+          accessToken={accessToken}
+          field="birthdayVisibility"
+        />
         <GroupAddSetting accessToken={accessToken} />
         <BlockedList accessToken={accessToken} />
       </div>

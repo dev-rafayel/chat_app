@@ -17,6 +17,7 @@ import {
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Avatar } from '../common/Avatar';
 import { PanelHeader } from './PanelHeader';
+import { BirthdayRow } from './BirthdayRow';
 
 // Your profile, on the right side (where a chat is shown).
 // Opened from the row in the Settings tab; × closes it.
@@ -144,6 +145,11 @@ export function ProfilePanel({
             value={
               profile ? (profile.phone ?? NOT_SET_TEXT) : PROFILE_LOADING_TEXT
             }
+          />
+          <BirthdayRow
+            accessToken={accessToken}
+            profile={profile}
+            onSaved={setProfile}
           />
           <ProfileRow
             label="Joined"

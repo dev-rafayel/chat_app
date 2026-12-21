@@ -28,5 +28,11 @@ export const publicUserFields = {
   displayName: users.displayName,
   avatarUrl: users.avatarUrl,
   showOnline: users.showOnline, // your own privacy setting
+  phoneVisibility: users.phoneVisibility, // who sees your number (Privacy)
+  // your birthday (all null = not set; birthYear null = no year)
+  birthDay: users.birthDay,
+  birthMonth: users.birthMonth,
+  birthYear: users.birthYear,
+  birthdayVisibility: users.birthdayVisibility, // who sees it (Privacy)
   createdAt: users.createdAt,
 };
