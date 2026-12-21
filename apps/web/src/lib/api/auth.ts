@@ -3,6 +3,9 @@ import type {
   AuthResponse,
   User,
   Profile,
+  Birthday,
+  Visibility,
+  VisibilityField,
   MessageResponse,
   ResetCodeResponse,
 } from '../types';
@@ -162,6 +165,28 @@ export function updatePrivacy(accessToken: string, showOnline: boolean) {
     method: 'PATCH',
     token: accessToken,
     body: { showOnline },
+  });
+}
+
+// Settings → Privacy → Phone number / Birthday: who sees it
+export function updateVisibility(
+  accessToken: string,
+  field: VisibilityField,
+  value: Visibility,
+) {
+  return api<{ user: Profile }>('/auth/me', {
+    method: 'PATCH',
+    token: accessToken,
+    body: { [field]: value },
+  });
+}
+
+// Settings → Profile → Birthday: set it, or null to remove it
+export function updateBirthday(accessToken: string, birthday: Birthday | null) {
+  return api<{ user: Profile }>('/auth/me', {
+    method: 'PATCH',
+    token: accessToken,
+    body: { birthday },
   });
 }
 

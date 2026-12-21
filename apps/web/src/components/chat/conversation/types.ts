@@ -134,7 +134,8 @@ export type ChatHeaderProps = {
   avatar: Omit<AvatarProps, 'size' | 'name'>; // id (color), the photo / group icon, online dot
   // under the title: typing…, online, @username, or "3 members"
   status: string;
-  // groups only: clicking the photo and name opens / closes the group info
+  // clicking the photo and name opens / closes the group info, or the
+  // person's contact info
   onToggleInfo?: () => void;
   // a saved chat: 🔍, search in its messages (the only button here; the
   // rest is in the chat's menu in the list)

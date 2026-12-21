@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import { useShallow } from 'zustand/react/shallow';
 import { ChatPageSkeleton } from '@/components/chat/ChatPageSkeleton';
 import { Sidebar } from '@/components/chat/sidebar/Sidebar';
@@ -10,6 +9,7 @@ import { chatHeaderProps } from '@/components/chat/conversation/chatHeaderProps'
 import { SettingsContent } from '@/components/chat/settings/SettingsContent';
 import { WelcomeName } from '@/components/chat/settings/WelcomeName';
 import { GroupInfoModal } from '@/components/chat/groups/GroupInfoModal';
+import { ContactInfo } from '@/components/chat/common/ContactInfo';
 import { useRequireAuth } from '@/lib/hooks/auth/useRequireAuth';
 import { useMarkRead } from '@/lib/hooks/conversation/useMarkRead';
 import { useMessageSearch } from '@/lib/hooks/conversation/useMessageSearch';
@@ -18,7 +18,12 @@ import { useWelcomeScreen } from '@/lib/hooks/settings/useWelcomeScreen';
 import { useChatPeople } from '@/lib/hooks/people/useChatPeople';
 import { useLiveEvents } from '@/lib/hooks/realtime/useLiveEvents';
 import { useVisible } from '@/lib/hooks/common/useVisible';
-import { closeActive, resetChat, useChatStore } from '@/lib/stores/chat';
+import {
+  closeActive,
+  resetChat,
+  selectUser,
+  useChatStore,
+} from '@/lib/stores/chat';
 import {
   loadPeople,
   onRead,
@@ -31,6 +36,7 @@ import {
   resetNavigation,
   setInfoFor,
   setNewChatOpen,
+  setProfileFor,
   useNavigation,
   useRightPanel,
 } from '@/lib/stores/navigation';
@@ -51,15 +57,13 @@ import {
   favoritePeopleOf,
   findListed,
 } from '@/lib/conversations/chatList';
-import { userPagePath } from '@/constants';
 
 // The chat app: the sidebar on the left, on the right the open chat (or a
-// Settings panel), and the group info dialog. The shared state lives in
+// Settings panel, or a person's contact info), and the group info dialog. The shared state lives in
 // stores (lib/stores) that the pieces read themselves; this page keeps
 // what's worked out from several of them, and the hooks still tied to it
 export default function ChatPage() {
   const { user, accessToken, loading, logout } = useRequireAuth();
-  const router = useRouter();
   const welcome = useWelcomeScreen(user);
   useStoresForLogin(accessToken);
 
@@ -93,8 +97,35 @@ export default function ChatPage() {
   });
   const rightPanel = useRightPanel();
   const infoFor = useNavigation((s) => s.infoFor);
-  const groupInfo =
+  const profileFor = useNavigation((s) => s.profileFor);
+  const groupInfoOpen =
     openGroup && openGroup.id === infoFor && !rightPanel ? openGroup : null;
+  // whose contact info is open: the open direct chat's person, or a member
+  // clicked in the open group's info
+  const profilePerson =
+    !profileFor || rightPanel
+      ? null
+      : active?.type === 'direct' && active.user.id === profileFor
+        ? active.user
+        : groupInfoOpen?.memberIds.includes(profileFor)
+          ? (people.get(profileFor) ?? null)
+          : null;
+  // another chat opened (from the sidebar, or the open one was deleted):
+  // the contact info belonged to the old one, close it
+  const openKey = openId ?? (active?.type === 'direct' ? active.user.id : null);
+  useEffect(() => {
+    closeProfile();
+  }, [openKey]);
+  // your direct chat with that person, if there is one (Mute, Delete chat)
+  const profileChat = profilePerson
+    ? (items?.find(
+        (i) =>
+          i.conversation.type === 'direct' && i.user?.id === profilePerson.id,
+      ) ?? null)
+    : null;
+  // a member's contact info replaces the group info; closing it shows the
+  // group info again (infoFor is still set)
+  const groupInfo = profilePerson ? null : groupInfoOpen;
   // 🔍 in the header: each match found scrolls there like a notification
   const search = useMessageSearch(accessToken, openId, focus);
 
@@ -115,6 +146,8 @@ export default function ChatPage() {
     ...(active?.type === 'direct' ? [active.user.id] : []),
     // the open group info: online / last seen under each member
     ...(groupInfo?.memberIds ?? []),
+    // the open contact info: online / last seen
+    ...(profilePerson ? [profilePerson.id] : []),
   ]);
 
   const header = chatHeaderProps({
@@ -124,7 +157,10 @@ export default function ChatPage() {
     isOnline: presence.isOnline,
     lastSeen: presence.lastSeen,
     search,
-    onToggleInfo: () => setInfoFor(groupInfo ? null : (openGroup?.id ?? null)),
+    onToggleInfo: () =>
+      active?.type === 'direct'
+        ? setProfileFor(profilePerson ? null : active.user.id)
+        : setInfoFor(groupInfo ? null : (openGroup?.id ?? null)),
   });
 
   const favoritePeople = favoritePeopleOf(items, favoriteIds);
@@ -135,7 +171,7 @@ export default function ChatPage() {
 
   // phones show one side at a time: the chat list, or what's open on the
   // right (a chat, a settings panel). md and up: both, side by side
-  const mainOpen = !!rightPanel || !!(active && header);
+  const mainOpen = !!rightPanel || !!profilePerson || !!(active && header);
 
   return (
     <div className="flex h-dvh">
@@ -159,6 +195,28 @@ export default function ChatPage() {
             accessToken={accessToken}
             onLogout={logout}
             favoritePeople={favoritePeople}
+          />
+        ) : profilePerson ? (
+          // a person's contact info, in place of the chat
+          <ContactInfo
+            person={profilePerson}
+            status={who.statusOf(profilePerson)}
+            online={
+              !profilePerson.deleted && presence.isOnline(profilePerson.id)
+            }
+            item={profileChat}
+            onMessage={() => {
+              // from a group's member: their direct chat instead of the
+              // group (from the direct chat itself: just back to it)
+              closeProfile();
+              setInfoFor(null);
+              const known = profileChat?.conversation;
+              void selectUser(
+                profilePerson,
+                known?.type === 'direct' ? known : undefined,
+              );
+            }}
+            onClose={closeProfile}
           />
         ) : active && header ? (
           <OpenChat
@@ -229,13 +287,15 @@ export default function ChatPage() {
           people={people}
           myId={user.id}
           contacts={contacts}
-          onOpenUser={(userId) => router.push(userPagePath(userId))}
+          onOpenUser={setProfileFor}
           statusOf={who.statusOf}
         />
       )}
     </div>
   );
 }
+
+const closeProfile = () => setProfileFor(null);
 
 // The stores outlive the page: load this login's data (a new token after
 // a refresh loads it again, harmless), and empty everything when the page

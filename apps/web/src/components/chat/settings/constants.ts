@@ -33,6 +33,21 @@ export const GROUP_ADD_OPTIONS = [
   { value: 'nobody', label: 'Nobody' },
 ] as const;
 
+// Settings → Privacy → Phone number / Birthday: the section title, and
+// the question (also the radio group's name)
+export const VISIBILITY_SETTINGS = {
+  phoneVisibility: {
+    title: 'Phone number',
+    label: 'Who can see my phone number',
+  },
+  birthdayVisibility: { title: 'Birthday', label: 'Who can see my birthday' },
+} as const;
+
+export const VISIBILITY_OPTIONS = [
+  { value: 'everyone', label: 'Everyone' },
+  { value: 'nobody', label: 'Nobody' },
+] as const;
+
 export const NO_BLOCKED_TEXT = 'Nobody blocked. Open a chat to block someone.';
 
 // Settings → Account → Change password

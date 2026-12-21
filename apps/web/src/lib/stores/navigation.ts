@@ -23,6 +23,9 @@ const initial = {
   // the group whose info dialog is open (ⓘ). An id, not true/false: opening
   // another chat closes it without any extra code (the ids won't match)
   infoFor: null as string | null,
+  // the person whose "Contact info" dialog is open (a user id): the open
+  // direct chat's person, or a member clicked in the open group's info
+  profileFor: null as string | null,
   // the message to scroll to and flash once its chat is open
   focusMessageId: null as string | null,
   // the message being edited in the composer (a delete event ends it)
@@ -52,6 +55,7 @@ export const showChats = () =>
 export const setSettingsView = (settingsView: SettingsView | null) =>
   set({ settingsView });
 export const setInfoFor = (infoFor: string | null) => set({ infoFor });
+export const setProfileFor = (profileFor: string | null) => set({ profileFor });
 export const focus = (focusMessageId: string | null) => set({ focusMessageId });
 export const setEditing = (editing: Editing) => set({ editing });
 export const resetNavigation = () => set(initial);

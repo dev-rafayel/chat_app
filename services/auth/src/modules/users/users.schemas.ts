@@ -5,6 +5,32 @@ import {
   normalizePhone,
 } from '../../utils/fields.js';
 
+// A birthday like Telegram's: day and month, the year optional. Sent
+// together as one object, so a day can't be saved without its month.
+// The day must exist in that month: no Feb 30, no Feb 29 in 2023 (without
+// a year Feb 29 is fine). With a year it can't be in the future
+const birthdaySchema = z
+  .object({
+    day: z.int().min(1).max(31),
+    month: z.int().min(1).max(12),
+    year: z.int().min(1900).optional(),
+  })
+  .refine(({ day, month, year }) => day <= daysInMonth(month, year), {
+    message: "This date doesn't exist",
+    path: ['day'],
+  })
+  .refine(
+    ({ day, month, year }) =>
+      year === undefined || Date.UTC(year, month - 1, day) <= Date.now(),
+    { message: "A birthday can't be in the future", path: ['year'] },
+  );
+
+// days in a month (1-12); no year: as in a leap year, so Feb 29 is allowed
+function daysInMonth(month: number, year = 2000) {
+  // day 0 of the next month = the last day of this one
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
 // PATCH /auth/me: what the user chose on the welcome screen
 // Change only the fields that are sent (at least one)
 export const updateMeSchema = z.object({
@@ -17,6 +43,12 @@ export const updateMeSchema = z.object({
         .max(32, 'At most 32 characters')
         .optional(),
       showOnline: z.boolean().optional(), // Privacy: others see you online
+      // Privacy: who sees your phone number in your contact info
+      phoneVisibility: z.enum(['everyone', 'nobody']).optional(),
+      // Settings → Profile: { day, month, year? }, or null to remove it
+      birthday: birthdaySchema.nullable().optional(),
+      // Privacy: who sees your birthday in your contact info
+      birthdayVisibility: z.enum(['everyone', 'nobody']).optional(),
       // Settings → Account. (The phone number isn't here: a new one must
       // be confirmed with an emailed code, see phone-change/)
       username: usernameField.optional(),

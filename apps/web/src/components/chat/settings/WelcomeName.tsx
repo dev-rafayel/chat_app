@@ -27,7 +27,9 @@ export function WelcomeName({ username, onClosed }: WelcomeNameProps) {
       await setDisplayName(displayName);
       setLeaving(true); // onAnimationEnd below closes it once the card is gone
     } catch (err) {
-      setError(toFieldErrors<'displayName'>(err).displayName ?? getErrorMessage(err));
+      setError(
+        toFieldErrors<'displayName'>(err).displayName ?? getErrorMessage(err),
+      );
       setSaving(false);
     }
   }
@@ -57,7 +59,10 @@ export function WelcomeName({ username, onClosed }: WelcomeNameProps) {
           className="welcome-step flex h-20 w-20 items-center justify-center rounded-full bg-accent text-3xl font-semibold text-white"
         >
           {/* key: a new letter remounts only the letter, replaying its pop */}
-          <span key={shown[0]?.toUpperCase()} className="welcome-pop inline-block">
+          <span
+            key={shown[0]?.toUpperCase()}
+            className="welcome-pop inline-block"
+          >
             {shown[0]?.toUpperCase()}
           </span>
         </div>
@@ -78,7 +83,10 @@ export function WelcomeName({ username, onClosed }: WelcomeNameProps) {
           </p>
         </div>
 
-        <div style={step(4)} className="welcome-step flex w-full flex-col gap-1.5">
+        <div
+          style={step(4)}
+          className="welcome-step flex w-full flex-col gap-1.5"
+        >
           <input
             autoFocus
             aria-label="Your name"
@@ -92,7 +100,10 @@ export function WelcomeName({ username, onClosed }: WelcomeNameProps) {
           {error && <p className="text-xs font-medium text-danger">{error}</p>}
         </div>
 
-        <div style={step(5)} className="welcome-step flex w-full flex-col gap-2">
+        <div
+          style={step(5)}
+          className="welcome-step flex w-full flex-col gap-2"
+        >
           <button
             type="submit"
             disabled={saving || !name.trim()}

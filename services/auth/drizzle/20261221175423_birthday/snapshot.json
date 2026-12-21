@@ -1,0 +1,296 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4bf52e08-7343-4eb4-b42b-bed7cc28ba4b",
+  "prevIds": [
+    "9d57f4fc-f711-4be0-a3dd-676f5fd1fd61"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "auth",
+        "users",
+        "birth_day"
+      ],
+      "writes": [
+        "s|col|auth.users.birth_day",
+        "n|col|auth.users.birth_day",
+        "e|col|auth.users.birth_day"
+      ],
+      "reads": [
+        "n|tbl|auth.users",
+        "n|sch|auth"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "auth",
+        "users",
+        "birth_month"
+      ],
+      "writes": [
+        "s|col|auth.users.birth_month",
+        "n|col|auth.users.birth_month",
+        "e|col|auth.users.birth_month"
+      ],
+      "reads": [
+        "n|tbl|auth.users",
+        "n|sch|auth"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "auth",
+        "users",
+        "birth_year"
+      ],
+      "writes": [
+        "s|col|auth.users.birth_year",
+        "n|col|auth.users.birth_year",
+        "e|col|auth.users.birth_year"
+      ],
+      "reads": [
+        "n|tbl|auth.users",
+        "n|sch|auth"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "auth",
+        "users",
+        "birthday_visibility"
+      ],
+      "writes": [
+        "s|col|auth.users.birthday_visibility",
+        "n|col|auth.users.birthday_visibility",
+        "e|col|auth.users.birthday_visibility"
+      ],
+      "reads": [
+        "n|tbl|auth.users",
+        "n|sch|auth"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "auth",
+        "users"
+      ],
+      "writes": [
+        "s|ck|auth.users.users_birthday_visibility_valid",
+        "n|ck|auth.users.users_birthday_visibility_valid",
+        "e|ck|auth.users.users_birthday_visibility_valid",
+        "n|con|auth.users.users_birthday_visibility_valid"
+      ],
+      "reads": [
+        "n|tbl|auth.users",
+        "n|sch|auth",
+        "n|col|auth.users.birthday_visibility"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "auth",
+        "users"
+      ],
+      "writes": [
+        "s|ck|auth.users.users_birthday_parts",
+        "n|ck|auth.users.users_birthday_parts",
+        "e|ck|auth.users.users_birthday_parts",
+        "n|con|auth.users.users_birthday_parts"
+      ],
+      "reads": [
+        "n|tbl|auth.users",
+        "n|sch|auth",
+        "n|col|auth.users.birth_day",
+        "n|col|auth.users.birth_month",
+        "n|col|auth.users.birth_year"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "auth",
+        "users"
+      ],
+      "writes": [
+        "s|ck|auth.users.users_birth_day_range",
+        "n|ck|auth.users.users_birth_day_range",
+        "e|ck|auth.users.users_birth_day_range",
+        "n|con|auth.users.users_birth_day_range"
+      ],
+      "reads": [
+        "n|tbl|auth.users",
+        "n|sch|auth",
+        "n|col|auth.users.birth_day"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "auth",
+        "users"
+      ],
+      "writes": [
+        "s|ck|auth.users.users_birth_month_range",
+        "n|ck|auth.users.users_birth_month_range",
+        "e|ck|auth.users.users_birth_month_range",
+        "n|con|auth.users.users_birth_month_range"
+      ],
+      "reads": [
+        "n|tbl|auth.users",
+        "n|sch|auth",
+        "n|col|auth.users.birth_month"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "auth",
+        "users"
+      ],
+      "writes": [
+        "s|ck|auth.users.users_birth_year_range",
+        "n|ck|auth.users.users_birth_year_range",
+        "e|ck|auth.users.users_birth_year_range",
+        "n|con|auth.users.users_birth_year_range"
+      ],
+      "reads": [
+        "n|tbl|auth.users",
+        "n|sch|auth",
+        "n|col|auth.users.birth_year"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "users",
+        "name": "birth_day",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "users",
+        "name": "birth_month",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "users",
+        "name": "birth_year",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "users",
+        "name": "birthday_visibility",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'everyone'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "users",
+        "name": "users_birthday_visibility_valid",
+        "value": "\"birthday_visibility\" IN ('everyone', 'nobody')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "users",
+        "name": "users_birthday_parts",
+        "value": "(\"birth_day\" IS NULL) = (\"birth_month\" IS NULL) AND (\"birth_year\" IS NULL OR \"birth_day\" IS NOT NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "users",
+        "name": "users_birth_day_range",
+        "value": "\"birth_day\" BETWEEN 1 AND 31",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "users",
+        "name": "users_birth_month_range",
+        "value": "\"birth_month\" BETWEEN 1 AND 12",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "users",
+        "name": "users_birth_year_range",
+        "value": "\"birth_year\" BETWEEN 1900 AND 2100",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

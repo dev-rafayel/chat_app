@@ -36,6 +36,9 @@ export async function updateMe(userId: string, input: UpdateMeInput) {
       .set({
         displayName: input.displayName,
         showOnline: input.showOnline,
+        phoneVisibility: input.phoneVisibility,
+        ...birthdayColumns(input.birthday),
+        birthdayVisibility: input.birthdayVisibility,
         username: input.username,
         updatedAt: new Date(),
       })
@@ -57,6 +60,17 @@ export async function updateMe(userId: string, input: UpdateMeInput) {
   }
   return user;
 }
+// PATCH's { day, month, year? } as the three columns. undefined: not sent,
+// leave them; null: remove the birthday (all three NULL)
+function birthdayColumns(birthday: UpdateMeInput['birthday']) {
+  if (birthday === undefined) return {};
+  return {
+    birthDay: birthday?.day ?? null,
+    birthMonth: birthday?.month ?? null,
+    birthYear: birthday?.year ?? null,
+  };
+}
+
 // returns the active user with this email, or undefined
 export async function getUserByEmail(email: string) {
   const [user] = await db
@@ -113,22 +127,56 @@ export async function assertCurrentPassword(userId: string, password: string) {
 // Deleted users are included, but only as { id, deleted: true } and empty
 // fields: chats and messages still point at them, and the app shows
 // "Deleted account" instead of a name that's gone.
+// phone and birthday: only for people whose Privacy setting for it is
+// 'everyone', else null
 export async function getUsersByIds(ids: string[]) {
   const rows = await db
-    .select({ ...searchUserFields, deletedAt: users.deletedAt })
+    .select({
+      ...searchUserFields,
+      phone: users.phone,
+      phoneVisibility: users.phoneVisibility,
+      birthDay: users.birthDay,
+      birthMonth: users.birthMonth,
+      birthYear: users.birthYear,
+      birthdayVisibility: users.birthdayVisibility,
+      deletedAt: users.deletedAt,
+    })
     .from(users)
     .where(inArray(users.id, ids));
 
-  return rows.map(({ deletedAt, ...user }) =>
-    deletedAt
-      ? {
-          id: user.id,
-          username: '',
-          displayName: null,
-          avatarUrl: null,
-          deleted: true,
-        }
-      : { ...user, deleted: false },
+  return rows.map(
+    ({
+      deletedAt,
+      phone,
+      phoneVisibility,
+      birthDay,
+      birthMonth,
+      birthYear,
+      birthdayVisibility,
+      ...user
+    }) => {
+      const showBirthday = birthdayVisibility === 'everyone';
+      return deletedAt
+        ? {
+            id: user.id,
+            username: '',
+            displayName: null,
+            avatarUrl: null,
+            phone: null,
+            birthDay: null,
+            birthMonth: null,
+            birthYear: null,
+            deleted: true,
+          }
+        : {
+            ...user,
+            phone: phoneVisibility === 'everyone' ? phone : null,
+            birthDay: showBirthday ? birthDay : null,
+            birthMonth: showBirthday ? birthMonth : null,
+            birthYear: showBirthday ? birthYear : null,
+            deleted: false,
+          };
+    },
   );
 }
 

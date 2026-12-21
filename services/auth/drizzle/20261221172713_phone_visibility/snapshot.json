@@ -1,0 +1,76 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9d57f4fc-f711-4be0-a3dd-676f5fd1fd61",
+  "prevIds": [
+    "59c17243-6246-4bee-93a5-fe67baae0cb0"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "auth",
+        "users",
+        "phone_visibility"
+      ],
+      "writes": [
+        "s|col|auth.users.phone_visibility",
+        "n|col|auth.users.phone_visibility",
+        "e|col|auth.users.phone_visibility"
+      ],
+      "reads": [
+        "n|tbl|auth.users",
+        "n|sch|auth"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "auth",
+        "users"
+      ],
+      "writes": [
+        "s|ck|auth.users.users_phone_visibility_valid",
+        "n|ck|auth.users.users_phone_visibility_valid",
+        "e|ck|auth.users.users_phone_visibility_valid",
+        "n|con|auth.users.users_phone_visibility_valid"
+      ],
+      "reads": [
+        "n|tbl|auth.users",
+        "n|sch|auth",
+        "n|col|auth.users.phone_visibility"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "users",
+        "name": "phone_visibility",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'nobody'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "auth",
+        "table": "users",
+        "name": "users_phone_visibility_valid",
+        "value": "\"phone_visibility\" IN ('everyone', 'nobody')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

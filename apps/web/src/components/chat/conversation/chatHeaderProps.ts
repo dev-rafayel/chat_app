@@ -4,8 +4,9 @@ import type { ChatHeaderInput, ChatHeaderProps } from './types';
 
 // The top of the open chat, worked out from the page's state (a pure
 // function: same input, same header). A person: typing… beats online,
-// online beats last seen, then @username. A group: "Ann is typing…" or
-// "3 members", and its name opens the group info. Both: 🔍 (a saved chat).
+// online beats last seen, then @username; the name opens their contact
+// info. A group: "Ann is typing…" or "3 members", and its name opens the
+// group info. Both: 🔍 (a saved chat).
 // Mute, Pin, Block, Delete… are in the chat's menu in the list (right-click).
 // null: no chat open
 export function chatHeaderProps({
@@ -47,5 +48,6 @@ export function chatHeaderProps({
       typingNames.length > 0
         ? 'typing…'
         : presenceText(person, isOnline, lastSeen),
+    onToggleInfo,
   };
 }

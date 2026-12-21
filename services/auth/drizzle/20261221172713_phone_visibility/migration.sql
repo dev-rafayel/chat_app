@@ -1,0 +1,2 @@
+ALTER TABLE "auth"."users" ADD COLUMN "phone_visibility" text DEFAULT 'nobody' NOT NULL;--> statement-breakpoint
+ALTER TABLE "auth"."users" ADD CONSTRAINT "users_phone_visibility_valid" CHECK ("phone_visibility" IN ('everyone', 'nobody'));

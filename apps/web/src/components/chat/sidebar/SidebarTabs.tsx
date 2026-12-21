@@ -82,7 +82,8 @@ export function SidebarTabs({ active, onChange, counts }: SidebarTabsProps) {
             {tab.label}
             {count > 0 && (
               <span className="sr-only">
-                , {count} {tab.id === 'chats' ? 'with unread messages' : 'unread'}
+                , {count}{' '}
+                {tab.id === 'chats' ? 'with unread messages' : 'unread'}
               </span>
             )}
           </button>

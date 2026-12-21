@@ -24,13 +24,30 @@ export type User = {
   avatarUrl: string | null;
 };
 
-// GET /auth/me: your own full profile (the Settings tab)
-export type Profile = User & {
-  email: string;
-  phone: string | null;
-  showOnline: boolean; // Privacy: others see when you're online
-  createdAt: string; // ISO date
+// Privacy: who sees your phone number / your birthday in your contact info
+export type Visibility = 'everyone' | 'nobody';
+export type VisibilityField = 'phoneVisibility' | 'birthdayVisibility';
+
+// a birthday as the server sends it: day and month, the year optional.
+// All null = not set (or hidden by their Privacy)
+export type BirthdayFields = {
+  birthDay: number | null; // 1-31
+  birthMonth: number | null; // 1-12
+  birthYear: number | null; // null = no year
 };
+// a birthday as PATCH /auth/me takes it
+export type Birthday = { day: number; month: number; year?: number };
+
+// GET /auth/me: your own full profile (the Settings tab)
+export type Profile = User &
+  BirthdayFields & {
+    email: string;
+    phone: string | null;
+    showOnline: boolean; // Privacy: others see when you're online
+    phoneVisibility: Visibility; // Privacy: who sees your number
+    birthdayVisibility: Visibility; // Privacy: who sees your birthday
+    createdAt: string; // ISO date
+  };
 
 export type AuthResponse = {
   user: User;
@@ -50,6 +67,13 @@ export type SearchUser = {
   username: string;
   displayName: string | null; // null = not chosen yet (shows the username)
   avatarUrl: string | null;
+  // their number, only if their Privacy lets everyone see it (the server
+  // decides); null / missing = hidden
+  phone?: string | null;
+  // their birthday, only if their Privacy lets everyone see it
+  birthDay?: number | null;
+  birthMonth?: number | null;
+  birthYear?: number | null;
   // /users/by-ids only: the account was deleted (username is '', the name
   // shows as "Deleted account")
   deleted?: boolean;
