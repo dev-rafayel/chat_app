@@ -6,11 +6,13 @@ import { getErrorMessage } from '@/lib/formErrors';
 import type { PrivacyPanelProps } from './types';
 import { SHOW_ONLINE_LABEL, SHOW_ONLINE_HINT } from './constants';
 import { BlockedList } from './BlockedList';
+import { GroupAddSetting } from './GroupAddSetting';
 import { PanelHeader } from './PanelHeader';
 import { Toggle } from './Toggle';
 
 // Settings → Privacy, on the right side: whether others see when you're
-// online, and the people you blocked. The servers enforce both, not this page.
+// online, who can add you to groups, and the people you blocked. The
+// servers enforce them, not this page.
 export function PrivacyPanel({ accessToken, onClose }: PrivacyPanelProps) {
   // null = still loading your current setting
   const [showOnline, setShowOnline] = useState<boolean | null>(null);
@@ -45,12 +47,12 @@ export function PrivacyPanel({ accessToken, onClose }: PrivacyPanelProps) {
       <PanelHeader title="Privacy" onClose={onClose} />
 
       <div className="flex-1 overflow-y-auto p-4">
-        <div className="mx-auto flex max-w-md items-center justify-between gap-4 rounded-lg border border-zinc-200 px-4 py-3">
+        <div className="mx-auto flex max-w-md items-center justify-between gap-4 rounded-lg border border-line px-4 py-3">
           <span className="flex flex-col">
-            <span className="text-sm font-medium text-zinc-900">
+            <span className="text-sm font-medium text-fg">
               {SHOW_ONLINE_LABEL}
             </span>
-            <span className="text-xs text-zinc-500">{SHOW_ONLINE_HINT}</span>
+            <span className="text-xs text-muted">{SHOW_ONLINE_HINT}</span>
           </span>
           <Toggle
             checked={showOnline ?? true}
@@ -60,9 +62,10 @@ export function PrivacyPanel({ accessToken, onClose }: PrivacyPanelProps) {
           />
         </div>
         {error && (
-          <p className="mx-auto mt-2 max-w-md text-sm text-red-600">{error}</p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-danger">{error}</p>
         )}
 
+        <GroupAddSetting accessToken={accessToken} />
         <BlockedList accessToken={accessToken} />
       </div>
     </div>

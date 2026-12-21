@@ -12,6 +12,7 @@ import { publishToParticipants } from '../../utils/deliver.js';
 import { saveLine } from '../groups/lines.service.js';
 import { memberOf } from '../conversations/membership.js';
 import { assertParticipant } from '../messages/history.service.js';
+import { notHiddenFor } from '../messages/hide.service.js';
 import {
   MESSAGE_NOT_FOUND,
   NOT_PINNED,
@@ -118,7 +119,8 @@ export async function unpinMessage(
 
 // GET /conversations/:conversationId/pins: all of them, newest pin first.
 // Members only (404 for a stranger, 403 if the admin removed you). After a
-// "Delete chat", only pins of messages written since
+// "Delete chat", only pins of messages written since; none you deleted
+// for yourself
 export async function listPins(
   myId: string,
   conversationId: string,
@@ -139,6 +141,7 @@ export async function listPins(
       and(
         eq(pinnedMessages.conversationId, conversationId),
         clearedUpTo ? gt(messages.id, clearedUpTo) : undefined,
+        notHiddenFor(myId), // "Delete for me": not in your pinned bar
       ),
     )
     .orderBy(desc(pinnedMessages.pinnedAt), desc(pinnedMessages.messageId));

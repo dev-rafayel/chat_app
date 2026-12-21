@@ -1,6 +1,10 @@
 // Constants used only by the settings components
 
-export const REMOVE_AVATAR_CONFIRM_TEXT = 'Remove your profile photo?';
+export const REMOVE_AVATAR_CONFIRM_TEXTS = [
+  'Remove profile photo?',
+  'People will see your initial instead.',
+  'Remove',
+] as const;
 
 // Settings tab
 export const PROFILE_LOADING_TEXT = '…'; // in a row until GET /auth/me answers
@@ -19,6 +23,15 @@ export const SHOW_ONLINE_LABEL = "Show when I'm online"; // also the switch's la
 
 export const SHOW_ONLINE_HINT =
   'Off: nobody sees the green dot or "online" for you.';
+
+// Settings → Privacy → Groups (the question is also the radio group's name)
+export const GROUP_ADD_LABEL = 'Who can add me to groups';
+
+export const GROUP_ADD_OPTIONS = [
+  { value: 'everyone', label: 'Everyone' },
+  { value: 'contacts', label: "People I've chatted with" },
+  { value: 'nobody', label: 'Nobody' },
+] as const;
 
 export const NO_BLOCKED_TEXT = 'Nobody blocked. Open a chat to block someone.';
 

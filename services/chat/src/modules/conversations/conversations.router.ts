@@ -2,12 +2,14 @@ import { Router } from 'express';
 import { validate } from '@chat/shared/http';
 import { authenticate } from '../../middleware/authenticate.js';
 import { setMuted } from './mute.service.js';
+import { setPinned } from './pin-chat.service.js';
 import { deleteChat } from './delete-chat.service.js';
 import {
   conversationWithUserSchema,
   createConversationSchema,
   markReadSchema,
   muteRequestSchema,
+  pinChatRequestSchema,
   deleteChatSchema,
 } from './conversations.schemas.js';
 import {
@@ -86,6 +88,25 @@ conversationRouter.put(
     req.log.info(
       { conversationId, userId: myId, muted: req.body.muted },
       'conversation mute set',
+    );
+    res.status(204).end();
+  },
+);
+
+// PUT /conversations/:conversationId/pinned { pinned } -> 204. Only for
+// you: the chat stays at the top of your list. 404 if it isn't in it
+conversationRouter.put(
+  '/:conversationId/pinned',
+  authenticate,
+  validate(pinChatRequestSchema),
+  async (req, res) => {
+    const myId = req.user!.userId;
+    const { conversationId } = req.params as { conversationId: string };
+
+    await setPinned(myId, conversationId, req.body);
+    req.log.info(
+      { conversationId, userId: myId, pinned: req.body.pinned },
+      'conversation pin set',
     );
     res.status(204).end();
   },

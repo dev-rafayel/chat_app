@@ -40,8 +40,37 @@ export const renameGroupSchema = z.object({
   title: textSchema(GROUP_TITLE_MAX),
 });
 
+// Request body of PATCH /conversations/:conversationId/settings (the
+// group's admins only): the switches to change, at least one
+export const groupSettingsSchema = z
+  .object({
+    onlyAdminsSend: z.boolean().optional(),
+    onlyAdminsAdd: z.boolean().optional(),
+  })
+  .refine(
+    (s) => s.onlyAdminsSend !== undefined || s.onlyAdminsAdd !== undefined,
+    'Nothing to change',
+  );
+
+// Settings → Privacy → "Who can add me to groups":
+// - everyone: anyone can (the default)
+// - contacts: only people you've chatted with (a direct chat with messages)
+// - nobody: no one
+export const GROUP_ADD_POLICIES = ['everyone', 'contacts', 'nobody'] as const;
+
+// GET /privacy answers this; PATCH /privacy takes it (the chat service)
+export const privacySettingsSchema = z.object({
+  groupAdd: z.enum(GROUP_ADD_POLICIES),
+});
+
 // Request body of PUT /conversations/:conversationId/mute: true = no
 // notifications from this chat (except when someone @mentions you)
 export const muteSchema = z.object({
   muted: z.boolean(),
+});
+
+// Request body of PUT /conversations/:conversationId/pinned: true = keep
+// this chat at the top of your list
+export const pinChatSchema = z.object({
+  pinned: z.boolean(),
 });

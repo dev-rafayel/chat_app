@@ -5,8 +5,15 @@ import type {
   renameGroupSchema,
   makeAdminSchema,
   muteSchema,
+  pinChatSchema,
+  groupSettingsSchema,
+  privacySettingsSchema,
 } from './conversations.js';
-import type { editMessageSchema, sendMessageSchema } from './messages.js';
+import type {
+  DELETE_SCOPES,
+  editMessageSchema,
+  sendMessageSchema,
+} from './messages.js';
 
 // - text: what someone wrote
 // The rest are lines in a group about what authorId did. The client writes
@@ -85,6 +92,8 @@ export type ReplyPreview =
     }
   | { id: string; deleted: true };
 
+export type DeleteScope = (typeof DELETE_SCOPES)[number];
+
 export type MessageReaction = {
   emoji: string;
   userId: string;
@@ -102,6 +111,10 @@ export type AddMembersInput = z.infer<typeof addMembersSchema>;
 export type RenameGroupInput = z.infer<typeof renameGroupSchema>;
 export type MakeAdminInput = z.infer<typeof makeAdminSchema>;
 export type MuteInput = z.infer<typeof muteSchema>;
+export type PinChatInput = z.infer<typeof pinChatSchema>;
+export type GroupSettingsInput = z.infer<typeof groupSettingsSchema>;
+export type PrivacySettings = z.infer<typeof privacySettingsSchema>;
+export type GroupAddPolicy = PrivacySettings['groupAdd'];
 
 // Response of GET /conversations/:conversationId/messages/search?q=
 // The newest matches first, at most SEARCH_RESULTS_MAX. Only ids and who /
@@ -137,6 +150,9 @@ type ConversationBase = {
   unreadCount: number;
   // you muted it: no notifications from it (a mention still gets through)
   muted: boolean;
+  // you pinned it to the top of your list (ISO time; newest pin first).
+  // null: not pinned
+  pinnedAt: string | null;
 };
 
 // A chat in GET /conversations. `type` says which kind:
@@ -159,4 +175,8 @@ export type Conversation =
       // history stops at the "removed you" line, memberIds is [], and you
       // can't send, react, edit or delete. Leaving deletes it from your list
       removed: boolean;
+      // set by the admins: only they can write (members get a 403), and
+      // only they can add people (false: any member can)
+      onlyAdminsSend: boolean;
+      onlyAdminsAdd: boolean;
     });

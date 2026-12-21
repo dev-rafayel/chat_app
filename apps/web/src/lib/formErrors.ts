@@ -4,7 +4,7 @@ import { ApiError } from './apiError';
 export function getErrorMessage(err: unknown): string {
   return err instanceof ApiError
     ? err.message
-    : 'Network error, is the server running?';
+    : "Couldn't connect. Check your connection and try again.";
 }
 
 // The backend's 400 answer has details like [{ path: 'body.username', message: '...' }].

@@ -1,12 +1,13 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { MessageScrollInput } from './types';
-import { LOAD_OLDER_AT } from './constants';
+import { JUMP_BUTTON_AT, LOAD_OLDER_AT, NEAR_BOTTOM_AT } from './constants';
 
 // Where the message list is scrolled: at the bottom when a message
 // arrives, kept in place when older ones are put on top, and at one
 // message when it's focused (a notification, a quote, a pin, a search
-// match). Scrolling near the top loads older pages. Returns the refs and
-// the handlers for MessageList's <ul>
+// match). Scrolling near the top loads older pages. Scrolled up a
+// screen or so: `away` (MessageList shows ↓) and `unseen`, the messages that
+// arrived since. Returns the refs and the handlers for MessageList's <ul>
 export function useMessageScroll({
   messages,
   hasOlder,
@@ -22,6 +23,12 @@ export function useMessageScroll({
   const edges = useRef<{ first?: string; last?: string }>({});
   // scroll size just before asking for older messages, to restore the position
   const beforeLoad = useRef<{ height: number; top: number } | null>(null);
+  // near the bottom: a new message scrolls into view (else it's counted)
+  const nearBottom = useRef(true);
+  // scrolled up far: the ↓ button; `seenLast` is the newest message when it
+  // appeared, so the ones after it are the unseen ones
+  const [away, setAway] = useState(false);
+  const [seenLast, setSeenLast] = useState<string | undefined>(undefined);
 
   function requestOlder() {
     const list = listRef.current;
@@ -31,9 +38,28 @@ export function useMessageScroll({
   }
 
   function onScroll() {
-    if ((listRef.current?.scrollTop ?? Infinity) < LOAD_OLDER_AT)
-      requestOlder();
+    const list = listRef.current;
+    if (!list) return;
+    if (list.scrollTop < LOAD_OLDER_AT) requestOlder();
+    const fromBottom = list.scrollHeight - list.scrollTop - list.clientHeight;
+    nearBottom.current = fromBottom < NEAR_BOTTOM_AT;
+    const farAway = fromBottom > JUMP_BUTTON_AT;
+    if (farAway !== away) {
+      setAway(farAway);
+      setSeenLast(farAway ? messages.at(-1)?.clientMsgId : undefined);
+    }
   }
+
+  // the ↓ button: smoothly back to the newest message
+  function jumpToLatest() {
+    bottomRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
+  }
+
+  // arrived since you scrolled away (0 if that message is gone meanwhile)
+  const seenAt = seenLast
+    ? messages.findIndex((m) => m.clientMsgId === seenLast)
+    : -1;
+  const unseen = away && seenAt >= 0 ? messages.length - 1 - seenAt : 0;
 
   // Layout effect: runs after the DOM updates but BEFORE the browser paints,
   // so the jump correction below is never visible.
@@ -53,9 +79,16 @@ export function useMessageScroll({
       return;
     }
 
-    // a new message at the bottom (sent, received, or a chat just opened)
+    // a new message at the bottom: into view if you were reading the
+    // latest, if it's yours (still sending), or if a chat just opened.
+    // Reading older ones: stay put, the ↓ button counts it
     if (last !== prev.last) {
-      bottomRef.current?.scrollIntoView({ block: 'end' });
+      const opened = !prev.last || first !== prev.first;
+      const mine = messages.at(-1)?.status === 'sending';
+      if (opened || mine || nearBottom.current) {
+        bottomRef.current?.scrollIntoView({ block: 'end' });
+        nearBottom.current = true;
+      }
     }
   }, [messages]);
 
@@ -72,11 +105,19 @@ export function useMessageScroll({
     );
     if (target) {
       target.scrollIntoView({ block: 'center' });
-      // flash it: a CSS animation on the DOM node, no React state needed
-      const bubble = target.firstElementChild;
-      bubble?.classList.remove('message-flash');
-      void (bubble as HTMLElement | null)?.offsetWidth; // restart if repeated
-      bubble?.classList.add('message-flash');
+      // light up its row for a moment: a CSS animation on the whole message
+      // (author's name, bubble, reactions, time), no React state. Taken off
+      // when it ends (its clip-path would cut off anything sticking out)
+      target.classList.remove('message-flash');
+      void target.offsetWidth; // restart it if it's opened again
+      target.classList.add('message-flash');
+      // (only its own end: a reaction popping in inside it bubbles up too)
+      const done = (e: AnimationEvent) => {
+        if (e.animationName !== 'message-flash') return;
+        target.classList.remove('message-flash');
+        target.removeEventListener('animationend', done);
+      };
+      target.addEventListener('animationend', done);
       onFocused?.();
     } else if (hasOlder) {
       if (!loadingOlder) onLoadOlder(); // the next page may have it
@@ -85,5 +126,13 @@ export function useMessageScroll({
     }
   }, [messages, focusId, hasOlder, loadingOlder, onLoadOlder, onFocused]);
 
-  return { listRef, bottomRef, onScroll, requestOlder };
+  return {
+    listRef,
+    bottomRef,
+    onScroll,
+    requestOlder,
+    away,
+    unseen,
+    jumpToLatest,
+  };
 }

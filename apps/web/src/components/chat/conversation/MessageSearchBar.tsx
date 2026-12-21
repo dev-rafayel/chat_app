@@ -1,5 +1,6 @@
 import type { MessageSearchBarProps } from './types';
 import { MESSAGE_SEARCH_QUERY_MAX } from './constants';
+import { fieldClass } from '@/components/ui/styles';
 
 // Under the chat header while searching: the text, "2 of 12", ↑ older,
 // ↓ newer, ×. Enter = older (going back in time), Shift+Enter = newer,
@@ -28,7 +29,7 @@ export function MessageSearchBar({
           : `${index + 1} of ${count}${more ? '+' : ''}`;
 
   return (
-    <div className="flex items-center gap-2 border-b border-zinc-200 bg-white px-6 py-2">
+    <div className="flex items-center gap-2 border-b border-line bg-surface px-6 py-2">
       <input
         value={query}
         onChange={(e) => onQueryChange(e.target.value)}
@@ -44,11 +45,11 @@ export function MessageSearchBar({
         placeholder="Search in this chat"
         aria-label="Search in this chat"
         autoFocus
-        className="min-w-0 flex-1 rounded-md border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:border-zinc-900"
+        className={`min-w-0 flex-1 ${fieldClass} py-1.5 text-sm`}
       />
       <span
         aria-live="polite"
-        className={`shrink-0 text-xs ${error ? 'text-red-600' : 'text-zinc-500'}`}
+        className={`shrink-0 text-xs ${error ? 'text-danger' : 'text-muted'}`}
       >
         {status}
       </span>
@@ -58,7 +59,7 @@ export function MessageSearchBar({
         disabled={index + 1 >= count}
         aria-label="Older match"
         title="Older match (Enter)"
-        className="rounded-md px-2 py-1 text-zinc-600 hover:bg-zinc-100 disabled:opacity-30"
+        className="rounded-md px-2 py-1 text-secondary hover:bg-fill disabled:opacity-30"
       >
         ↑
       </button>
@@ -68,7 +69,7 @@ export function MessageSearchBar({
         disabled={index === 0}
         aria-label="Newer match"
         title="Newer match (Shift+Enter)"
-        className="rounded-md px-2 py-1 text-zinc-600 hover:bg-zinc-100 disabled:opacity-30"
+        className="rounded-md px-2 py-1 text-secondary hover:bg-fill disabled:opacity-30"
       >
         ↓
       </button>
@@ -77,7 +78,7 @@ export function MessageSearchBar({
         onClick={onClose}
         aria-label="Close search"
         title="Close search (Esc)"
-        className="rounded-md px-2 py-1 text-zinc-500 hover:bg-zinc-100"
+        className="rounded-md px-2 py-1 text-muted hover:bg-fill"
       >
         ×
       </button>

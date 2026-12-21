@@ -26,22 +26,22 @@ export function PinnedBar({
   }
 
   return (
-    <div className="flex items-center gap-2 border-b border-zinc-200 bg-white px-6 py-2">
+    <div className="flex items-center gap-2 border-b border-line bg-surface px-6 py-2">
       <button
         type="button"
         onClick={open}
-        className="flex min-w-0 flex-1 cursor-pointer flex-col border-l-2 border-zinc-900 pl-2 text-left"
+        className="flex min-w-0 flex-1 cursor-pointer flex-col border-l-2 border-accent pl-2 text-left"
       >
-        <span className="text-xs font-medium text-zinc-900">
+        <span className="text-xs font-medium text-fg">
           Pinned message
           {pins.length > 1 && (
-            <span className="font-normal text-zinc-500">
+            <span className="font-normal text-muted">
               {' '}
               · {at + 1} of {pins.length}
             </span>
           )}
         </span>
-        <span className="truncate text-xs text-zinc-600">
+        <span className="truncate text-xs text-secondary">
           <span className="font-medium">{personName(message.authorId)}:</span>{' '}
           {message.unavailable ? MESSAGE_UNAVAILABLE_TEXT : message.body}
         </span>
@@ -52,7 +52,7 @@ export function PinnedBar({
           onClick={() => onUnpin(message.id)}
           aria-label="Unpin this message"
           title="Unpin"
-          className="shrink-0 cursor-pointer px-1 text-zinc-500 hover:text-zinc-900"
+          className="shrink-0 cursor-pointer px-1 text-muted hover:text-fg"
         >
           ✕
         </button>

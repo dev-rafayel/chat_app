@@ -28,6 +28,7 @@ import { addToOutbox } from '../outbox/outbox.service.js';
 import { conversationDeletedEvent } from '../messages/messages.events.js';
 import { isMember } from '../conversations/membership.js';
 import { blockedAmong } from '../blocks/blocks.service.js';
+import { refuseGroupAdd } from '../privacy/privacy.service.js';
 import { isDeletedUser } from '../../utils/deletedUsers.js';
 
 // Groups: create, rename, leave, and the checks the other group services use
@@ -45,8 +46,9 @@ export async function createGroup(
 
   // all or nothing: never a group without its members (or its first line)
   const { created, line } = await db.transaction(async (tx) => {
-    // a block either way keeps someone out of your group, like out of your DMs
-    await assertNoneBlocked(tx, myId, input.memberIds);
+    // a block either way keeps someone out of your group, like out of your
+    // DMs; so does their "Who can add me to groups" setting
+    await assertCanAdd(tx, myId, input.memberIds);
 
     const [group] = await tx
       .insert(conversations)
@@ -246,31 +248,33 @@ async function promoteOldestMember(tx: Tx, conversationId: string) {
       ),
     );
 }
-// 403 if I blocked any of them or any of them blocked me. The message
-// doesn't say who, or which way: that would reveal who blocked me.
-// A deleted account can't be added either (same message).
-export async function assertNoneBlocked(
-  tx: Tx,
-  myId: string,
-  userIds: string[],
-) {
+// 403 if I may not put any of them in a group: a block either way, a
+// deleted account, or their Privacy setting ("Who can add me to groups")
+// says no. The message doesn't say who, or why: that would reveal who
+// blocked me, or someone's settings
+export async function assertCanAdd(tx: Tx, myId: string, userIds: string[]) {
   if (
     userIds.some(isDeletedUser) ||
-    (await blockedAmong(tx, myId, userIds)).length > 0
+    (await blockedAmong(tx, myId, userIds)).length > 0 ||
+    (await refuseGroupAdd(tx, myId, userIds)).length > 0
   ) {
     throw new AppError(CANNOT_ADD_BLOCKED, 403);
   }
 }
 // Before changing who's in a group: it must be a group (400), you must be in
 // it (404, as everywhere) and be one of its admins (403). Returns its member ids.
+// forAdding: adding people, which any member may do when the admins turned
+// "only admins can add" off
 export async function assertGroupAdmin(
   tx: Tx,
   conversationId: string,
   myId: string,
+  { forAdding = false } = {},
 ): Promise<string[]> {
   const rows = await tx
     .select({
       type: conversations.type,
+      onlyAdminsAdd: conversations.onlyAdminsAdd,
       userId: conversationParticipants.userId,
       role: conversationParticipants.role,
     })
@@ -289,7 +293,8 @@ export async function assertGroupAdmin(
   const me = rows.find((r) => r.userId === myId);
   if (!me) throw new AppError(CONVERSATION_NOT_FOUND, 404);
   if (me.type !== 'group') throw new AppError(NOT_A_GROUP, 400);
-  if (me.role !== 'owner') throw new AppError(ONLY_GROUP_ADMIN, 403);
+  const allowed = me.role === 'owner' || (forAdding && !me.onlyAdminsAdd);
+  if (!allowed) throw new AppError(ONLY_GROUP_ADMIN, 403);
   return rows.map((r) => r.userId);
 }
 // A group as `myId` sees it (title, members, admin), straight from the DB

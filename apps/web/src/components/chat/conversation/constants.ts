@@ -7,16 +7,12 @@ export const MENTION_SUGGESTIONS_MAX = 6;
 // services/chat/src/modules/messages/messages.constants.ts
 export const MESSAGE_SEARCH_QUERY_MAX = 100;
 
-// Block
-export const BLOCK_CONFIRM_TEXT =
-  "Block this person? They can't message you, and you won't see each other online or typing.";
-
 export const BLOCKED_BAR_TEXT = 'You blocked this person.';
 
 // under a message the server refused (403): doesn't say who blocked whom
 export const MESSAGE_REJECTED_TEXT = "Can't be sent";
 
-// Emoji picker panel. Its height also decides if a popover opens up or down.
+// Emoji picker panel height (px)
 export const PICKER_HEIGHT = 460;
 
 // the skin tone bar: 6 buttons of 32px + padding (to keep it inside the panel)
@@ -43,3 +39,24 @@ export const MESSAGE_SKELETON_BUBBLES = [
 
 // instead of the composer, in a 1:1 chat whose other person deleted their account
 export const ACCOUNT_DELETED_BAR_TEXT = 'This account was deleted.';
+
+// the message menu
+export const QUICK_REACTIONS_COUNT = 6; // emoji in its top row (your recent ones)
+
+// the "Delete message?" dialog, when it can only be hidden for you (not
+// all of them are yours)
+export const DELETE_FOR_ME_TEXT = (count: number) =>
+  count > 1
+    ? 'They will be hidden only for you. Others will still see them.'
+    : 'It will be hidden only for you. Others will still see it.';
+
+// select mode's bar (instead of the message box)
+export const SELECTED_TEXT = (count: number) =>
+  `${count} ${count === 1 ? 'message' : 'messages'} selected`;
+
+// under "Message unavailable" in the bubble of a deleted account's message
+export const MESSAGE_UNAVAILABLE_REASON =
+  'This message is no longer available because the account that sent it was deleted.';
+
+// the message list when the chat's messages couldn't be loaded
+export const MESSAGES_LOAD_ERROR_TITLE = "Couldn't load messages";

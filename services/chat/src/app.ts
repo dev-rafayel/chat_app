@@ -7,6 +7,7 @@ import {
 import { logger } from './utils/logger.js';
 import { conversationRouter } from './modules/conversations/conversations.router.js';
 import { groupsRouter } from './modules/groups/groups.router.js';
+import { privacyRouter } from './modules/privacy/privacy.router.js';
 import {
   conversationMessagesRouter,
   messagesRouter,
@@ -45,6 +46,7 @@ export function createApp() {
   app.use('/messages', messagePinsRouter); // PUT/DELETE /messages/:id/pin
   app.use('/favorites', favoritesRouter);
   app.use('/blocks', blocksRouter);
+  app.use('/privacy', privacyRouter);
 
   app.use(notFoundHandler);
   app.use(createErrorHandler(logger));

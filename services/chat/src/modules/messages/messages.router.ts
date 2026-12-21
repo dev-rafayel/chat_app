@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { validate } from '@chat/shared/http';
 import { authenticate } from '../../middleware/authenticate.js';
 import { deleteMessage } from './delete.service.js';
+import { hideMessage } from './hide.service.js';
 import { editMessage } from './edit.service.js';
 import { getHistory } from './history.service.js';
 import { removeReaction, setReaction } from './reaction.service.js';
@@ -18,6 +19,7 @@ import {
 import { sendMessage } from './messages.service.js';
 import type {
   ConversationParams,
+  DeleteQuery,
   HistoryQuery,
   SearchQuery,
   MessageParams,
@@ -68,17 +70,24 @@ messagesRouter.patch(
   },
 );
 
-// DELETE /messages/:messageId: only the author can delete (else 404)
+// DELETE /messages/:messageId?for=everyone (default): only the author can
+// (else 404). ?for=me: hidden only for you, any message in your chat
 messagesRouter.delete(
   '/:messageId',
   authenticate,
   validate(deleteMessageRequestSchema),
   async (req, res) => {
-    const authorId = req.user!.userId;
+    const userId = req.user!.userId;
     const { messageId } = req.params as MessageParams;
+    const { for: scope } = req.query as unknown as DeleteQuery; // parsed by validate()
 
-    await deleteMessage(authorId, messageId);
-    req.log.info({ messageId, authorId }, 'message deleted');
+    if (scope === 'me') {
+      await hideMessage(userId, messageId);
+      req.log.info({ messageId, userId }, 'message hidden for user');
+    } else {
+      await deleteMessage(userId, messageId);
+      req.log.info({ messageId, authorId: userId }, 'message deleted');
+    }
     res.status(204).end(); // done, nothing to send back
   },
 );

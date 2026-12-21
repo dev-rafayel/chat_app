@@ -68,23 +68,21 @@ export function NotificationsPanel({
         <PanelHeader title="Muted chats" onClose={() => setShowMuted(false)} />
         <div className="flex-1 overflow-y-auto p-4">
           {mutedChats.length === 0 ? (
-            <p className="mx-auto max-w-md text-sm text-zinc-500">
+            <p className="mx-auto max-w-md text-sm text-muted">
               No muted chats. Mute one with the bell at the top of the chat.
             </p>
           ) : (
-            <ul className="mx-auto max-w-md divide-y divide-zinc-100 rounded-lg border border-zinc-200">
+            <ul className="mx-auto max-w-md divide-y divide-line rounded-lg border border-line">
               {mutedChats.map((chat) => (
                 <li
                   key={chat.id}
                   className="flex items-center justify-between gap-4 px-4 py-3"
                 >
-                  <span className="truncate text-sm text-zinc-900">
-                    {chat.name}
-                  </span>
+                  <span className="truncate text-sm text-fg">{chat.name}</span>
                   <button
                     type="button"
                     onClick={() => onUnmute(chat.id)}
-                    className="shrink-0 rounded-md px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-50"
+                    className="shrink-0 rounded-md px-3 py-1.5 text-sm font-medium text-accent hover:bg-accent-soft"
                   >
                     Unmute
                   </button>
@@ -106,25 +104,23 @@ export function NotificationsPanel({
           <button
             type="button"
             onClick={() => setShowMuted(true)}
-            className="flex items-center justify-between gap-4 rounded-lg border border-zinc-200 px-4 py-3 text-left hover:bg-zinc-50"
+            className="flex items-center justify-between gap-4 rounded-lg border border-line px-4 py-3 text-left hover:bg-subtle"
           >
             <span className="flex items-center gap-3">
-              <span className="text-zinc-500">
+              <span className="text-muted">
                 <BellIcon off />
               </span>
               <span className="flex flex-col">
-                <span className="text-sm font-medium text-zinc-900">
-                  Muted chats
-                </span>
-                <span className="text-xs text-zinc-500">
+                <span className="text-sm font-medium text-fg">Muted chats</span>
+                <span className="text-xs text-muted">
                   No notifications from them, except @mentions
                 </span>
               </span>
             </span>
-            <span className="text-xs text-zinc-500">{mutedChats.length} ›</span>
+            <span className="text-xs text-muted">{mutedChats.length} ›</span>
           </button>
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-danger">{error}</p>}
 
           <Section title="Direct messages">
             {account('directMessages', 'Show notifications')}
@@ -166,8 +162,8 @@ function Section({
 }) {
   return (
     <section>
-      <h3 className="mb-2 px-1 text-xs font-medium text-zinc-500">{title}</h3>
-      <div className="divide-y divide-zinc-100 rounded-lg border border-zinc-200">
+      <h3 className="mb-2 px-1 text-xs font-medium text-muted">{title}</h3>
+      <div className="divide-y divide-line rounded-lg border border-line">
         {children}
       </div>
     </section>
@@ -185,8 +181,8 @@ function SettingRow({
   return (
     <div className="flex items-center justify-between gap-4 px-4 py-3">
       <span className="flex flex-col">
-        <span className="text-sm text-zinc-900">{label}</span>
-        {hint && <span className="text-xs text-zinc-500">{hint}</span>}
+        <span className="text-sm text-fg">{label}</span>
+        {hint && <span className="text-xs text-muted">{hint}</span>}
       </span>
       <Toggle
         checked={checked}

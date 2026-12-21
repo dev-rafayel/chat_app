@@ -6,6 +6,7 @@ export type SettingsView =
   'profile' | 'favorites' | 'privacy' | 'notifications' | 'account';
 
 export type AvatarProps = {
+  id: string; // a user's or group's id: picks the background color
   name: string; // its first letter is shown when there's no photo
   size: keyof typeof AVATAR_SIZE_CLASSES; // 'sm' | 'md' | 'lg'
   src?: string | null; // the photo (/auth/avatars/...); null = no photo

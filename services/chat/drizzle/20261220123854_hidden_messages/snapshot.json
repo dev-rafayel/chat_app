@@ -1,0 +1,146 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "479d98a6-e57d-47f0-a539-59fd86a014c8",
+  "prevIds": [
+    "62c0029a-bddb-4eca-b8bc-a79b1503fd98"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "chat",
+        "hidden_messages"
+      ],
+      "writes": [
+        "s|tbl|chat.hidden_messages",
+        "n|tbl|chat.hidden_messages",
+        "e|tbl|chat.hidden_messages",
+        "n|rel|chat.hidden_messages",
+        "n|type|chat.hidden_messages",
+        "n|rel|chat.hidden_messages_pkey"
+      ],
+      "reads": [
+        "n|sch|chat"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "chat",
+        "hidden_messages"
+      ],
+      "writes": [
+        "s|fk|chat.hidden_messages.hidden_messages_message_id_messages_id_fkey",
+        "n|fk|chat.hidden_messages.hidden_messages_message_id_messages_id_fkey",
+        "e|fk|chat.hidden_messages.hidden_messages_message_id_messages_id_fkey",
+        "n|con|chat.hidden_messages.hidden_messages_message_id_messages_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|chat.hidden_messages",
+        "n|sch|chat",
+        "n|tbl|chat.messages",
+        "n|sch|chat",
+        "n|col|chat.hidden_messages.message_id",
+        "n|col|chat.messages.id",
+        "e|uniqueness|chat.messages.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "name": "hidden_messages",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "hidden_messages",
+        "name": "message_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "hidden_messages",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "hidden_messages",
+        "name": "hidden_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "hidden_messages",
+        "name": "hidden_messages_message_id_messages_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "message_id"
+        ],
+        "schemaTo": "chat",
+        "tableTo": "messages",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "hidden_messages",
+        "name": "hidden_messages_pkey",
+        "columns": [
+          "message_id",
+          "user_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

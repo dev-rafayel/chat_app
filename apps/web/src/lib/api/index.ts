@@ -7,3 +7,4 @@ export * from './conversations';
 export * from './groups';
 export * from './messages';
 export * from './notifications';
+export * from './privacy';

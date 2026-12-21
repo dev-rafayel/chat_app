@@ -14,7 +14,6 @@ import { getAccessToken, getMyId } from '@/lib/session';
 import { close } from '@/lib/stores/chat';
 import * as list from '@/lib/stores/conversations';
 import { setInfoFor } from '@/lib/stores/navigation';
-import { DELETE_REMOVED_GROUP_CONFIRM_TEXT } from '@/constants';
 
 // What an admin (or any member) can do to a group: the server call, then
 // the same change to the chat list right away. The socket event does it
@@ -77,11 +76,11 @@ export function groupActions(groupId: string) {
 }
 
 // a group you were removed from: "Delete chat" takes it out of your list
-// (the server only deletes your own row; nobody else is told)
+// (the server only deletes your own row; nobody else is told). Asking
+// "Delete chat?" first is the caller's
 export async function deleteRemovedGroup(conversationId: string) {
   const token = getAccessToken();
   if (!token) return;
-  if (!window.confirm(DELETE_REMOVED_GROUP_CONFIRM_TEXT)) return;
   try {
     await leaveGroup(token, conversationId);
     gone(conversationId);

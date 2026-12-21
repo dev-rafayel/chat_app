@@ -27,6 +27,11 @@ const nextConfig: NextConfig = {
         source: '/blocks/:path*',
         destination: 'http://localhost:4002/blocks/:path*',
       },
+      // Settings → Privacy that the chat service checks (who can add me)
+      {
+        source: '/privacy/:path*',
+        destination: 'http://localhost:4002/privacy/:path*',
+      },
       // ws-gateway: only the ticket request goes through here (its CORS allows :5173, not :3000).
       // The WebSocket itself connects straight to ws://localhost:4003?ticket=...
       { source: '/ws-ticket', destination: 'http://localhost:4003/ws-ticket' },

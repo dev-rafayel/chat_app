@@ -8,6 +8,7 @@ import { errorContext, logger } from '@/lib/logger';
 import type { NewGroupPanelProps } from './types';
 import { GROUP_MEMBERS_MAX, GROUP_TITLE_MAX } from './constants';
 import { PeoplePicker } from './PeoplePicker';
+import { fieldClass, primaryButtonClass } from '@/components/ui/styles';
 
 // "New group": a title, and members picked from the people you already have
 // direct chats with. Nobody else can be added here: to add someone new,
@@ -62,12 +63,13 @@ export function NewGroupPanel({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-2">
+      {/* like New chat's: ← on the left, the title in the middle */}
+      <div className="relative flex items-center justify-center pt-1">
         <button
           type="button"
           onClick={onClose}
           aria-label="Back to chats"
-          className="cursor-pointer rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100"
+          className="absolute left-0 flex size-9 cursor-pointer items-center justify-center rounded-full text-secondary hover:bg-fill hover:text-fg"
         >
           <svg
             viewBox="0 0 24 24"
@@ -82,7 +84,7 @@ export function NewGroupPanel({
             <path d="M19 12H5M12 19l-7-7 7-7" />
           </svg>
         </button>
-        <h2 className="text-sm font-semibold">New group</h2>
+        <h2 className="text-[15px] font-semibold">New group</h2>
       </div>
 
       <form onSubmit={handleCreate} className="flex flex-col gap-3">
@@ -93,7 +95,7 @@ export function NewGroupPanel({
           placeholder="Group name"
           aria-label="Group name"
           autoFocus
-          className="rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-900"
+          className={fieldClass}
         />
 
         <PeoplePicker
@@ -105,12 +107,12 @@ export function NewGroupPanel({
           emptyText="No chats yet: start a chat in New chat first."
         />
 
-        {error && <p className="px-1 text-sm text-red-600">{error}</p>}
+        {error && <p className="px-1 text-sm text-danger">{error}</p>}
 
         <button
           type="submit"
           disabled={!canCreate}
-          className="h-10 cursor-pointer rounded-md bg-zinc-900 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
+          className={`h-11 ${primaryButtonClass}`}
         >
           {creating ? 'Creating…' : 'Create group'}
         </button>

@@ -110,7 +110,7 @@ export function AccountDetails({ accessToken }: AccountDetailsProps) {
 
   return (
     <div>
-      <div className="divide-y divide-zinc-100 rounded-lg border border-zinc-200">
+      <div className="divide-y divide-line rounded-lg border border-line">
         <AccountRow
           label="Username"
           value={profile ? `@${profile.username}` : PROFILE_LOADING_TEXT}
@@ -126,7 +126,7 @@ export function AccountDetails({ accessToken }: AccountDetailsProps) {
           onClick={() => startEdit('phone')}
         />
       </div>
-      {loadError && <p className="mt-2 text-sm text-red-600">{loadError}</p>}
+      {loadError && <p className="mt-2 text-sm text-danger">{loadError}</p>}
     </div>
   );
 }
@@ -136,15 +136,15 @@ function AccountRow({ label, value, disabled, onClick }: AccountRowProps) {
   return (
     <div className="flex items-center justify-between gap-4 px-4 py-3">
       <div className="flex min-w-0 flex-col">
-        <span className="text-xs text-zinc-500">{label}</span>
-        <span className="truncate text-sm text-zinc-900">{value}</span>
+        <span className="text-xs text-muted">{label}</span>
+        <span className="truncate text-sm text-fg">{value}</span>
       </div>
       <button
         type="button"
         onClick={onClick}
         disabled={disabled}
         aria-label={`Edit ${label.toLowerCase()}`}
-        className="shrink-0 rounded-md px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-50 disabled:text-zinc-400 disabled:hover:bg-transparent"
+        className="shrink-0 rounded-md px-3 py-1.5 text-sm font-medium text-accent hover:bg-accent-soft disabled:text-faint disabled:hover:bg-transparent"
       >
         Edit
       </button>

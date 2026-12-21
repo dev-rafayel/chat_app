@@ -2,11 +2,12 @@ import { useState } from 'react';
 import type { AvatarProps } from '../types';
 import { AVATAR_SIZE_CLASSES } from '@/constants';
 import { AVATAR_DOT_CLASSES } from './constants';
+import { avatarColor } from './avatarColor';
 import { GroupIcon } from '../icons/GroupIcon';
 
 // A round photo; without one (or if it fails to load) the first letter of
-// the name on purple, or the group icon. `online`: a green dot on the edge
-export function Avatar({ name, size, src, group, online }: AvatarProps) {
+// the name, or the group icon, on a color picked from `id`. `online`: a green dot on the edge
+export function Avatar({ id, name, size, src, group, online }: AvatarProps) {
   // the URL that failed: a new photo (new URL) gets tried again
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const showPhoto = !!src && src !== failedSrc;
@@ -18,15 +19,14 @@ export function Avatar({ name, size, src, group, online }: AvatarProps) {
         <img
           src={src}
           alt=""
-          className="size-full rounded-full bg-zinc-200 object-cover"
+          className="size-full rounded-full bg-fill-strong object-cover"
           onError={() => setFailedSrc(src)}
         />
       ) : (
         <span
           aria-hidden="true"
-          className={`flex size-full items-center justify-center rounded-full font-semibold text-white ${
-            group ? 'bg-zinc-400' : 'bg-indigo-600'
-          }`}
+          className="flex size-full items-center justify-center rounded-full font-semibold text-white"
+          style={{ backgroundColor: avatarColor(id) }}
         >
           {group ? (
             <GroupIcon className="size-1/2" />
@@ -39,7 +39,7 @@ export function Avatar({ name, size, src, group, online }: AvatarProps) {
       {online && (
         <span
           aria-label="online"
-          className={`absolute right-0 bottom-0 rounded-full bg-green-500 ring-white ${AVATAR_DOT_CLASSES[size]}`}
+          className={`absolute right-0 bottom-0 rounded-full bg-green-500 ring-surface ${AVATAR_DOT_CLASSES[size]}`}
         />
       )}
     </span>

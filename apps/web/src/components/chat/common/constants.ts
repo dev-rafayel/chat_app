@@ -7,3 +7,18 @@ export const AVATAR_DOT_CLASSES = {
   md: 'size-3 ring-2',
   lg: 'size-5 ring-4',
 } as const;
+
+// Background of a letter / group-icon avatar without a photo. Each person or
+// group always gets the same one (picked from its id: see avatarColor), so
+// people are easy to tell apart in the list. Mid tones: the white letter is
+// readable on all of them, in light and dark mode.
+export const AVATAR_COLORS = [
+  '#e5484d', // red
+  '#e2671f', // orange
+  '#2f9e5c', // green
+  '#12a594', // teal
+  '#0d8fe8', // blue
+  '#5b5bd6', // indigo
+  '#8e4ec6', // purple
+  '#d6409f', // pink
+] as const;

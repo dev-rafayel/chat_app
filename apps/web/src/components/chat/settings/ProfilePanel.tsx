@@ -9,11 +9,12 @@ import { nameOf } from '@/lib/users';
 import type { Profile } from '@/lib/types';
 import type { ProfilePanelProps, ProfileRowProps } from './types';
 import {
-  REMOVE_AVATAR_CONFIRM_TEXT,
+  REMOVE_AVATAR_CONFIRM_TEXTS,
   PROFILE_LOADING_TEXT,
   NOT_SET_TEXT,
   JOINED_DATE_FORMAT,
 } from './constants';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Avatar } from '../common/Avatar';
 import { PanelHeader } from './PanelHeader';
 
@@ -65,8 +66,10 @@ export function ProfilePanel({
     );
   }
 
+  // "Remove profile photo?" is asked
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
+
   function handleRemove() {
-    if (!window.confirm(REMOVE_AVATAR_CONFIRM_TEXT)) return;
     void changePhoto(() => removeAvatar(accessToken));
   }
 
@@ -91,7 +94,7 @@ export function ProfilePanel({
             aria-label="Change profile photo"
             className={`rounded-full transition-opacity hover:opacity-90 ${photoBusy ? 'opacity-50' : ''}`}
           >
-            <Avatar name={name} size="lg" src={user.avatarUrl} />
+            <Avatar id={user.id} name={name} size="lg" src={user.avatarUrl} />
           </button>
           <input
             ref={fileInput}
@@ -105,7 +108,7 @@ export function ProfilePanel({
               type="button"
               onClick={() => fileInput.current?.click()}
               disabled={photoBusy}
-              className="rounded-md px-2 py-1 font-medium text-indigo-600 hover:bg-indigo-50 disabled:opacity-50"
+              className="rounded-md px-2 py-1 font-medium text-accent hover:bg-accent-soft disabled:opacity-50"
             >
               {photoBusy
                 ? 'Saving…'
@@ -116,22 +119,22 @@ export function ProfilePanel({
             {user.avatarUrl && (
               <button
                 type="button"
-                onClick={handleRemove}
+                onClick={() => setConfirmingRemove(true)}
                 disabled={photoBusy}
-                className="rounded-md px-2 py-1 font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                className="rounded-md px-2 py-1 font-medium text-danger hover:bg-danger-soft disabled:opacity-50"
               >
                 Remove
               </button>
             )}
           </span>
           <div className="text-center">
-            <p className="text-xl font-semibold text-zinc-900">{name}</p>
-            <p className="text-sm text-zinc-500">@{user.username}</p>
+            <p className="text-xl font-semibold text-fg">{name}</p>
+            <p className="text-sm text-muted">@{user.username}</p>
           </div>
         </div>
 
         {/* "…" in each row until the profile arrives: same height, no shift */}
-        <dl className="w-full max-w-md divide-y divide-zinc-100 rounded-lg border border-zinc-200">
+        <dl className="w-full max-w-md divide-y divide-line rounded-lg border border-line">
           <ProfileRow
             label="Email"
             value={profile ? profile.email : PROFILE_LOADING_TEXT}
@@ -159,13 +162,22 @@ export function ProfilePanel({
         <button
           type="button"
           onClick={onLogout}
-          className="w-full max-w-md rounded-lg border border-zinc-200 px-4 py-3 text-sm font-medium text-red-600 hover:bg-red-50"
+          className="w-full max-w-md rounded-lg border border-line px-4 py-3 text-sm font-medium text-danger hover:bg-danger-soft"
         >
           Log out
         </button>
 
-        {error && <p className="text-center text-sm text-red-600">{error}</p>}
+        {error && <p className="text-center text-sm text-danger">{error}</p>}
       </div>
+      {confirmingRemove && (
+        <ConfirmDialog
+          title={REMOVE_AVATAR_CONFIRM_TEXTS[0]}
+          text={REMOVE_AVATAR_CONFIRM_TEXTS[1]}
+          confirmLabel={REMOVE_AVATAR_CONFIRM_TEXTS[2]}
+          onConfirm={handleRemove}
+          onClose={() => setConfirmingRemove(false)}
+        />
+      )}
     </div>
   );
 }
@@ -174,9 +186,9 @@ export function ProfilePanel({
 function ProfileRow({ label, value }: ProfileRowProps) {
   return (
     <div className="flex items-center justify-between gap-4 px-4 py-3">
-      <dt className="text-sm text-zinc-500">{label}</dt>
+      <dt className="text-sm text-muted">{label}</dt>
       {/* title: a long value is cut with "…"; hovering shows all of it */}
-      <dd title={value} className="min-w-0 truncate text-sm text-zinc-900">
+      <dd title={value} className="min-w-0 truncate text-sm text-fg">
         {value}
       </dd>
     </div>

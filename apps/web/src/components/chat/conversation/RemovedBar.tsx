@@ -5,12 +5,12 @@ import { REMOVED_BAR_TEXT } from '@/constants';
 // read what was there until then, nothing more
 export function RemovedBar({ onDelete }: RemovedBarProps) {
   return (
-    <div className="flex items-center justify-center gap-3 border-t border-zinc-200 bg-zinc-50 px-6 py-4 text-sm text-zinc-600">
+    <div className="flex items-center justify-center gap-3 border-t border-line bg-subtle px-6 py-4 text-sm text-secondary">
       {REMOVED_BAR_TEXT}
       <button
         type="button"
         onClick={onDelete}
-        className="cursor-pointer rounded-md px-2 py-1 font-medium text-red-600 hover:bg-red-50"
+        className="cursor-pointer rounded-md px-2 py-1 font-medium text-danger hover:bg-danger-soft"
       >
         Delete chat
       </button>

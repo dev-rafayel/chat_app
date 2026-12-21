@@ -1,8 +1,8 @@
 import { api } from './client';
 import type { Conversation } from '../types';
-import type { CreateGroupInput } from '@chat/shared';
+import type { CreateGroupInput, GroupSettingsInput } from '@chat/shared';
 
-// groups: create, members, admins, name and photo
+// groups: create, members, admins, name, photo and settings
 
 // a group with you as its owner; its members get conversation.created
 export function createGroup(token: string, input: CreateGroupInput) {
@@ -108,4 +108,17 @@ export function removeGroupMember(
     method: 'DELETE',
     token,
   });
+}
+
+// an admin turns "only admins can send" / "only admins can add" on or off;
+// every member gets conversation.settings_changed
+export function updateGroupSettings(
+  token: string,
+  conversationId: string,
+  settings: GroupSettingsInput,
+) {
+  return api<{ conversation: Conversation }>(
+    `/conversations/${conversationId}/settings`,
+    { method: 'PATCH', token, body: settings },
+  );
 }

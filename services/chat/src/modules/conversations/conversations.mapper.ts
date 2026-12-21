@@ -32,6 +32,7 @@ export function toConversationView(
     // 0-10; 10 means "9+". 0 in /with/:userId and POST: they don't count it
     unreadCount: row.unreadCount ?? 0,
     muted: row.muted ?? false,
+    pinnedAt: row.pinnedAt?.toISOString() ?? null,
   };
 
   if (row.type === 'group') {
@@ -49,6 +50,8 @@ export function toConversationView(
       // sure one stays)
       adminIds: removed ? [] : (row.adminIds ?? []),
       removed,
+      onlyAdminsSend: row.onlyAdminsSend,
+      onlyAdminsAdd: row.onlyAdminsAdd,
     };
   }
 

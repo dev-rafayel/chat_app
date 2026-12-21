@@ -12,3 +12,5 @@ export const ONLY_GROUP_ADMIN = 'Only group admins can do this';
 export const CANNOT_REMOVE_SELF = 'To remove yourself, leave the group';
 export const NOT_A_MEMBER = 'Not a member of this group';
 export const GROUP_FULL = 'The group is full';
+// a member writing in a group where only admins can (see group settings)
+export const ONLY_ADMINS_SEND = 'Only admins can send messages in this group';

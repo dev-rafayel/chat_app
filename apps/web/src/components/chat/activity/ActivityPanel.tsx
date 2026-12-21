@@ -11,8 +11,11 @@ import { useConversationsStore } from '@/lib/stores/conversations';
 import { openNotification } from '@/lib/stores/navigation';
 import {
   loadMoreNotifications,
+  openActivity,
   useNotificationsStore,
 } from '@/lib/stores/notifications';
+import { LoadError } from '@/components/ui/LoadError';
+import { ACTIVITY_LOAD_ERROR_TITLE } from './constants';
 
 // "now", "5m", "3h", "Mon", "Dec 2": short, like Slack's Activity
 function timeAgo(iso: string): string {
@@ -29,7 +32,7 @@ function timeAgo(iso: string): string {
 // The Activity tab: everything that happened to you, newest first.
 // Unread rows are highlighted with a dot; a click opens that chat.
 export function ActivityPanel() {
-  const { items, freshIds, nextCursor } = useNotificationsStore(
+  const { items, freshIds, nextCursor, loadFailed } = useNotificationsStore(
     useShallow((s) => s),
   );
   // who did it, if the chat list knows them; null = unknown
@@ -46,17 +49,23 @@ export function ActivityPanel() {
     <div className="flex flex-col">
       <h2 className="px-1 pb-2 text-sm font-semibold">Activity</h2>
 
-      {items === null ? (
+      {items === null && loadFailed ? (
+        <LoadError
+          title={ACTIVITY_LOAD_ERROR_TITLE}
+          onRetry={openActivity}
+          compact
+        />
+      ) : items === null ? (
         <ActivityListSkeleton />
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-12 text-center">
-          <span className="rounded-full bg-zinc-100 p-3 text-zinc-400">
+          <span className="rounded-full bg-fill p-3 text-faint">
             <BellIcon className="h-6 w-6" />
           </span>
-          <p className="text-sm font-medium text-zinc-700">
+          <p className="text-sm font-medium text-secondary">
             You&apos;re all caught up
           </p>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-muted">
             New messages and reactions to you will show up here.
           </p>
         </div>
@@ -72,11 +81,16 @@ export function ActivityPanel() {
                 <button
                   type="button"
                   onClick={() => openNotification(n)}
-                  className={`flex w-full cursor-pointer items-start gap-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-zinc-100 ${
-                    unread ? 'bg-indigo-50/70' : ''
+                  className={`flex w-full cursor-pointer items-start gap-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-fill ${
+                    unread ? 'bg-accent-soft/70' : ''
                   }`}
                 >
-                  <Avatar name={name} size="sm" src={actor?.avatarUrl} />
+                  <Avatar
+                    id={n.actorId}
+                    name={name}
+                    size="sm"
+                    src={actor?.avatarUrl}
+                  />
 
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex items-baseline gap-2">
@@ -84,13 +98,13 @@ export function ActivityPanel() {
                         <span
                           className={
                             unread
-                              ? 'font-semibold text-zinc-900'
-                              : 'font-medium text-zinc-700'
+                              ? 'font-semibold text-fg'
+                              : 'font-medium text-secondary'
                           }
                         >
                           {name}
                         </span>
-                        <span className="text-zinc-500">
+                        <span className="text-muted">
                           {' '}
                           {notificationAction(n)}
                         </span>
@@ -98,9 +112,7 @@ export function ActivityPanel() {
                       <time
                         dateTime={n.createdAt}
                         className={`shrink-0 text-xs ${
-                          unread
-                            ? 'font-semibold text-indigo-600'
-                            : 'text-zinc-400'
+                          unread ? 'font-semibold text-accent' : 'text-faint'
                         }`}
                       >
                         {timeAgo(n.createdAt)}
@@ -108,7 +120,7 @@ export function ActivityPanel() {
                     </span>
                     <span
                       className={`truncate text-sm ${
-                        unread ? 'font-semibold text-zinc-900' : 'text-zinc-500'
+                        unread ? 'font-semibold text-fg' : 'text-muted'
                       }`}
                     >
                       {n.preview}
@@ -116,7 +128,7 @@ export function ActivityPanel() {
                   </span>
 
                   {unread && (
-                    <span className="mt-1.5 size-2 shrink-0 rounded-full bg-indigo-600">
+                    <span className="mt-1.5 size-2 shrink-0 rounded-full bg-accent">
                       <span className="sr-only">Unread</span>
                     </span>
                   )}
@@ -135,7 +147,7 @@ export function ActivityPanel() {
           type="button"
           onClick={loadMore}
           disabled={loadingMore}
-          className="mt-2 cursor-pointer rounded-md py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50 disabled:cursor-default disabled:opacity-50"
+          className="mt-2 cursor-pointer rounded-md py-2 text-sm font-medium text-accent hover:bg-accent-soft disabled:cursor-default disabled:opacity-50"
         >
           {loadingMore ? 'Loading…' : 'Load more'}
         </button>

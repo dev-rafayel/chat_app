@@ -74,10 +74,8 @@ export function handleChatEvent(e: ServerEvent) {
 
     case 'message.reactions':
       chat.forget(e.conversationId);
-      // only the open chat shows reactions; other chats load them with history
-      if (e.conversationId === openId()) {
-        chat.applyReactions(e.messageId, e.reactions);
-      }
+      // the open chat and the kept ones (others load them with history)
+      chat.applyReactions(e.messageId, e.reactions);
       return;
 
     case 'typing':
@@ -110,6 +108,14 @@ export function handleChatEvent(e: ServerEvent) {
       conversations.onRenamed(e.conversationId, e.title);
       return;
 
+    case 'conversation.settings_changed':
+      conversations.onGroupSettingsChanged(
+        e.conversationId,
+        e.onlyAdminsSend,
+        e.onlyAdminsAdd,
+      );
+      return;
+
     case 'conversation.photo_changed':
       conversations.onPhotoChanged(e.conversationId, e.avatarUrl);
       return;
@@ -128,6 +134,10 @@ export function handleChatEvent(e: ServerEvent) {
       onSettingsChanged(e.settings);
       return;
 
+    // you pinned / unpinned a chat (here or in another tab)
+    case 'conversation.pinned':
+      conversations.onPinned(e.conversationId, e.pinnedAt);
+      return;
     // you muted / unmuted a chat in another tab
     case 'conversation.muted':
       conversations.onMuted(e.conversationId, e.muted);

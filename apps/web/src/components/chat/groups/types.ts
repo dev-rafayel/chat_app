@@ -50,6 +50,8 @@ export type RunSave = (
 export type GroupInfoPartProps = {
   conversation: GroupConversation;
   isAdmin: boolean; // conversation.adminIds has you
+  // you may add people: an admin, or anyone when "only admins can add" is off
+  canAdd: boolean;
   busy: string | null; // what's being saved now (one thing at a time)
   run: RunSave;
   clearError: () => void; // a new attempt starts: hide the last error
@@ -68,3 +70,5 @@ export type AddMembersProps = GroupInfoPartProps &
     onDone: () => void; // added: back to the info
     error: string | null; // the dialog's last error, shown above Add
   };
+
+export type GroupSettingsProps = Pick<GroupInfoPartProps, 'conversation'>;

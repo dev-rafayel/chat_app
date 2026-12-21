@@ -7,11 +7,7 @@ import {
   type ConversationMemberLeftEvent,
 } from '@chat/shared';
 import { db } from '../../db/client.js';
-import {
-  assertGroupAdmin,
-  assertNoneBlocked,
-  groupView,
-} from './groups.service.js';
+import { assertGroupAdmin, assertCanAdd, groupView } from './groups.service.js';
 import { AppError } from '@chat/shared/http';
 import {
   GROUP_FULL,
@@ -30,7 +26,8 @@ import { logger } from '../../utils/logger.js';
 
 // Who's in a group: the admin adds and removes people
 
-// POST /conversations/:conversationId/members: the admin adds people. Ids
+// POST /conversations/:conversationId/members: an admin adds people (or
+// any member, if the admins turned "only admins can add" off). Ids
 // already in the group are skipped. They see the whole history, like the
 // members who were there from the start. Returns the group as it is now.
 export async function addMembers(
@@ -39,14 +36,17 @@ export async function addMembers(
   input: AddMembersInput,
 ): Promise<{ conversation: Conversation; added: string[] }> {
   const { view, added, before, line } = await db.transaction(async (tx) => {
-    const before = await assertGroupAdmin(tx, conversationId, myId);
+    const before = await assertGroupAdmin(tx, conversationId, myId, {
+      forAdding: true,
+    });
     const added = input.memberIds.filter((id) => !before.includes(id));
     if (before.length + added.length > GROUP_MEMBERS_MAX) {
       throw new AppError(GROUP_FULL, 400);
     }
     // only between me (who adds) and them: the other members' blocks don't
-    // matter, a block hides one person's DMs, not a whole group
-    await assertNoneBlocked(tx, myId, added);
+    // matter, a block hides one person's DMs, not a whole group. Their
+    // "Who can add me to groups" setting is checked against me too
+    await assertCanAdd(tx, myId, added);
     if (added.length > 0) {
       await tx
         .insert(conversationParticipants)

@@ -18,6 +18,9 @@ const initial = {
   // read on the server at once, but they stay highlighted for this visit,
   // so you can see what's new (Slack does the same)
   freshIds: new Set() as ReadonlySet<string>,
+  // the first page couldn't be loaded: LoadError with Try again (which
+  // calls openActivity again) instead of the skeleton
+  loadFailed: false,
 };
 export const useNotificationsStore = create(() => initial);
 const { setState: set, getState: get } = useNotificationsStore;
@@ -94,6 +97,7 @@ export async function openActivity() {
   opening = true;
   try {
     if (get().items === null) {
+      set({ loadFailed: false }); // Try again: the skeleton meanwhile
       const page = await getNotifications(token);
       set({ items: page.notifications, nextCursor: page.nextCursor });
     }
@@ -108,6 +112,7 @@ export async function openActivity() {
     set({ unreadCount: 0 });
   } catch (err) {
     logger.warn('notifications open failed', errorContext(err));
+    if (get().items === null) set({ loadFailed: true });
   } finally {
     opening = false;
   }

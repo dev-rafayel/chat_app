@@ -6,12 +6,15 @@ import { messages, type Message } from '../../db/schema.js';
 import { CANNOT_REPLY } from './messages.constants.js';
 import { toChatMessage } from './messages.mapper.js';
 import { hideIfDeleted } from '../../utils/deletedUsers.js';
+import { notHiddenFor } from './hide.service.js';
 
 // Rows -> API messages, with the quote of each reply. One query for all of
-// them, whatever the count
+// them, whatever the count. viewerId: who reads them (history); a quote of a
+// message they deleted "for me" comes back as deleted, as in their chat
 export async function toChatMessages(
   executor: DbOrTx,
   rows: Message[],
+  viewerId?: string,
 ): Promise<ChatMessage[]> {
   const ids = [...new Set(rows.flatMap((r) => r.replyToId ?? []))];
   const quoted = ids.length
@@ -22,7 +25,11 @@ export async function toChatMessages(
           body: messages.body,
         })
         .from(messages)
-        .where(inArray(messages.id, ids))
+        .where(
+          viewerId
+            ? and(inArray(messages.id, ids), notHiddenFor(viewerId))
+            : inArray(messages.id, ids),
+        )
     : [];
   const byId = new Map(quoted.map((q) => [q.id, q]));
 
@@ -30,8 +37,8 @@ export async function toChatMessages(
     const message = toChatMessage(row);
     if (row.replyToId) {
       const q = byId.get(row.replyToId);
-      // not found: it was deleted after the reply was sent
-      // (only texts can be quoted: a deleted author's is hidden)
+      // not found: it was deleted after the reply was sent, or the viewer
+      // hid it (only texts can be quoted: a deleted author's is hidden)
       message.replyTo = q
         ? hideIfDeleted({
             id: q.id,

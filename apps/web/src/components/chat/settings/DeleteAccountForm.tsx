@@ -29,7 +29,7 @@ export function DeleteAccountForm({
 
   return (
     <form onSubmit={handleSubmit} className={styles.form}>
-      <p className="text-sm text-zinc-700">{DELETE_ACCOUNT_WARNING}</p>
+      <p className="text-sm text-secondary">{DELETE_ACCOUNT_WARNING}</p>
       <FormError message={error} />
       <Field
         id="deletePassword"
@@ -48,7 +48,7 @@ export function DeleteAccountForm({
         <button
           type="submit"
           disabled={loading}
-          className="h-11 rounded-lg bg-red-600 px-5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+          className="h-11 rounded-lg bg-danger px-5 text-sm font-semibold text-white hover:bg-danger-hover disabled:opacity-60"
         >
           {loading ? 'Deleting...' : 'Delete account'}
         </button>

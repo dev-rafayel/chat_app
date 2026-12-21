@@ -1,33 +1,33 @@
 // Tailwind class lists shared by the auth pages (login, register).
 export const styles = {
-  page: 'bg-white flex min-h-screen items-center justify-center px-4 py-12',
+  page: 'bg-canvas flex min-h-dvh items-center justify-center px-4 py-12',
   container: 'flex w-full max-w-sm flex-col gap-8',
   header: 'text-center',
-  title: 'text-black text-2xl font-semibold tracking-tight',
-  form: 'flex flex-col gap-5 rounded-xl border border-zinc-200 bg-white p-7',
+  title: 'text-fg text-2xl font-semibold tracking-tight',
+  form: 'flex flex-col gap-5 rounded-3xl bg-surface p-7 shadow-sm ring-1 ring-line',
   error:
-    'rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm font-medium text-red-700',
+    'rounded-xl bg-danger-soft px-3 py-2.5 text-sm font-medium text-danger',
   field: 'flex flex-col gap-1.5',
-  label: 'text-sm font-medium text-zinc-700',
+  label: 'text-sm font-medium text-secondary',
   input:
-    'h-11 rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100',
+    'h-11 rounded-xl bg-subtle px-3 text-[15px] text-fg ring-1 ring-line-strong outline-none placeholder:text-muted focus:ring-faint',
   button:
-    'h-11 rounded-lg bg-indigo-600 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60',
-  footer: 'text-center text-sm text-zinc-600',
-  link: 'font-medium text-indigo-700 hover:text-indigo-900',
-  hint: 'text-xs text-zinc-500',
+    'h-11 cursor-pointer rounded-xl bg-accent text-[15px] font-semibold text-white hover:bg-accent-hover disabled:opacity-60',
+  footer: 'text-center text-sm text-secondary',
+  link: 'font-medium text-accent hover:text-accent-hover',
+  hint: 'text-xs text-muted',
   // country picker next to the phone input
   select:
-    'h-11 w-36 shrink-0 rounded-lg border border-zinc-300 bg-white px-2 text-sm outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100',
-  fieldError: 'text-xs font-medium text-red-700',
-  subtitle: 'mt-2 text-sm text-zinc-600',
+    'h-11 w-36 shrink-0 rounded-xl bg-subtle px-2 text-[15px] ring-1 ring-line-strong outline-none focus:ring-faint',
+  fieldError: 'text-xs font-medium text-danger',
+  subtitle: 'mt-2 text-sm text-secondary',
   success:
-    'rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-medium text-emerald-800',
+    'rounded-xl bg-success-soft px-3 py-2.5 text-sm font-medium text-success',
   // small link-looking button ("Resend code", "Use a different email")
   textButton:
-    'text-sm font-medium text-indigo-700 hover:text-indigo-900 disabled:text-zinc-400',
+    'text-sm font-medium text-accent hover:text-accent-hover disabled:text-faint',
   // row under the form's main button
   actions: 'flex items-center justify-between',
   // "Forgot password?" under the password input
-  forgotLink: 'self-end text-sm font-medium text-indigo-700 hover:text-indigo-900',
+  forgotLink: 'self-end text-sm font-medium text-accent hover:text-accent-hover',
 };

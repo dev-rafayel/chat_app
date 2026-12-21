@@ -12,7 +12,7 @@ import {
   boolean,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
-import type { MessageKind } from '@chat/shared';
+import type { GroupAddPolicy, MessageKind } from '@chat/shared';
 
 export const chatSchema = pgSchema('chat');
 
@@ -32,6 +32,10 @@ export const conversations = chatSchema.table(
     // groups only: the photo's URL (/conversations/photos/<file>); null = none
     avatarUrl: text('avatar_url'),
     createdBy: uuid('created_by'), // groups only: who made it
+    // groups only, set by the admins: only admins can write / add people.
+    // (direct chats keep the defaults and never read them)
+    onlyAdminsSend: boolean('only_admins_send').notNull().default(false),
+    onlyAdminsAdd: boolean('only_admins_add').notNull().default(true),
   },
   (t) => [
     // NULLs are distinct in a unique index, and a check that gives NULL
@@ -70,6 +74,9 @@ export const conversationParticipants = chatSchema.table(
     removedLineId: text('removed_line_id'),
     // you muted this chat: no notifications from it, except @mentions
     muted: boolean('muted').notNull().default(false),
+    // you pinned this chat to the top of your list (when: the newest pin
+    // comes first). NULL: not pinned. Only you see it
+    pinnedAt: timestamp('pinned_at', { withTimezone: true }),
     // "Delete chat" (direct chats): the id of the newest message when you
     // deleted it. You only see messages after it; the other person still
     // sees everything. NULL: never deleted
@@ -214,6 +221,24 @@ export const pinnedMessages = chatSchema.table(
 
 export type PinnedMessageRow = typeof pinnedMessages.$inferSelect;
 
+// "Delete for me": messages a user hid from themselves. Everyone else still
+// sees them. Deleting the message for everyone removes these rows too.
+export const hiddenMessages = chatSchema.table(
+  'hidden_messages',
+  {
+    messageId: text('message_id')
+      .notNull()
+      .references(() => messages.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull(),
+    hiddenAt: timestamp('hidden_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  // (message, user) first: "is this message hidden for me?" is one index
+  // lookup per message (see notHiddenFor)
+  (t) => [primaryKey({ columns: [t.messageId, t.userId] })],
+);
+
 // Your favorite people: a filter on your chat list. Only you see your list.
 export const favorites = chatSchema.table(
   'favorites',
@@ -279,3 +304,23 @@ export const outbox = chatSchema.table(
 
 export type OutboxRow = typeof outbox.$inferSelect;
 export type NewOutboxRow = typeof outbox.$inferInsert;
+
+// Settings → Privacy kept by the chat service (it's the one that checks
+// them). No row = the defaults (everyone can add you to groups)
+export const userSettings = chatSchema.table(
+  'user_settings',
+  {
+    userId: uuid('user_id').primaryKey(),
+    // who can put you in a group (createGroup, addMembers)
+    groupAdd: text('group_add')
+      .$type<GroupAddPolicy>()
+      .notNull()
+      .default('everyone'),
+  },
+  (t) => [
+    check(
+      'user_settings_group_add_valid',
+      sql`${t.groupAdd} IN ('everyone', 'contacts', 'nobody')`,
+    ),
+  ],
+);

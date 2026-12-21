@@ -20,7 +20,7 @@ export function SettingsPanel({ user, favoritesCount }: SettingsPanelProps) {
       <button
         type="button"
         onClick={() => onOpen('profile')}
-        className={`flex w-full rounded-lg px-3 py-3 text-left hover:bg-zinc-50 ${open === 'profile' ? 'bg-zinc-100' : ''}`}
+        className={`flex w-full rounded-lg px-3 py-3 text-left hover:bg-subtle ${open === 'profile' ? 'bg-fill' : ''}`}
       >
         <PersonInfo user={user} />
       </button>
@@ -28,7 +28,7 @@ export function SettingsPanel({ user, favoritesCount }: SettingsPanelProps) {
       <button
         type="button"
         onClick={() => onOpen('favorites')}
-        className={`mt-2 flex w-full items-center justify-between rounded-lg px-3 py-3 text-left text-sm text-zinc-900 hover:bg-zinc-50 ${open === 'favorites' ? 'bg-zinc-100' : ''}`}
+        className={`mt-2 flex w-full items-center justify-between rounded-lg px-3 py-3 text-left text-sm text-fg hover:bg-subtle ${open === 'favorites' ? 'bg-fill' : ''}`}
       >
         <span className="flex items-center gap-3">
           <span className="text-amber-500">
@@ -36,15 +36,15 @@ export function SettingsPanel({ user, favoritesCount }: SettingsPanelProps) {
           </span>
           Favorites
         </span>
-        <span className="text-xs text-zinc-500">{favoritesCount}</span>
+        <span className="text-xs text-muted">{favoritesCount}</span>
       </button>
 
       <button
         type="button"
         onClick={() => onOpen('privacy')}
-        className={`mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-zinc-900 hover:bg-zinc-50 ${open === 'privacy' ? 'bg-zinc-100' : ''}`}
+        className={`mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-fg hover:bg-subtle ${open === 'privacy' ? 'bg-fill' : ''}`}
       >
-        <span className="text-zinc-500">
+        <span className="text-muted">
           <LockIcon />
         </span>
         Privacy
@@ -53,9 +53,9 @@ export function SettingsPanel({ user, favoritesCount }: SettingsPanelProps) {
       <button
         type="button"
         onClick={() => onOpen('notifications')}
-        className={`mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-zinc-900 hover:bg-zinc-50 ${open === 'notifications' ? 'bg-zinc-100' : ''}`}
+        className={`mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-fg hover:bg-subtle ${open === 'notifications' ? 'bg-fill' : ''}`}
       >
-        <span className="text-zinc-500">
+        <span className="text-muted">
           <BellIcon />
         </span>
         Notifications
@@ -64,9 +64,9 @@ export function SettingsPanel({ user, favoritesCount }: SettingsPanelProps) {
       <button
         type="button"
         onClick={() => onOpen('account')}
-        className={`mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-zinc-900 hover:bg-zinc-50 ${open === 'account' ? 'bg-zinc-100' : ''}`}
+        className={`mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-fg hover:bg-subtle ${open === 'account' ? 'bg-fill' : ''}`}
       >
-        <span className="text-zinc-500">
+        <span className="text-muted">
           <KeyIcon />
         </span>
         Account

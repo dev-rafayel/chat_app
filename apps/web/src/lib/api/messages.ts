@@ -1,6 +1,7 @@
 import { api } from './client';
 import type {
   ChatMessage,
+  DeleteScope,
   PinnedMessage,
   PinsResponse,
   MessagesPage,
@@ -47,8 +48,14 @@ export function searchMessages(
   );
 }
 
-export function deleteMessage(token: string, messageId: string) {
-  return api<void>(`/messages/${messageId}`, {
+// scope: 'everyone' (your own message, gone for all) or 'me' (hidden only
+// for you)
+export function deleteMessage(
+  token: string,
+  messageId: string,
+  scope: DeleteScope,
+) {
+  return api<void>(`/messages/${messageId}?for=${scope}`, {
     method: 'DELETE',
     token,
   });

@@ -51,7 +51,7 @@ export function SidebarTabs({ active, onChange, counts }: SidebarTabsProps) {
   return (
     <nav
       aria-label="Sections"
-      className="flex shrink-0 border-t border-zinc-200 bg-white"
+      className="flex shrink-0 border-t border-line bg-surface"
     >
       {tabs.map((tab) => {
         const isActive = tab.id === active;
@@ -63,7 +63,7 @@ export function SidebarTabs({ active, onChange, counts }: SidebarTabsProps) {
             onClick={() => onChange(tab.id)}
             aria-current={isActive ? 'page' : undefined}
             className={`flex flex-1 cursor-pointer flex-col items-center gap-1 py-2.5 text-xs font-medium transition-colors ${
-              isActive ? 'text-zinc-900' : 'text-zinc-400 hover:text-zinc-600'
+              isActive ? 'text-fg' : 'text-faint hover:text-secondary'
             }`}
           >
             <span className="relative">
@@ -73,7 +73,7 @@ export function SidebarTabs({ active, onChange, counts }: SidebarTabsProps) {
               {count > 0 && (
                 <span
                   aria-hidden="true"
-                  className="absolute -top-1 left-3.5 h-[18px] min-w-[18px] rounded-full bg-red-500 px-1 text-center text-[10px] leading-[18px] font-semibold text-white"
+                  className="absolute -top-1 left-3.5 h-[18px] min-w-[18px] rounded-full bg-danger px-1 text-center text-[10px] leading-[18px] font-semibold text-white"
                 >
                   {count > 99 ? '99+' : count}
                 </span>

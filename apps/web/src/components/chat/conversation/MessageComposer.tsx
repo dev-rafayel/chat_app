@@ -11,7 +11,45 @@ import { MENTION_SUGGESTIONS_MAX } from './constants';
 import { mentionAtCursor, suggestMentions } from '@/lib/messages/mentions';
 import { EmojiPickerPanel } from './EmojiPickerPanel';
 import { SmileyIcon } from '../icons/SmileyIcon';
+import { CheckIcon, CloseIcon, SendIcon } from '../icons/LineIcons';
 import type { Mentionable } from '@/lib/types';
+
+// The bar on top of the message box while editing or replying: an accent
+// line, a title and the message's text, and ✕ to cancel
+function ComposerBar({
+  title,
+  text,
+  cancelLabel,
+  onCancel,
+}: {
+  title: string;
+  text: string;
+  cancelLabel: string;
+  onCancel?: () => void;
+}) {
+  return (
+    <div className="flex items-center gap-3 px-3 pt-2.5">
+      <span
+        aria-hidden="true"
+        className="w-0.5 self-stretch rounded-full bg-accent"
+      />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-sm font-medium text-accent">
+          {title}
+        </span>
+        <span className="truncate text-sm text-muted">{text}</span>
+      </span>
+      <button
+        type="button"
+        onClick={onCancel}
+        aria-label={cancelLabel}
+        className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-fill hover:text-fg"
+      >
+        <CloseIcon />
+      </button>
+    </div>
+  );
+}
 
 export function MessageComposer({
   onSend,
@@ -138,96 +176,93 @@ export function MessageComposer({
   }
 
   return (
-    <div className="border-t border-zinc-200 bg-white">
-      {editing && (
-        <div className="flex items-center justify-between px-4 pt-2 text-xs text-zinc-500">
-          <span className="truncate">
-            Editing: <span className="text-zinc-700">{editing.body}</span>
-          </span>
-          <button
-            type="button"
-            onClick={onCancelEdit}
-            aria-label="Cancel editing"
-            className="ml-2 shrink-0 cursor-pointer px-1 text-zinc-500 hover:text-zinc-900"
-          >
-            ✕
-          </button>
-        </div>
-      )}
+    <div className="border-t border-line bg-surface px-4 py-3">
+      {/* one rounded box: the edit / reply bar on top, the input row below.
+          relative: the @ list and the emoji picker open above it */}
+      {/* the emoji picker's "click outside" boundary */}
+      <div ref={pickerWrapperRef}>
+        <form
+          onSubmit={handleSubmit}
+          className="relative rounded-2xl bg-subtle ring-1 ring-line focus-within:ring-line-strong"
+        >
+          {editing && (
+            <ComposerBar
+              title="Edit message"
+              text={editing.body}
+              cancelLabel="Cancel editing"
+              onCancel={onCancelEdit}
+            />
+          )}
+          {replyingTo && !editing && (
+            <ComposerBar
+              title={`Reply to ${replyingTo.name}`}
+              text={replyingTo.body}
+              cancelLabel="Cancel reply"
+              onCancel={onCancelReply}
+            />
+          )}
 
-      {replyingTo && !editing && (
-        <div className="flex items-center justify-between px-4 pt-2 text-xs text-zinc-500">
-          <span className="truncate">
-            Replying to{' '}
-            <span className="font-medium text-zinc-700">{replyingTo.name}</span>
-            : <span className="text-zinc-700">{replyingTo.body}</span>
-          </span>
-          <button
-            type="button"
-            onClick={onCancelReply}
-            aria-label="Cancel reply"
-            className="ml-2 shrink-0 cursor-pointer px-1 text-zinc-500 hover:text-zinc-900"
-          >
-            ✕
-          </button>
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit} className="flex gap-2 px-4 py-3">
-        {/* the input with the emoji button inside it, at its right edge */}
-        <div ref={pickerWrapperRef} className="relative flex flex-1">
-          <input
-            ref={inputRef}
-            value={draft}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              updateMention(e.target.value, e.target.selectionStart);
-              // "typing…" means a NEW message is coming: not while editing
-              if (!editing && e.target.value.trim()) onTyping?.();
-            }}
-            onKeyDown={handleKeyDown}
-            // the cursor moved (click, arrow keys): maybe into or out of a mention
-            onSelect={(e) =>
-              updateMention(
-                e.currentTarget.value,
-                e.currentTarget.selectionStart,
-              )
-            }
-            onBlur={() => setMention(null)}
-            // in a group it's a combobox: typing @ opens a list of people
-            role={mentionable ? 'combobox' : undefined}
-            aria-autocomplete={mentionable ? 'list' : undefined}
-            aria-expanded={mentionable ? suggesting : undefined}
-            aria-controls={suggesting ? 'mention-suggestions' : undefined}
-            aria-activedescendant={
-              suggesting ? `mention-${suggestions[pick]?.id}` : undefined
-            }
-            autoFocus={!!editing}
-            placeholder="Message"
-            aria-label="Message"
-            // pr-11: room for the button, so text never runs under it
-            className="flex-1 rounded-md border border-zinc-300 py-2 pl-3 pr-11 text-sm outline-none focus:border-zinc-900"
-          />
-          <button
-            ref={pickerButtonRef}
-            type="button"
-            onClick={() => setPickerOpen(!pickerOpen)}
-            aria-label="Add emoji"
-            aria-haspopup="dialog"
-            aria-expanded={pickerOpen}
-            className={`absolute inset-y-1 right-1 flex w-8 cursor-pointer items-center justify-center rounded text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-800 ${
-              pickerOpen ? 'bg-zinc-100 text-zinc-800' : ''
-            }`}
-          >
-            <SmileyIcon className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-1 py-1.5 pr-1.5 pl-4">
+            <input
+              ref={inputRef}
+              value={draft}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                updateMention(e.target.value, e.target.selectionStart);
+                // "typing…" means a NEW message is coming: not while editing
+                if (!editing && e.target.value.trim()) onTyping?.();
+              }}
+              onKeyDown={handleKeyDown}
+              // the cursor moved (click, arrow keys): maybe into or out of a mention
+              onSelect={(e) =>
+                updateMention(
+                  e.currentTarget.value,
+                  e.currentTarget.selectionStart,
+                )
+              }
+              onBlur={() => setMention(null)}
+              // in a group it's a combobox: typing @ opens a list of people
+              role={mentionable ? 'combobox' : undefined}
+              aria-autocomplete={mentionable ? 'list' : undefined}
+              aria-expanded={mentionable ? suggesting : undefined}
+              aria-controls={suggesting ? 'mention-suggestions' : undefined}
+              aria-activedescendant={
+                suggesting ? `mention-${suggestions[pick]?.id}` : undefined
+              }
+              autoFocus={!!editing}
+              placeholder={editing ? 'Edit message…' : 'Message'}
+              aria-label="Message"
+              className="min-w-0 flex-1 bg-transparent py-2 text-[15px] text-fg outline-none placeholder:text-faint"
+            />
+            <button
+              ref={pickerButtonRef}
+              type="button"
+              onClick={() => setPickerOpen(!pickerOpen)}
+              aria-label="Add emoji"
+              aria-haspopup="dialog"
+              aria-expanded={pickerOpen}
+              className={`flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-fill hover:text-fg ${
+                pickerOpen ? 'bg-fill text-fg' : ''
+              }`}
+            >
+              <SmileyIcon className="size-6" />
+            </button>
+            <button
+              type="submit"
+              disabled={disabled || !body}
+              aria-label={editing ? 'Save' : 'Send'}
+              className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent text-white transition-opacity hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {editing ? <CheckIcon /> : <SendIcon />}
+            </button>
+          </div>
 
           {suggesting && (
             <ul
               id="mention-suggestions"
               role="listbox"
               aria-label="People to mention"
-              className="absolute bottom-full left-0 z-20 mb-2 w-64 overflow-hidden rounded-md bg-white py-1 shadow-lg ring-1 ring-zinc-200"
+              className="absolute bottom-full left-0 z-20 mb-2 w-64 overflow-hidden rounded-xl bg-surface py-1 shadow-lg ring-1 ring-line"
             >
               {suggestions.map((person, i) => (
                 <li
@@ -243,13 +278,13 @@ export function MessageComposer({
                   }}
                   onMouseEnter={() => setPick(i)}
                   className={`flex cursor-pointer items-baseline gap-2 px-3 py-1.5 text-sm ${
-                    i === pick ? 'bg-zinc-100' : ''
+                    i === pick ? 'bg-fill' : ''
                   }`}
                 >
-                  <span className="truncate font-medium text-zinc-900">
+                  <span className="truncate font-medium text-fg">
                     {person.name}
                   </span>
-                  <span className="shrink-0 text-xs text-zinc-500">
+                  <span className="shrink-0 text-xs text-muted">
                     @{person.username}
                   </span>
                 </li>
@@ -266,16 +301,8 @@ export function MessageComposer({
               <EmojiPickerPanel onPick={insertEmoji} />
             </div>
           )}
-        </div>
-
-        <button
-          type="submit"
-          disabled={disabled || !body}
-          className="cursor-pointer rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {editing ? 'Save' : 'Send'}
-        </button>
-      </form>
+        </form>
+      </div>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { ApiError } from '@/lib/apiError';
 import { getErrorMessage, toFieldErrors } from '@/lib/formErrors';
 import { errorContext, logger } from '@/lib/logger';
 import type { FindByPhoneProps } from './types';
+import { secondaryButtonClass } from '@/components/ui/styles';
 
 // Someone to put in a group who isn't in your chats: found by their exact
 // phone number (there's no browsing people, like New chat). Not a <form>:
@@ -78,11 +79,11 @@ export function FindByPhone({ id, excluded, onFound }: FindByPhoneProps) {
         type="button"
         onClick={() => void find()}
         disabled={finding || phone.trim().length < 2}
-        className="h-9 cursor-pointer rounded-md border border-zinc-300 text-sm font-medium text-zinc-900 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-40"
+        className={`h-10 ${secondaryButtonClass}`}
       >
         {finding ? 'Finding…' : 'Find and add'}
       </button>
-      {notice && <p className="px-1 text-sm text-zinc-500">{notice}</p>}
+      {notice && <p className="px-1 text-sm text-muted">{notice}</p>}
     </div>
   );
 }

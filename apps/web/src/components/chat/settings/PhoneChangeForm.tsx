@@ -68,11 +68,10 @@ export function PhoneChangeForm({
         <PhoneField phone={phone} onPhoneChange={setPhone} autoFocus />
       ) : (
         <>
-          <p className="text-sm text-zinc-600">
+          <p className="text-sm text-secondary">
             We emailed a code to{' '}
-            <span className="font-medium text-zinc-900">{sentTo}</span>. It
-            changes your number to{' '}
-            <span className="font-medium text-zinc-900">{phone}</span>.
+            <span className="font-medium text-fg">{sentTo}</span>. It changes
+            your number to <span className="font-medium text-fg">{phone}</span>.
           </p>
           {resent && !error && (
             <p role="status" className={styles.success}>
