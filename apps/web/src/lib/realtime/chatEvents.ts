@@ -136,6 +136,10 @@ export function handleChatEvent(e: ServerEvent) {
       onSettingsChanged(e.settings);
       return;
 
+    // you pinned / unpinned a chat (here or in another tab)
+    case 'conversation.pinned':
+      conversations.onPinned(e.conversationId, e.pinnedAt);
+      return;
     // you muted / unmuted a chat in another tab
     case 'conversation.muted':
       conversations.onMuted(e.conversationId, e.muted);

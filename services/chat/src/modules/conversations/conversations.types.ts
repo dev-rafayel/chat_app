@@ -29,4 +29,5 @@ export type ConversationRow = Pick<
   lastUserIds?: string[] | null;
   unreadCount?: number | null;
   muted?: boolean | null; // you muted it (only the list query loads it)
+  pinnedAt?: Date | null; // you pinned it (only the list query loads it)
 };

@@ -44,7 +44,7 @@ export function AccountPanel({
               setChanged(false);
               setChanging(true);
             }}
-            className="flex w-full rounded-lg border border-zinc-200 px-4 py-3 text-left text-sm font-medium text-zinc-900 hover:bg-zinc-50"
+            className="flex w-full rounded-lg border border-line px-4 py-3 text-left text-sm font-medium text-fg hover:bg-subtle"
           >
             Change password
           </button>
@@ -59,7 +59,7 @@ export function AccountPanel({
         <button
           type="button"
           onClick={onLogout}
-          className="flex w-full rounded-lg border border-zinc-200 px-4 py-3 text-left text-sm font-medium text-red-600 hover:bg-red-50"
+          className="flex w-full rounded-lg border border-line px-4 py-3 text-left text-sm font-medium text-danger hover:bg-danger-soft"
         >
           Log out
         </button>
@@ -76,7 +76,7 @@ export function AccountPanel({
             <button
               type="button"
               onClick={() => setDeleting(true)}
-              className="flex w-full rounded-lg px-4 py-3 text-left text-sm font-medium text-red-600 hover:bg-red-50"
+              className="flex w-full rounded-lg px-4 py-3 text-left text-sm font-medium text-danger hover:bg-danger-soft"
             >
               Delete account
             </button>

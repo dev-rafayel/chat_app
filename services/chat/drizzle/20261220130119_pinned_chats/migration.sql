@@ -1,0 +1,1 @@
+ALTER TABLE "chat"."conversation_participants" ADD COLUMN "pinned_at" timestamp with time zone;

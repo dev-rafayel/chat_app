@@ -77,15 +77,15 @@ export function AddMembers({
           emptyText="Everyone from your chats is already here. Find someone else by phone number above."
         />
       </div>
-      <footer className="border-t border-zinc-200 p-3">
+      <footer className="border-t border-line p-3">
         {error && (
-          <p className="pb-2 text-center text-sm text-red-600">{error}</p>
+          <p className="pb-2 text-center text-sm text-danger">{error}</p>
         )}
         <button
           type="button"
           onClick={add}
           disabled={picked.size === 0 || busy !== null}
-          className="h-10 w-full cursor-pointer rounded-lg bg-zinc-900 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
+          className="h-10 w-full cursor-pointer rounded-lg bg-accent text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
         >
           {busy === 'add'
             ? 'Adding…'

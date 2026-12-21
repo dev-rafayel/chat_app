@@ -2,7 +2,7 @@
 import type { Conversation, GroupConversation, UiMessage } from '@/lib/types';
 import type { ActiveChat } from '@/lib/stores/types';
 import type { useMessageSearch } from '@/lib/hooks/conversation/useMessageSearch';
-import type { PinnedMessage, ReplyPreview } from '@chat/shared';
+import type { DeleteScope, PinnedMessage, ReplyPreview } from '@chat/shared';
 import type { AvatarProps } from '../types';
 import type { Mentionable } from '@/lib/types';
 
@@ -29,7 +29,8 @@ export type MessageListProps = {
   onLoadOlder: () => void;
   onStartEdit: (message: { id: string; body: string }) => void;
   editingId?: string; // the message being edited, highlighted
-  onDelete: (messageId: string) => void;
+  // "Delete for everyone" (my messages) or "Delete for me" (any)
+  onDelete: (messageId: string, scope: DeleteScope) => void;
   // scroll to this message and flash it (opened from Activity / a pop-up);
   // older pages are loaded until it's found
   focusId?: string | null;
@@ -50,6 +51,12 @@ export type MessageListProps = {
   // groups only: the name shown above someone's messages. Missing in a
   // direct chat (the header already says who it is)
   authorName?: (userId: string) => string;
+  // direct chats: the other person's name ("Delete for me and Alex")
+  partnerName?: string;
+  // select mode: the selected messages' ids (undefined: not selecting)
+  selectedIds?: ReadonlySet<string>;
+  onStartSelect: (message: UiMessage) => void; // "Select" in its menu
+  onToggleSelect: (message: UiMessage) => void; // a click in select mode
   // you were removed from this group: no reacting, editing or deleting
   readOnly?: boolean;
   // the chat's messages are being fetched (just opened): a skeleton instead
@@ -78,7 +85,7 @@ export type PinnedBarProps = {
 // the quote at the top of a reply (see MessageList)
 export type QuoteProps = {
   quote: ReplyPreview;
-  onMine: boolean; // inside my dark bubble: light colors
+  onMine: boolean; // inside my accent-colored bubble: light colors
   personName: (userId: string) => string;
   onOpen: (messageId: string) => void;
 };
@@ -93,33 +100,45 @@ export type ReactionChipsProps = {
 };
 
 // the smiley button next to a bubble, and its picker
-export type ReactionPickerProps = {
+// the menu a right-click (or Enter / long-press) on a message opens
+export type MessageMenuProps = {
   message: UiMessage;
-  mine: boolean; // my bubble is on the right, so the picker opens to the left
-  onReact: (message: UiMessage, emoji: string) => void;
+  myId: string; // my own reactions are marked in the quick row
+  x: number; // where it opens (px from the window's left / top)
+  y: number;
+  pinned: boolean; // Unpin instead of Pin
+  canChange: boolean; // my message: Edit too
+  onClose: () => void;
+  onAskDelete: () => void; // Delete: opens the "for me / for everyone" dialog
+  onStartSelect: () => void; // Select: select mode, this one selected
+} & Pick<
+  MessageListProps,
+  'onReact' | 'onReply' | 'onPin' | 'onUnpin' | 'onStartEdit'
+>;
+
+// "Delete message?": my message: a checkbox "for me and Alex" / "for
+// everyone" (checked = for everyone); someone else's: only for me
+export type DeleteMessageDialogProps = {
+  count: number; // how many (select mode: more than 1)
+  mine: boolean; // all of them are mine (else: only "for me")
+  partnerName?: string; // direct chats: who else it's deleted for
+  onDelete: (scope: DeleteScope) => void;
+  onClose: () => void;
 };
 
 export type ChatHeaderProps = {
   title: string; // the person's name, or the group's title
-  avatar: Omit<AvatarProps, 'size' | 'name'>; // the photo / group icon, online dot
+  avatar: Omit<AvatarProps, 'size' | 'name'>; // id (color), the photo / group icon, online dot
   // under the title: typing…, online, @username, or "3 members"
   status: string;
-  // direct chats only (missing in a group: no star, no Block button)
-  favorite?: boolean; // filled star when true
-  onToggleFavorite?: () => void;
-  blocked?: boolean; // you blocked this person
-  onToggleBlock?: () => void;
-  // groups only: the ⓘ button that shows the group's info
-  infoOpen?: boolean; // the info column is open: the button looks pressed
+  // groups only: clicking the photo and name opens / closes the group info
   onToggleInfo?: () => void;
-  // a saved chat you're in: the bell (crossed out when muted). Missing for
-  // a direct chat not saved yet, or a group you were removed from
-  muted?: boolean;
-  onToggleMute?: () => void;
+  // a saved chat: 🔍, search in its messages (the only button here; the
+  // rest is in the chat's menu in the list)
   searchOpen?: boolean; // the search bar is open: 🔍 looks pressed
   onToggleSearch?: () => void;
-  // a saved direct chat: the trash button ("Delete chat", only for you)
-  onDeleteChat?: () => void;
+  // phones: ← back to the chat list (hidden on wider screens)
+  onBack?: () => void;
 };
 
 // under the chat header while searching in it
@@ -158,14 +177,10 @@ export type EmojiPickerPanelProps = {
 export type ChatHeaderInput = {
   active: ActiveChat | null;
   openGroup: GroupConversation | null; // the open group, as the list has it
-  listed: Conversation | undefined; // the open chat as the list has it (muted)
   typingNames: string[]; // who is typing in the open chat
   isOnline: (userId: string) => boolean;
   lastSeen: (userId: string) => string | null | undefined;
-  favoriteIds: ReadonlySet<string>; // the star
-  blockedIds: ReadonlySet<string>; // Block / Unblock
   search: { open: boolean; toggle: () => void };
-  infoOpen: boolean; // a group's info dialog is open
   onToggleInfo: () => void;
 };
 
@@ -202,7 +217,33 @@ export type MessageItemProps = Omit<
   | 'focusId'
   | 'onFocused'
   | 'loading'
+  // used by the message menu (MessageList), not the row
+  | 'onReply'
+  | 'onPin'
+  | 'onUnpin'
+  | 'pinnedIds'
+  | 'onStartEdit'
+  | 'onDelete'
+  | 'partnerName'
+  | 'selectedIds'
+  | 'onStartSelect'
 > & {
   message: UiMessage;
   prev: UiMessage | undefined;
+  // right-click / Enter on the bubble: open the message menu at (x, y)
+  onOpenMenu: (message: UiMessage, x: number, y: number) => void;
+  // select mode: whether this one is selected. undefined: not selecting
+  selected: boolean | undefined;
+};
+
+// select mode: instead of the message box. ✕ ends it
+export type SelectionBarProps = {
+  count: number;
+  onCancel: () => void;
+  onCopy: () => void;
+  onDelete: () => void;
+};
+
+export type AdminsOnlyBarProps = {
+  conversationId: string; // the group (its Mute / Unmute)
 };

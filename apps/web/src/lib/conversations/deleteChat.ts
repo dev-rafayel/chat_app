@@ -3,15 +3,13 @@ import { errorContext, logger } from '@/lib/logger';
 import { getAccessToken } from '@/lib/session';
 import * as chat from '@/lib/stores/chat';
 import { onCleared } from '@/lib/stores/conversations';
-import { DELETE_CHAT_CONFIRM_TEXT } from '@/constants';
 
-// "Delete chat" in a direct chat's header: asks first, then the server
+// "Delete chat" (a direct chat's menu, after its dialog): the server
 // hides its messages for you only. It leaves the list and closes here right
 // away; your other tabs follow with conversation.cleared
 export async function deleteChat(conversationId: string) {
   const token = getAccessToken();
   if (!token) return;
-  if (!window.confirm(DELETE_CHAT_CONFIRM_TEXT)) return;
   try {
     await deleteChatRequest(token, conversationId);
     chatCleared(conversationId);

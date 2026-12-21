@@ -4,6 +4,7 @@ import {
   getUsersByIds,
   listConversations,
   setConversationMuted,
+  setConversationPinned,
   updateGroupSettings,
 } from '@/lib/api';
 import { errorContext, logger } from '@/lib/logger';
@@ -33,13 +34,20 @@ let loadSeq = 0;
 // ids loadPeople already asked for (each only once)
 const asked = new Set<string>();
 
-// Everyone in the list: the other person of each direct chat, and every
-// group's members (for "Ann: hi", author names and "Ann is typing…")
+// Everyone in the list: the other person of each direct chat, every
+// group's members (for "Ann: hi", author names and "Ann is typing…"), and
+// whoever a last message names
 function peopleIds(conversations: Conversation[]): string[] {
   const ids = new Set<string>();
   for (const c of conversations) {
     if (c.type === 'direct') ids.add(c.otherUserId);
     else c.memberIds.forEach((id) => ids.add(id));
+    // the preview's people: "Ann left", "Ann removed Bob" name people who
+    // aren't members anymore (else the list says "Someone")
+    if (c.lastMessage) {
+      ids.add(c.lastMessage.authorId);
+      c.lastMessage.userIds?.forEach((id) => ids.add(id));
+    }
   }
   return [...ids];
 }
@@ -181,6 +189,35 @@ export async function changeGroupSetting(
   }
 }
 
+// a chat was pinned or unpinned (here, or live from another tab): it
+// moves to its new place
+export function onPinned(conversationId: string, pinnedAt: string | null) {
+  updateChat(conversationId, (c) => ({ ...c, pinnedAt }));
+  const { items } = get();
+  if (items) set({ items: ordered(items) });
+}
+
+// Pin / Unpin in the chat's menu: moves at once, back if the server says
+// no. The server's live event then sets its real pinned time
+export async function setPinned(conversationId: string, pinned: boolean) {
+  const token = getAccessToken();
+  if (!token) return;
+  const before =
+    get().items?.find((i) => i.conversation.id === conversationId)?.conversation
+      .pinnedAt ?? null;
+  onPinned(conversationId, pinned ? new Date().toISOString() : null);
+  try {
+    await setConversationPinned(token, conversationId, pinned);
+    logger.info('conversation pin set', { conversationId, pinned });
+  } catch (err) {
+    onPinned(conversationId, before);
+    logger.warn('conversation pin failed', {
+      conversationId,
+      ...errorContext(err),
+    });
+  }
+}
+
 // a chat was muted or unmuted (here, or live from another tab)
 export const onMuted = (conversationId: string, muted: boolean) =>
   updateChat(conversationId, (c) => ({ ...c, muted }));
@@ -226,7 +263,26 @@ export async function loadPeople(ids: string[]) {
   }
 }
 
-// a new message in some chat: new time and preview, moved to the top
+// The list's order, the same as the server's: pinned chats first (the
+// newest pin on top), then the rest by their newest message (a new group
+// without messages: by when it was made). ISO times sort as text.
+function ordered(items: ConversationItem[]): ConversationItem[] {
+  const time = ({ conversation: c }: ConversationItem) =>
+    c.lastMessageAt ?? c.createdAt;
+  return items.toSorted((a, b) => {
+    const pa = a.conversation.pinnedAt;
+    const pb = b.conversation.pinnedAt;
+    if (pa || pb) {
+      if (!pa) return 1;
+      if (!pb) return -1;
+      return pb.localeCompare(pa);
+    }
+    return time(b).localeCompare(time(a));
+  });
+}
+
+// a new message in some chat: new time and preview, moved to the top (of
+// the unpinned chats, or of the pinned ones if it's pinned)
 export function onMessage(message: ChatMessage, countAsUnread: boolean) {
   const { items } = get();
   if (!items) return; // first load still running: it will include this chat
@@ -251,7 +307,7 @@ export function onMessage(message: ChatMessage, countAsUnread: boolean) {
         : conversation.unreadCount,
     },
   };
-  set({ items: [updated, ...items.filter((i) => i !== item)] });
+  set({ items: ordered([updated, ...items.filter((i) => i !== item)]) });
 }
 
 // a message was edited: if it's its chat's last message, update the

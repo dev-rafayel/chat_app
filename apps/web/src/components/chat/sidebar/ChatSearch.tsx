@@ -1,4 +1,5 @@
 import type { ChatSearchProps } from './types';
+import { SearchIcon } from '../icons/LineIcons';
 
 // A person with a + next to them: "new chat"
 function NewContactIcon() {
@@ -30,20 +31,24 @@ export function ChatSearch({
 }: ChatSearchProps) {
   return (
     <div className="flex items-center gap-2">
-      <input
-        type="search"
-        value={query}
-        onChange={(e) => onQueryChange(e.target.value)}
-        placeholder="Search chats…"
-        aria-label="Search chats"
-        className="min-w-0 flex-1 rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-900"
-      />
+      {/* the whole box is the field: a click on the magnifier focuses it */}
+      <label className="flex min-w-0 flex-1 cursor-text items-center gap-2.5 rounded-xl bg-subtle px-3 ring-1 ring-line-strong">
+        <SearchIcon className="size-5 text-muted" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => onQueryChange(e.target.value)}
+          placeholder="Search"
+          aria-label="Search chats"
+          className="min-w-0 flex-1 bg-transparent py-2.5 text-[15px] outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
+        />
+      </label>
       <button
         type="button"
         onClick={onNewChat}
         aria-label="New chat"
         title="New chat"
-        className="shrink-0 cursor-pointer rounded-md p-2 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+        className="shrink-0 cursor-pointer rounded-md p-2 text-secondary hover:bg-fill hover:text-fg"
       >
         <NewContactIcon />
       </button>

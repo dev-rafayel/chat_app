@@ -131,6 +131,13 @@ export type NotificationSettingsEvent = {
   settings: NotificationSettings;
 };
 
+// you pinned or unpinned a chat (to your own tabs: the others follow)
+export type ConversationPinnedEvent = {
+  type: 'conversation.pinned';
+  conversationId: string;
+  pinnedAt: string | null; // null: unpinned
+};
+
 // you muted or unmuted a chat (to your own tabs: the others follow)
 export type ConversationMutedEvent = {
   type: 'conversation.muted';
@@ -222,6 +229,7 @@ export type ServerEvent =
   | ConversationAdminChangedEvent
   | ConversationAdminDismissedEvent
   | ConversationMutedEvent
+  | ConversationPinnedEvent
   | ConversationClearedEvent
   | ConversationSettingsChangedEvent
   | MessagePinnedEvent

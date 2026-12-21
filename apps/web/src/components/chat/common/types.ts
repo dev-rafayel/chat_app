@@ -8,6 +8,7 @@ export type UserLabelProps = {
 // avatar + name + @username (your row in Settings, a row in Favorites)
 export type PersonInfoProps = {
   user: {
+    id: string; // picks the avatar color
     displayName: string | null;
     username: string;
     avatarUrl?: string | null;

@@ -58,3 +58,7 @@ export const editMessageSchema = z.object({
   body: messageBodySchema,
   mentionIds: mentionIdsSchema,
 });
+
+// DELETE /messages/:messageId?for=me|everyone. me: hidden only for you
+// (any message you can see); everyone: removed for all (your own only)
+export const DELETE_SCOPES = ['me', 'everyone'] as const;

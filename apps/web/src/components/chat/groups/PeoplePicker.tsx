@@ -5,6 +5,7 @@ import type { PeoplePickerProps } from './types';
 import { GROUP_MEMBERS_MAX } from './constants';
 import { matchesSearch } from '@/lib/users';
 import { UserLabel } from '../common/UserLabel';
+import { fieldClass } from '@/components/ui/styles';
 
 // A checklist of people to put in a group (New group, Add members), with a
 // search once the list is long. Stops at `max` picked.
@@ -20,14 +21,14 @@ export function PeoplePicker({
   const full = picked.size >= max;
 
   if (people.length === 0) {
-    return <p className="px-1 text-sm text-zinc-500">{emptyText}</p>;
+    return <p className="px-1 text-sm text-muted">{emptyText}</p>;
   }
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between px-1">
-        <span className="text-xs font-medium text-zinc-500">People</span>
-        <span className="text-xs text-zinc-400">{picked.size} selected</span>
+        <span className="text-xs font-medium text-muted">People</span>
+        <span className="text-xs text-faint">{picked.size} selected</span>
       </div>
       {people.length > 6 && (
         <input
@@ -36,7 +37,7 @@ export function PeoplePicker({
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search people…"
           aria-label="Search people"
-          className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:border-zinc-900"
+          className={`${fieldClass} py-2`}
         />
       )}
       <ul className="flex flex-col">
@@ -45,7 +46,7 @@ export function PeoplePicker({
           return (
             <li key={person.id}>
               <label
-                className={`flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-zinc-100 ${
+                className={`flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-fill ${
                   !on && full ? 'cursor-not-allowed opacity-50' : ''
                 }`}
               >
@@ -54,7 +55,7 @@ export function PeoplePicker({
                   checked={on}
                   disabled={!on && full}
                   onChange={() => onToggle(person.id)}
-                  className="h-4 w-4 accent-zinc-900"
+                  className="h-4 w-4 accent-accent"
                 />
                 <UserLabel user={person} />
               </label>
@@ -62,11 +63,11 @@ export function PeoplePicker({
           );
         })}
         {shown.length === 0 && (
-          <li className="px-2 text-sm text-zinc-500">No one matches</li>
+          <li className="px-2 text-sm text-muted">No one matches</li>
         )}
       </ul>
       {full && (
-        <p className="px-1 text-xs text-zinc-500">
+        <p className="px-1 text-xs text-muted">
           A group can have up to {GROUP_MEMBERS_MAX} people.
         </p>
       )}

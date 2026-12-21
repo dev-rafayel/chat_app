@@ -92,10 +92,8 @@ export function PhoneField({
         Phone number
       </label>
       <div
-        className={`flex h-11 items-center rounded-lg border px-3 focus-within:ring-2 ${
-          error
-            ? 'border-red-400 focus-within:ring-red-100'
-            : 'border-zinc-300 focus-within:border-indigo-600 focus-within:ring-indigo-100'
+        className={`flex h-11 items-center rounded-xl bg-subtle px-3 ring-1 ${
+          error ? 'ring-danger' : 'ring-line-strong focus-within:ring-faint'
         }`}
       >
         <span
@@ -113,7 +111,7 @@ export function PhoneField({
         </span>
 
         {/* section 1: the code; the "+" is fixed text, not typed */}
-        <span className="text-sm text-zinc-500" aria-hidden="true">
+        <span className="text-sm text-muted" aria-hidden="true">
           +
         </span>
         <input
@@ -124,13 +122,12 @@ export function PhoneField({
           autoComplete="tel-country-code"
           aria-label="Country code"
           autoFocus={autoFocus}
-          placeholder="374"
           value={code}
           onChange={(e) => handleCode(e.target.value)}
           className="h-full w-10 shrink-0 bg-transparent text-sm outline-none"
         />
 
-        <span className="mx-2 h-5 w-px shrink-0 bg-zinc-300" aria-hidden="true" />
+        <span className="mx-2 h-5 w-px shrink-0 bg-line-strong" aria-hidden="true" />
 
         {/* section 2: the number itself */}
         <input
@@ -169,7 +166,7 @@ function GlobeIcon() {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="h-5 w-5 text-zinc-400"
+      className="h-5 w-5 text-faint"
       fill="none"
       stroke="currentColor"
       strokeWidth={1.6}

@@ -42,7 +42,7 @@ export function WelcomeName({ username, onClosed }: WelcomeNameProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="welcome-title"
-      className="welcome-backdrop fixed inset-0 z-50 flex items-center justify-center bg-white/70 px-4 backdrop-blur-md"
+      className="welcome-backdrop fixed inset-0 z-50 flex items-center justify-center bg-surface/70 px-4 backdrop-blur-md"
     >
       <form
         onSubmit={handleSubmit}
@@ -50,11 +50,11 @@ export function WelcomeName({ username, onClosed }: WelcomeNameProps) {
         onAnimationEnd={(e) => {
           if (leaving && e.target === e.currentTarget) onClosed();
         }}
-        className={`flex w-full max-w-sm flex-col items-center gap-6 rounded-2xl border border-zinc-200 bg-white p-8 text-center shadow-xl ${leaving ? 'welcome-leaving' : ''}`}
+        className={`flex w-full max-w-sm flex-col items-center gap-6 rounded-2xl border border-line bg-surface p-8 text-center shadow-xl ${leaving ? 'welcome-leaving' : ''}`}
       >
         <div
           style={step(0)}
-          className="welcome-step flex h-20 w-20 items-center justify-center rounded-full bg-indigo-600 text-3xl font-semibold text-white"
+          className="welcome-step flex h-20 w-20 items-center justify-center rounded-full bg-accent text-3xl font-semibold text-white"
         >
           {/* key: a new letter remounts only the letter, replaying its pop */}
           <span key={shown[0]?.toUpperCase()} className="welcome-pop inline-block">
@@ -63,17 +63,17 @@ export function WelcomeName({ username, onClosed }: WelcomeNameProps) {
         </div>
 
         <div className="flex flex-col gap-2">
-          <p style={step(1)} className="welcome-step text-sm text-zinc-500">
+          <p style={step(1)} className="welcome-step text-sm text-muted">
             Welcome, @{username}
           </p>
           <h2
             id="welcome-title"
             style={step(2)}
-            className="welcome-step text-2xl font-semibold tracking-tight text-zinc-900"
+            className="welcome-step text-2xl font-semibold tracking-tight text-fg"
           >
             What should we call you?
           </h2>
-          <p style={step(3)} className="welcome-step text-sm text-zinc-600">
+          <p style={step(3)} className="welcome-step text-sm text-secondary">
             This is the name people see in their chats.
           </p>
         </div>
@@ -87,16 +87,16 @@ export function WelcomeName({ username, onClosed }: WelcomeNameProps) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             disabled={saving}
-            className="h-12 rounded-lg border border-zinc-300 px-4 text-center text-base outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
+            className="h-12 rounded-xl bg-subtle px-4 text-center text-base ring-1 ring-line-strong outline-none focus:ring-faint"
           />
-          {error && <p className="text-xs font-medium text-red-700">{error}</p>}
+          {error && <p className="text-xs font-medium text-danger">{error}</p>}
         </div>
 
         <div style={step(5)} className="welcome-step flex w-full flex-col gap-2">
           <button
             type="submit"
             disabled={saving || !name.trim()}
-            className="h-11 rounded-lg bg-indigo-600 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
+            className="h-11 cursor-pointer rounded-xl bg-accent text-[15px] font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
           >
             {saving ? 'Saving…' : 'Continue'}
           </button>
@@ -104,7 +104,7 @@ export function WelcomeName({ username, onClosed }: WelcomeNameProps) {
             type="button"
             onClick={() => void save(username)}
             disabled={saving}
-            className="text-sm font-medium text-zinc-500 hover:text-zinc-800 disabled:opacity-50"
+            className="text-sm font-medium text-muted hover:text-fg disabled:opacity-50"
           >
             Just use @{username}
           </button>

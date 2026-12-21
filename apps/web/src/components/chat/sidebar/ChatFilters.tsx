@@ -13,8 +13,8 @@ export function ChatFilters({ active, onChange }: ChatFiltersProps) {
           onClick={() => onChange(value)}
           className={`rounded-full px-3 py-1 text-xs font-medium ${
             active === value
-              ? 'bg-indigo-600 text-white'
-              : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+              ? 'bg-accent-soft text-accent'
+              : 'bg-fill text-secondary hover:bg-fill-strong'
           }`}
         >
           {label}

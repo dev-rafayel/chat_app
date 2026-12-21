@@ -39,13 +39,13 @@ export function BlockedList({ accessToken }: BlockedListProps) {
 
   return (
     <section className="mx-auto mt-6 max-w-md">
-      <h3 className="px-1 text-xs font-semibold tracking-wide text-zinc-500 uppercase">
+      <h3 className="px-1 text-xs font-semibold tracking-wide text-muted uppercase">
         Blocked ({ids.size})
       </h3>
       {ids.size === 0 ? (
-        <p className="mt-2 px-1 text-sm text-zinc-500">{NO_BLOCKED_TEXT}</p>
+        <p className="mt-2 px-1 text-sm text-muted">{NO_BLOCKED_TEXT}</p>
       ) : (
-        <ul className="mt-2 flex flex-col rounded-lg border border-zinc-200">
+        <ul className="mt-2 flex flex-col rounded-lg border border-line">
           {shown.map((person) => (
             <li key={person.id} className="flex items-center gap-2 px-3 py-2">
               <span className="flex min-w-0 flex-1">
@@ -54,7 +54,7 @@ export function BlockedList({ accessToken }: BlockedListProps) {
               <button
                 type="button"
                 onClick={() => blocks.change(person.id, false)}
-                className="rounded-md px-2 py-1 text-xs text-blue-600 hover:bg-blue-50"
+                className="rounded-md px-2 py-1 text-xs text-accent hover:bg-accent-soft"
               >
                 Unblock
               </button>

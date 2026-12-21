@@ -18,7 +18,7 @@ import { useWelcomeScreen } from '@/lib/hooks/settings/useWelcomeScreen';
 import { useChatPeople } from '@/lib/hooks/people/useChatPeople';
 import { useLiveEvents } from '@/lib/hooks/realtime/useLiveEvents';
 import { useVisible } from '@/lib/hooks/common/useVisible';
-import { resetChat, useChatStore } from '@/lib/stores/chat';
+import { closeActive, resetChat, useChatStore } from '@/lib/stores/chat';
 import {
   loadPeople,
   onRead,
@@ -30,6 +30,7 @@ import {
   focus,
   resetNavigation,
   setInfoFor,
+  setNewChatOpen,
   useNavigation,
   useRightPanel,
 } from '@/lib/stores/navigation';
@@ -119,14 +120,10 @@ export default function ChatPage() {
   const header = chatHeaderProps({
     active,
     openGroup,
-    listed,
     typingNames: typingIn.map(who.nameById),
     isOnline: presence.isOnline,
     lastSeen: presence.lastSeen,
-    favoriteIds,
-    blockedIds,
     search,
-    infoOpen: groupInfo !== null,
     onToggleInfo: () => setInfoFor(groupInfo ? null : (openGroup?.id ?? null)),
   });
 
@@ -136,19 +133,25 @@ export default function ChatPage() {
   if (loading) return <ChatPageSkeleton />;
   if (!user || !accessToken) return null;
 
+  // phones show one side at a time: the chat list, or what's open on the
+  // right (a chat, a settings panel). md and up: both, side by side
+  const mainOpen = !!rightPanel || !!(active && header);
+
   return (
-    <div className="flex h-screen">
+    <div className="flex h-dvh">
       {welcome.open && (
         <WelcomeName username={user.username} onClosed={welcome.close} />
       )}
       <Sidebar
+        hiddenOnPhone={mainOpen}
         user={user}
-        onLogout={logout}
         favoritesCount={favoritePeople.length}
         contacts={contacts}
       />
 
-      <main className="flex min-w-0 flex-1 flex-col">
+      <main
+        className={`min-w-0 flex-1 flex-col ${mainOpen ? 'flex' : 'hidden md:flex'}`}
+      >
         {rightPanel ? (
           <SettingsContent
             view={rightPanel}
@@ -161,7 +164,7 @@ export default function ChatPage() {
           <OpenChat
             myId={user.id}
             conversationId={openId}
-            header={header}
+            header={{ ...header, onBack: closeActive }}
             search={search}
             personName={who.personName}
             usernameOf={isGroup ? who.usernameOf : undefined}
@@ -187,8 +190,35 @@ export default function ChatPage() {
             onTyping={() => openId && notifyTyping(openId, sendEvent)}
           />
         ) : (
-          <div className="flex flex-1 items-center justify-center text-sm text-zinc-500">
-            Select a chat or search for someone
+          // nothing open (wide screens only: phones show the list instead)
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+            <span className="flex size-16 items-center justify-center rounded-full bg-accent-soft text-accent">
+              <svg
+                viewBox="0 0 24 24"
+                className="size-8"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.6}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
+              </svg>
+            </span>
+            <span className="flex flex-col gap-1">
+              <span className="text-lg font-semibold">Your messages</span>
+              <span className="text-sm text-muted">
+                Pick a chat on the left, or start a new one.
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setNewChatOpen(true)}
+              className="cursor-pointer rounded-xl bg-accent px-5 py-2.5 text-sm font-medium text-white hover:bg-accent-hover"
+            >
+              New chat
+            </button>
           </div>
         )}
       </main>

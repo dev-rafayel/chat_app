@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { editMessageSchema, sendMessageSchema, ulidSchema } from '@chat/shared';
+import {
+  DELETE_SCOPES,
+  editMessageSchema,
+  sendMessageSchema,
+  ulidSchema,
+} from '@chat/shared';
 import {
   HISTORY_PAGE_DEFAULT,
   HISTORY_PAGE_MAX,
@@ -55,6 +60,10 @@ export const removeReactionRequestSchema = z.object({
 export const deleteMessageRequestSchema = z.object({
   params: z.object({
     messageId: ulidSchema,
+  }),
+  // missing: everyone (what DELETE always did)
+  query: z.object({
+    for: z.enum(DELETE_SCOPES).default('everyone'),
   }),
 });
 

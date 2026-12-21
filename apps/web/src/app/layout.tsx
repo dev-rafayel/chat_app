@@ -10,7 +10,7 @@ export { metadata } from './constants';
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className={`${inter.className} bg-stone-50 text-zinc-900 antialiased`}>
+      <body className={`${inter.className} bg-canvas text-fg antialiased`}>
         <ErrorReporter />
         <AuthProvider>{children}</AuthProvider>
       </body>

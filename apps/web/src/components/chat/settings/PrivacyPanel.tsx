@@ -47,12 +47,12 @@ export function PrivacyPanel({ accessToken, onClose }: PrivacyPanelProps) {
       <PanelHeader title="Privacy" onClose={onClose} />
 
       <div className="flex-1 overflow-y-auto p-4">
-        <div className="mx-auto flex max-w-md items-center justify-between gap-4 rounded-lg border border-zinc-200 px-4 py-3">
+        <div className="mx-auto flex max-w-md items-center justify-between gap-4 rounded-lg border border-line px-4 py-3">
           <span className="flex flex-col">
-            <span className="text-sm font-medium text-zinc-900">
+            <span className="text-sm font-medium text-fg">
               {SHOW_ONLINE_LABEL}
             </span>
-            <span className="text-xs text-zinc-500">{SHOW_ONLINE_HINT}</span>
+            <span className="text-xs text-muted">{SHOW_ONLINE_HINT}</span>
           </span>
           <Toggle
             checked={showOnline ?? true}
@@ -62,7 +62,7 @@ export function PrivacyPanel({ accessToken, onClose }: PrivacyPanelProps) {
           />
         </div>
         {error && (
-          <p className="mx-auto mt-2 max-w-md text-sm text-red-600">{error}</p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-danger">{error}</p>
         )}
 
         <GroupAddSetting accessToken={accessToken} />

@@ -5,10 +5,15 @@ import type {
   renameGroupSchema,
   makeAdminSchema,
   muteSchema,
+  pinChatSchema,
   groupSettingsSchema,
   privacySettingsSchema,
 } from './conversations.js';
-import type { editMessageSchema, sendMessageSchema } from './messages.js';
+import type {
+  DELETE_SCOPES,
+  editMessageSchema,
+  sendMessageSchema,
+} from './messages.js';
 
 // - text: what someone wrote
 // The rest are lines in a group about what authorId did. The client writes
@@ -87,6 +92,8 @@ export type ReplyPreview =
     }
   | { id: string; deleted: true };
 
+export type DeleteScope = (typeof DELETE_SCOPES)[number];
+
 export type MessageReaction = {
   emoji: string;
   userId: string;
@@ -104,6 +111,7 @@ export type AddMembersInput = z.infer<typeof addMembersSchema>;
 export type RenameGroupInput = z.infer<typeof renameGroupSchema>;
 export type MakeAdminInput = z.infer<typeof makeAdminSchema>;
 export type MuteInput = z.infer<typeof muteSchema>;
+export type PinChatInput = z.infer<typeof pinChatSchema>;
 export type GroupSettingsInput = z.infer<typeof groupSettingsSchema>;
 export type PrivacySettings = z.infer<typeof privacySettingsSchema>;
 export type GroupAddPolicy = PrivacySettings['groupAdd'];
@@ -142,6 +150,9 @@ type ConversationBase = {
   unreadCount: number;
   // you muted it: no notifications from it (a mention still gets through)
   muted: boolean;
+  // you pinned it to the top of your list (ISO time; newest pin first).
+  // null: not pinned
+  pinnedAt: string | null;
 };
 
 // A chat in GET /conversations. `type` says which kind:

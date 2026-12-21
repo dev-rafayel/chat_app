@@ -5,6 +5,7 @@ import { messages } from '../../db/schema.js';
 import { assertParticipant } from './history.service.js';
 import { SEARCH_RESULTS_MAX } from './messages.constants.js';
 import type { SearchQuery } from './messages.types.js';
+import { notHiddenFor } from './hide.service.js';
 
 // In LIKE, % and _ are wildcards and \ escapes them. Typed by the user they
 // must mean themselves: "50%" finds "50%", not "50 anything"
@@ -47,6 +48,7 @@ export async function searchMessages(
         sql`${messages.body} ILIKE ${likePattern(q)} ESCAPE '\\'`,
         removedLineId ? lte(messages.id, removedLineId) : undefined,
         clearedUpTo ? gt(messages.id, clearedUpTo) : undefined,
+        notHiddenFor(userId), // "Delete for me"
       ),
     )
     .orderBy(desc(messages.id)) // newest first

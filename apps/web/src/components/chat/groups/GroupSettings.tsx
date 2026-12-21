@@ -49,11 +49,11 @@ export function GroupSettings({ conversation }: GroupSettingsProps) {
   }
 
   return (
-    <div className="flex flex-col gap-1 border-b border-zinc-200 px-4 pb-3">
+    <div className="flex flex-col gap-1 border-b border-line px-4 pb-3">
       {SWITCHES.map(({ key, label }) => (
         <label
           key={key}
-          className="flex items-center justify-between gap-4 py-1.5 text-sm text-zinc-900"
+          className="flex items-center justify-between gap-4 py-1.5 text-sm text-fg"
         >
           {label}
           <Toggle
@@ -64,7 +64,7 @@ export function GroupSettings({ conversation }: GroupSettingsProps) {
           />
         </label>
       ))}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
     </div>
   );
 }

@@ -43,20 +43,20 @@ export function GroupAddSetting({ accessToken }: GroupAddSettingProps) {
 
   return (
     <section className="mx-auto mt-6 max-w-md">
-      <h3 className="px-1 text-xs font-semibold tracking-wide text-zinc-500 uppercase">
+      <h3 className="px-1 text-xs font-semibold tracking-wide text-muted uppercase">
         Groups
       </h3>
       <fieldset
         disabled={value === null || saving}
-        className="mt-2 rounded-lg border border-zinc-200 px-4 py-3 disabled:opacity-60"
+        className="mt-2 rounded-lg border border-line px-4 py-3 disabled:opacity-60"
       >
         <legend className="sr-only">{GROUP_ADD_LABEL}</legend>
-        <p className="text-sm font-medium text-zinc-900">{GROUP_ADD_LABEL}</p>
+        <p className="text-sm font-medium text-fg">{GROUP_ADD_LABEL}</p>
         <div className="mt-2 flex flex-col gap-1.5">
           {GROUP_ADD_OPTIONS.map((option) => (
             <label
               key={option.value}
-              className="flex cursor-pointer items-center gap-2 text-sm text-zinc-700"
+              className="flex cursor-pointer items-center gap-2 text-sm text-secondary"
             >
               <input
                 type="radio"
@@ -64,14 +64,14 @@ export function GroupAddSetting({ accessToken }: GroupAddSettingProps) {
                 value={option.value}
                 checked={value === option.value}
                 onChange={() => void change(option.value)}
-                className="h-4 w-4 accent-indigo-600"
+                className="h-4 w-4 accent-accent"
               />
               {option.label}
             </label>
           ))}
         </div>
       </fieldset>
-      {error && <p className="mt-2 px-1 text-sm text-red-600">{error}</p>}
+      {error && <p className="mt-2 px-1 text-sm text-danger">{error}</p>}
     </section>
   );
 }

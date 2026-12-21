@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "91156db6-9cf7-402a-9762-f5d4a7d7c1be",
+  "prevIds": [
+    "479d98a6-e57d-47f0-a539-59fd86a014c8"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "chat",
+        "conversation_participants",
+        "pinned_at"
+      ],
+      "writes": [
+        "s|col|chat.conversation_participants.pinned_at",
+        "n|col|chat.conversation_participants.pinned_at",
+        "e|col|chat.conversation_participants.pinned_at"
+      ],
+      "reads": [
+        "n|tbl|chat.conversation_participants",
+        "n|sch|chat"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "chat",
+        "table": "conversation_participants",
+        "name": "pinned_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

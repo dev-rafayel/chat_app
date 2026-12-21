@@ -1,6 +1,10 @@
 // Constants used only by the settings components
 
-export const REMOVE_AVATAR_CONFIRM_TEXT = 'Remove your profile photo?';
+export const REMOVE_AVATAR_CONFIRM_TEXTS = [
+  'Remove profile photo?',
+  'People will see your initial instead.',
+  'Remove',
+] as const;
 
 // Settings tab
 export const PROFILE_LOADING_TEXT = '…'; // in a row until GET /auth/me answers

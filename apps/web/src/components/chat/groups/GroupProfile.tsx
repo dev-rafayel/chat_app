@@ -2,8 +2,11 @@
 
 import { useRef, useState } from 'react';
 import type { GroupProfileProps } from './types';
-import { GROUP_TITLE_MAX, REMOVE_GROUP_PHOTO_CONFIRM_TEXT } from './constants';
+import { GROUP_TITLE_MAX, REMOVE_GROUP_PHOTO_CONFIRM_TEXTS } from './constants';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+
 import { Avatar } from '../common/Avatar';
+import { fieldClass, primaryButtonClass } from '@/components/ui/styles';
 
 // The top of the group info dialog: the photo, the name and the member
 // count. Admins can change the photo (a click on it) and rename (✎)
@@ -20,6 +23,7 @@ export function GroupProfile({
   const photoInput = useRef<HTMLInputElement>(null);
   const avatar = (
     <Avatar
+      id={conversation.id}
       name={conversation.title}
       size="lg"
       group
@@ -52,8 +56,10 @@ export function GroupProfile({
     );
   }
 
+  // "Remove group photo?" is asked
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
+
   function handleRemovePhoto() {
-    if (!window.confirm(REMOVE_GROUP_PHOTO_CONFIRM_TEXT)) return;
     void run(
       'photo',
       actions.onRemovePhoto,
@@ -90,7 +96,7 @@ export function GroupProfile({
               type="button"
               onClick={() => photoInput.current?.click()}
               disabled={busy !== null}
-              className="cursor-pointer rounded-md px-2 py-1 font-medium text-indigo-600 hover:bg-indigo-50 disabled:opacity-50"
+              className="cursor-pointer rounded-md px-2 py-1 font-medium text-accent hover:bg-accent-soft disabled:opacity-50"
             >
               {busy === 'photo'
                 ? 'Saving…'
@@ -101,9 +107,9 @@ export function GroupProfile({
             {conversation.avatarUrl && (
               <button
                 type="button"
-                onClick={handleRemovePhoto}
+                onClick={() => setConfirmingRemove(true)}
                 disabled={busy !== null}
-                className="cursor-pointer rounded-md px-2 py-1 font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                className="cursor-pointer rounded-md px-2 py-1 font-medium text-danger hover:bg-danger-soft disabled:opacity-50"
               >
                 Remove
               </button>
@@ -134,19 +140,19 @@ export function GroupProfile({
             maxLength={GROUP_TITLE_MAX}
             aria-label="Group name"
             autoFocus
-            className="min-w-0 flex-1 rounded-md border border-zinc-300 px-2 py-1 text-center text-sm font-semibold outline-none focus:border-zinc-900"
+            className={`min-w-0 flex-1 ${fieldClass} py-1.5 text-center font-semibold`}
           />
           <button
             type="submit"
             disabled={busy !== null}
-            className="cursor-pointer rounded-md bg-zinc-900 px-3 py-1 text-xs font-medium text-white disabled:opacity-40"
+            className={`${primaryButtonClass} px-3 py-1.5 text-sm`}
           >
             {busy === 'rename' ? 'Saving…' : 'Save'}
           </button>
         </form>
       ) : (
         <div className="flex max-w-full items-center gap-1">
-          <h3 className="truncate text-base font-semibold text-zinc-900">
+          <h3 className="truncate text-base font-semibold text-fg">
             {conversation.title}
           </h3>
           {isAdmin && (
@@ -158,18 +164,27 @@ export function GroupProfile({
               }}
               aria-label="Rename group"
               title="Rename group"
-              className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+              className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-faint hover:bg-fill hover:text-secondary"
             >
               ✎
             </button>
           )}
         </div>
       )}
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-muted">
         {conversation.removed
           ? 'Not a member'
           : `${conversation.memberIds.length} members`}
       </p>
+      {confirmingRemove && (
+        <ConfirmDialog
+          title={REMOVE_GROUP_PHOTO_CONFIRM_TEXTS[0]}
+          text={REMOVE_GROUP_PHOTO_CONFIRM_TEXTS[1]}
+          confirmLabel={REMOVE_GROUP_PHOTO_CONFIRM_TEXTS[2]}
+          onConfirm={handleRemovePhoto}
+          onClose={() => setConfirmingRemove(false)}
+        />
+      )}
     </div>
   );
 }

@@ -2,11 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { GroupInfoModalProps, GroupInfoPartProps, RunSave } from './types';
-import { LEAVE_GROUP_CONFIRM_TEXT } from './constants';
-import {
-  DELETE_REMOVED_GROUP_CONFIRM_TEXT,
-  REMOVED_BAR_TEXT,
-} from '@/constants';
+import { REMOVED_BAR_TEXT } from '@/constants';
 import { ApiError } from '@/lib/apiError';
 import { PhotoPickError } from '@/lib/avatar/avatarPhoto';
 import { groupActions } from '@/lib/conversations/groupActions';
@@ -15,6 +11,8 @@ import { AddMembers } from './AddMembers';
 import { GroupMembers } from './GroupMembers';
 import { GroupProfile } from './GroupProfile';
 import { GroupSettings } from './GroupSettings';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { CHAT_CONFIRM_TEXTS } from '../sidebar/constants';
 
 const close = () => setInfoFor(null);
 
@@ -38,9 +36,14 @@ export function GroupInfoModal({
   // 'rename', 'admin:<id>', or the id of the member being removed
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // "Leave group?" is asked
+  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      // an "are you sure?" on top (leave, remove a member, the photo):
+      // Escape closes only that
+      if (e.target instanceof Element && e.target.closest('dialog')) return;
       if (e.key === 'Escape') close();
     }
     document.addEventListener('keydown', onKey);
@@ -81,12 +84,12 @@ export function GroupInfoModal({
     actions: groupActions(conversation.id),
   };
 
+  // removed already: "leaving" only deletes it from your list
+  const [confirmTitle, confirmText, confirmLabel] = conversation.removed
+    ? CHAT_CONFIRM_TEXTS.deleteRemoved()
+    : CHAT_CONFIRM_TEXTS.leave();
+
   async function leave() {
-    // removed already: "leaving" only deletes it from your list
-    const text = conversation.removed
-      ? DELETE_REMOVED_GROUP_CONFIRM_TEXT
-      : LEAVE_GROUP_CONFIRM_TEXT;
-    if (!window.confirm(text)) return;
     await run(
       'leave',
       part.actions.onLeave,
@@ -97,7 +100,7 @@ export function GroupInfoModal({
   return (
     // the backdrop: a click on it (not inside the dialog) closes
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/30 px-4"
+      className="modal-backdrop-in fixed inset-0 z-40 flex items-center justify-center bg-black/30 px-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) close();
       }}
@@ -106,7 +109,7 @@ export function GroupInfoModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="group-info-title"
-        className="flex max-h-[80vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
+        className="modal-in flex max-h-[80vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-surface shadow-xl"
       >
         <header className="relative flex items-center justify-center px-4 pt-4 pb-2">
           {view === 'add' && (
@@ -114,7 +117,7 @@ export function GroupInfoModal({
               type="button"
               onClick={() => setView('info')}
               aria-label="Back to group info"
-              className="absolute top-3 left-3 flex size-8 cursor-pointer items-center justify-center rounded-full text-zinc-600 hover:bg-zinc-100"
+              className="absolute top-3 left-3 flex size-8 cursor-pointer items-center justify-center rounded-full text-secondary hover:bg-fill"
             >
               ←
             </button>
@@ -126,7 +129,7 @@ export function GroupInfoModal({
             type="button"
             onClick={close}
             aria-label="Close group info"
-            className="absolute top-3 right-3 flex size-8 cursor-pointer items-center justify-center rounded-full bg-zinc-100 text-lg leading-none text-zinc-500 hover:bg-zinc-200"
+            className="absolute top-3 right-3 flex size-8 cursor-pointer items-center justify-center rounded-full bg-fill text-lg leading-none text-muted hover:bg-fill-strong"
           >
             ×
           </button>
@@ -145,7 +148,7 @@ export function GroupInfoModal({
             <GroupProfile {...part} />
             {conversation.removed ? (
               // removed by the admin: who's in it now isn't yours to see
-              <p className="px-4 pb-4 text-center text-sm text-zinc-500">
+              <p className="px-4 pb-4 text-center text-sm text-muted">
                 {REMOVED_BAR_TEXT}
               </p>
             ) : (
@@ -161,15 +164,15 @@ export function GroupInfoModal({
                 />
               </>
             )}
-            <footer className="border-t border-zinc-200 p-3">
+            <footer className="border-t border-line p-3">
               {error && (
-                <p className="pb-2 text-center text-sm text-red-600">{error}</p>
+                <p className="pb-2 text-center text-sm text-danger">{error}</p>
               )}
               <button
                 type="button"
-                onClick={leave}
+                onClick={() => setConfirming(true)}
                 disabled={busy !== null}
-                className="w-full cursor-pointer rounded-lg py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="w-full cursor-pointer rounded-lg py-2 text-sm font-medium text-danger hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {busy === 'leave'
                   ? 'Leaving…'
@@ -181,6 +184,15 @@ export function GroupInfoModal({
           </>
         )}
       </div>
+      {confirming && (
+        <ConfirmDialog
+          title={confirmTitle}
+          text={confirmText}
+          confirmLabel={confirmLabel}
+          onConfirm={() => void leave()}
+          onClose={() => setConfirming(false)}
+        />
+      )}
     </div>
   );
 }

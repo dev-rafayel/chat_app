@@ -1,7 +1,7 @@
 import { api } from './client';
 import type { Conversation } from '../types';
 
-// the chat list: chats, mute, delete, and how far you've read
+// the chat list: chats, mute, pin, delete, and how far you've read
 
 export function listConversations(token: string) {
   return api<{
@@ -28,6 +28,20 @@ export function setConversationMuted(
     method: 'PUT',
     token,
     body: { muted },
+  });
+}
+
+// keep a chat at the top of your list (pinned: true) or stop (204). Your
+// other tabs get conversation.pinned
+export function setConversationPinned(
+  token: string,
+  conversationId: string,
+  pinned: boolean,
+) {
+  return api<void>(`/conversations/${conversationId}/pinned`, {
+    method: 'PUT',
+    token,
+    body: { pinned },
   });
 }
 

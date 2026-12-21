@@ -12,6 +12,7 @@ import { publishToUser } from '../../utils/deliver.js';
 import { addMembersToSet } from '../../utils/memberSets.js';
 import { addToOutbox } from '../outbox/outbox.service.js';
 import { conversationReadEvent } from '../messages/messages.events.js';
+import { notHiddenFor } from '../messages/hide.service.js';
 import { isMember } from './membership.js';
 import { toConversationView } from './conversations.mapper.js';
 
@@ -77,9 +78,10 @@ export async function createConversation(myId: string, otherUserId: string) {
 
 export async function listConversations(myId: string) {
   // removed from a group: nothing after the "removed" line counts for you;
-  // deleted the chat: nothing up to where you deleted it
+  // deleted the chat: nothing up to where you deleted it; "Delete for me":
+  // not those messages (preview = the newest one you still see)
   // (my row is the outer query's conversation_participants)
-  const visibleToMe = sql`(${conversationParticipants.removedLineId} is null or ${messages.id} <= ${conversationParticipants.removedLineId}) and (${conversationParticipants.clearedUpTo} is null or ${messages.id} > ${conversationParticipants.clearedUpTo})`;
+  const visibleToMe = sql`(${conversationParticipants.removedLineId} is null or ${messages.id} <= ${conversationParticipants.removedLineId}) and (${conversationParticipants.clearedUpTo} is null or ${messages.id} > ${conversationParticipants.clearedUpTo}) and ${notHiddenFor(myId)}`;
 
   // newest message of each chat: 1 row from the (conversation_id, id desc) index
   const lastMessage = db
@@ -89,6 +91,7 @@ export async function listConversations(myId: string) {
       authorId: messages.authorId,
       kind: messages.kind,
       userIds: messages.userIds,
+      createdAt: messages.createdAt,
     })
     .from(messages)
     .where(and(eq(messages.conversationId, conversations.id), visibleToMe))
@@ -148,7 +151,12 @@ export async function listConversations(myId: string) {
       userAId: conversations.userAId,
       userBId: conversations.userBId,
       createdAt: conversations.createdAt,
-      lastMessageAt: conversations.lastMessageAt,
+      // the time of the newest message YOU see (not one you hid, nor group
+      // talk after you were removed); the chat's own time if none
+      lastMessageAt:
+        sql`coalesce(${lastMessage.createdAt}, ${conversations.lastMessageAt})`.mapWith(
+          conversations.lastMessageAt,
+        ),
       lastId: lastMessage.id,
       lastBody: lastMessage.body,
       lastAuthorId: lastMessage.authorId,
@@ -159,6 +167,7 @@ export async function listConversations(myId: string) {
       adminIds: members.adminIds,
       removedLineId: conversationParticipants.removedLineId,
       muted: conversationParticipants.muted,
+      pinnedAt: conversationParticipants.pinnedAt,
     })
     .from(conversationParticipants)
     .innerJoin(
@@ -177,10 +186,12 @@ export async function listConversations(myId: string) {
         or(eq(conversations.type, 'group'), isNotNull(lastMessage.id)),
       ),
     )
-    // a new group with no messages yet sorts by when it was created
+    // pinned chats first (the newest pin on top), then the rest by that
+    // same time; a new group with no messages yet by when it was created
     .orderBy(
+      sql`${conversationParticipants.pinnedAt} desc nulls last`,
       desc(
-        sql`coalesce(${conversations.lastMessageAt}, ${conversations.createdAt})`,
+        sql`coalesce(${lastMessage.createdAt}, ${conversations.lastMessageAt}, ${conversations.createdAt})`,
       ),
     );
 

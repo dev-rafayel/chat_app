@@ -68,3 +68,9 @@ export const privacySettingsSchema = z.object({
 export const muteSchema = z.object({
   muted: z.boolean(),
 });
+
+// Request body of PUT /conversations/:conversationId/pinned: true = keep
+// this chat at the top of your list
+export const pinChatSchema = z.object({
+  pinned: z.boolean(),
+});

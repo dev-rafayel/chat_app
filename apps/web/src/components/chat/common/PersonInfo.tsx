@@ -8,12 +8,10 @@ export function PersonInfo({ user, subtitle }: PersonInfoProps) {
   const name = nameOf(user);
   return (
     <span className="flex min-w-0 items-center gap-3">
-      <Avatar name={name} size="md" src={user.avatarUrl} />
+      <Avatar id={user.id} name={name} size="md" src={user.avatarUrl} />
       <span className="flex min-w-0 flex-col">
-        <span className="truncate text-sm font-semibold text-zinc-900">
-          {name}
-        </span>
-        <span className="truncate text-xs text-zinc-500">
+        <span className="truncate text-sm font-semibold text-fg">{name}</span>
+        <span className="truncate text-xs text-muted">
           {subtitle ?? `@${user.username}`}
         </span>
       </span>

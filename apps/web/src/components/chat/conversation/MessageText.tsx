@@ -6,7 +6,7 @@ import { splitMatches } from '@/lib/messages/search';
 // scrolls there; a deleted one only says so
 export function Quote({ quote, onMine, personName, onOpen }: QuoteProps) {
   const box = `mb-1 block w-full rounded-md border-l-2 px-2 py-1 text-left text-xs leading-snug ${
-    onMine ? 'border-white/60 bg-white/10' : 'border-zinc-400 bg-zinc-100'
+    onMine ? 'border-white/60 bg-white/10' : 'border-line-strong bg-fill'
   }`;
   if (quote.deleted) {
     return <span className={`${box} italic opacity-70`}>Deleted message</span>;
@@ -51,7 +51,7 @@ export function MessageText({
             ? 'rounded bg-amber-100 px-0.5 font-medium text-amber-900'
             : onDark
               ? 'font-semibold text-sky-300'
-              : 'font-medium text-sky-700'
+              : 'font-medium text-accent'
         }
       >
         {piece.text}

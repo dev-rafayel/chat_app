@@ -14,6 +14,7 @@ import {
 import { toChatMessages } from './replies.service.js';
 import type { HistoryQuery } from './messages.types.js';
 import { getReactions } from './reaction.service.js';
+import { notHiddenFor } from './hide.service.js';
 
 // 404 (not 403): a stranger shouldn't learn that the chat exists.
 // Someone the admin removed gets 403 (they know the group: it's in their
@@ -74,12 +75,13 @@ export async function getHistory(
         before ? lt(messages.id, before) : undefined,
         removedLineId ? lte(messages.id, removedLineId) : undefined,
         clearedUpTo ? gt(messages.id, clearedUpTo) : undefined,
+        notHiddenFor(userId), // "Delete for me"
       ),
     )
     .orderBy(desc(messages.id)) // newest first
     .limit(limit + 1); // +1: tells us if there are more
 
-  const page = await toPage(rows, limit);
+  const page = await toPage(rows, limit, userId);
 
   // + their reactions
   const reactions = await getReactions(page.messages.map((m) => m.id));
@@ -90,13 +92,17 @@ export async function getHistory(
 }
 
 // limit + 1 rows (newest first) -> one page (oldest first) + the cursor
-// (+ the quotes of replies)
-async function toPage(rows: Message[], limit: number): Promise<MessagesPage> {
+// (+ the quotes of replies, as viewerId sees them)
+async function toPage(
+  rows: Message[],
+  limit: number,
+  viewerId: string,
+): Promise<MessagesPage> {
   const page = rows.slice(0, limit);
   const hasMore = rows.length > limit;
 
   return {
     nextCursor: hasMore ? page[page.length - 1]!.id : null, // oldest one sent
-    messages: await toChatMessages(db, page.reverse()), // oldest → newest
+    messages: await toChatMessages(db, page.reverse(), viewerId), // oldest → newest
   };
 }

@@ -83,13 +83,13 @@ export function EmojiPickerPanel({ onPick }: EmojiPickerPanelProps) {
         onEmojiSelect={({ emoji }) => pick(emoji)}
         columns={8}
         style={{ height: PICKER_HEIGHT }}
-        className="isolate flex w-fit flex-col overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-zinc-200"
+        className="isolate flex w-fit flex-col overflow-hidden rounded-xl bg-surface shadow-lg ring-1 ring-line"
       >
         <RecentEmojis onPick={pick} />
         <EmojiPicker.Search
           autoFocus
           placeholder="Search emoji…"
-          className="z-10 mx-2 mt-2 appearance-none rounded-md bg-zinc-100 px-2.5 py-2 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:ring-2 focus:ring-indigo-300"
+          className="z-10 mx-2 mt-2 appearance-none rounded-md bg-fill px-2.5 py-2 text-sm text-fg outline-none placeholder:text-faint focus:ring-2 focus:ring-accent/40"
         />
         <EmojiPicker.Viewport
           // the bar points at an emoji: if the list moves, it'd point
@@ -97,10 +97,10 @@ export function EmojiPickerPanel({ onPick }: EmojiPickerPanelProps) {
           onScroll={() => setToneBar(null)}
           className="relative flex-1 outline-none"
         >
-          <EmojiPicker.Loading className="absolute inset-0 flex items-center justify-center text-sm text-zinc-400">
+          <EmojiPicker.Loading className="absolute inset-0 flex items-center justify-center text-sm text-faint">
             Loading…
           </EmojiPicker.Loading>
-          <EmojiPicker.Empty className="absolute inset-0 flex items-center justify-center text-sm text-zinc-400">
+          <EmojiPicker.Empty className="absolute inset-0 flex items-center justify-center text-sm text-faint">
             No emoji found
           </EmojiPicker.Empty>
           <EmojiPicker.List
@@ -116,7 +116,7 @@ export function EmojiPickerPanel({ onPick }: EmojiPickerPanelProps) {
           role="group"
           aria-label="Skin tones"
           style={{ left: toneBar.left, top: toneBar.top }}
-          className="reaction-pop absolute z-30 flex rounded-xl bg-white p-1 shadow-lg ring-1 ring-zinc-200"
+          className="reaction-pop absolute z-30 flex rounded-xl bg-surface p-1 shadow-lg ring-1 ring-line"
         >
           {toneBar.variations.map((emoji) => (
             <button
@@ -124,7 +124,7 @@ export function EmojiPickerPanel({ onPick }: EmojiPickerPanelProps) {
               type="button"
               onClick={() => pick(emoji)}
               aria-label={emoji}
-              className="flex size-8 cursor-pointer items-center justify-center rounded-md text-lg transition-transform hover:scale-125 hover:bg-zinc-100"
+              className="flex size-8 cursor-pointer items-center justify-center rounded-md text-lg transition-transform hover:scale-125 hover:bg-fill"
             >
               {emoji}
             </button>
@@ -142,10 +142,10 @@ function RecentEmojis({ onPick }: { onPick: (emoji: string) => void }) {
   const [recent] = useState(getRecentEmojis);
 
   return (
-    <div className="border-b border-zinc-100 px-1.5 pb-1.5 pt-2">
-      <p className="flex justify-between px-1.5 pb-1 text-xs text-zinc-500">
+    <div className="border-b border-line px-1.5 pb-1.5 pt-2">
+      <p className="flex justify-between px-1.5 pb-1 text-xs text-muted">
         <span className="font-medium">Recent</span>
-        <span className="text-zinc-400 pointer-coarse:hidden">
+        <span className="text-faint pointer-coarse:hidden">
           Right-click ✋ for skin tones
         </span>
       </p>
@@ -157,7 +157,7 @@ function RecentEmojis({ onPick }: { onPick: (emoji: string) => void }) {
             data-emoji={emoji} // for the skin tone right-click
             onClick={() => onPick(emoji)}
             aria-label={emoji}
-            className="flex h-9 cursor-pointer items-center justify-center rounded-lg text-xl transition-transform hover:scale-125 hover:bg-zinc-100"
+            className="flex h-9 cursor-pointer items-center justify-center rounded-lg text-xl transition-transform hover:scale-125 hover:bg-fill"
           >
             {emoji}
           </button>
@@ -172,7 +172,7 @@ function RecentEmojis({ onPick }: { onPick: (emoji: string) => void }) {
 const listParts: Partial<EmojiPickerListComponents> = {
   CategoryHeader: ({ category, ...props }) => (
     <div
-      className="bg-white px-3 pb-1.5 pt-3 text-xs font-medium text-zinc-500"
+      className="bg-surface px-3 pb-1.5 pt-3 text-xs font-medium text-muted"
       {...props}
     >
       {category.label}
@@ -188,7 +188,7 @@ const listParts: Partial<EmojiPickerListComponents> = {
       // a <button> in a <form> is a submit button unless told otherwise:
       // in the composer, picking an emoji would send the message
       type="button"
-      className="flex size-8 items-center justify-center rounded-md text-lg data-[active]:bg-zinc-100"
+      className="flex size-8 items-center justify-center rounded-md text-lg data-[active]:bg-fill"
       data-emoji={emoji.emoji} // for the skin tone right-click
       {...props}
     >

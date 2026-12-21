@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import type { ChatMessage, MessageReaction, MessagesPage } from '@chat/shared';
+import type {
+  ChatMessage,
+  DeleteScope,
+  MessageReaction,
+  MessagesPage,
+} from '@chat/shared';
 import {
   deleteMessage,
   editMessage,
@@ -406,13 +411,15 @@ export async function edit(
   }
 }
 
-export async function remove(messageId: string) {
+// "Delete for everyone" / "Delete for me": either way it leaves this chat
+// at once (the live message.deleted event then updates the list's preview)
+export async function remove(messageId: string, scope: DeleteScope) {
   const token = getAccessToken();
   if (!token) return;
   try {
-    await deleteMessage(token, messageId);
+    await deleteMessage(token, messageId, scope);
     applyDelete(messageId);
-    logger.info('message deleted', { messageId });
+    logger.info('message deleted', { messageId, scope });
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) {
       applyDelete(messageId); // already gone (deleted in another tab?)
@@ -456,6 +463,13 @@ export function close(conversationId: string) {
   set({ active: null, messages: [], nextCursor: null });
 }
 
+// the phone layout's ← in the chat header: back to the list, whatever is
+// open (also a direct chat that has no id yet)
+export function closeActive() {
+  openSeq++;
+  set({ active: null, messages: [], nextCursor: null, openError: null });
+}
+
 // logout: nothing of this login may stay (a response still on its way is
 // thrown away too)
 export function resetChat() {
@@ -477,6 +491,7 @@ function newDirectConversation(
     lastMessageAt: message.createdAt,
     createdAt: message.createdAt,
     muted: false, // brand new: nobody muted it yet
+    pinnedAt: null, // …or pinned it
     lastMessage: {
       id: message.id,
       body: message.body,

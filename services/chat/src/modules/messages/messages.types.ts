@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import type { ChatMessage } from '@chat/shared';
 import type { Message } from '../../db/schema.js';
 import type {
+  deleteMessageRequestSchema,
   historyRequestSchema,
   searchRequestSchema,
 } from './messages.schemas.js';
@@ -11,6 +12,7 @@ import type { MessageReaction } from '@chat/shared';
 export type ConversationParams = { conversationId: string };
 export type HistoryQuery = z.infer<typeof historyRequestSchema>['query'];
 export type SearchQuery = z.infer<typeof searchRequestSchema>['query'];
+export type DeleteQuery = z.infer<typeof deleteMessageRequestSchema>['query'];
 
 // PATCH /messages/:messageId
 export type MessageParams = { messageId: string };
