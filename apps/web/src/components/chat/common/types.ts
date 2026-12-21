@@ -22,6 +22,21 @@ export type ContactActionsProps = Pick<
   onOverlayChange: (open: boolean) => void;
 };
 
+// where the More menu opens (px from the window's left / top)
+export type MenuPoint = { x: number; y: number };
+
+// the More menu's actions that ask "are you sure?" first
+export type ContactConfirm = 'block' | 'delete';
+
+// Message / More: an icon over its label
+export type ActionButtonProps = {
+  ref?: React.Ref<HTMLButtonElement>;
+  label: string;
+  onClick: () => void;
+  expanded?: boolean; // More: its menu is open
+  children: React.ReactNode; // the icon's svg shapes
+};
+
 // one detail in it: "Phone" over "+374 91 234567"; copy: a copy button
 export type ContactInfoRowProps = {
   label: string;

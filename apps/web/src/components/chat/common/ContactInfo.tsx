@@ -6,6 +6,7 @@ import { formatBirthday } from '@/lib/birthday/birthday';
 import { nameOf } from '@/lib/users';
 import { Avatar } from './Avatar';
 import { ContactActions } from './ContactActions';
+import { COPIED_MS } from './constants';
 import { CopyIcon, CheckIcon } from '../icons/LineIcons';
 import type { ContactInfoProps, ContactInfoRowProps } from './types';
 
@@ -118,9 +119,6 @@ export function ContactInfo({
     </section>
   );
 }
-
-// how long the copy button shows ✓ after a click
-const COPIED_MS = 1500;
 
 // one detail: what it is, the value under it (Telegram's style), and
 // `copy`: a button on the right that puts the value on the clipboard

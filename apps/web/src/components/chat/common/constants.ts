@@ -1,5 +1,8 @@
 // Constants used only by the common components
 
+// contact info: how long a copy button shows ✓ after a click
+export const COPIED_MS = 1500;
+
 // the green online dot on the avatar's bottom-right edge; the white ring
 // cuts it out of the photo
 export const AVATAR_DOT_CLASSES = {

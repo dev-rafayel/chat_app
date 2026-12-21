@@ -16,7 +16,12 @@ import { BellIcon } from '../icons/BellIcon';
 import { BlockIcon } from '../icons/BlockIcon';
 import { StarIcon } from '../icons/StarIcon';
 import { TrashIcon } from '../icons/TrashIcon';
-import type { ContactActionsProps } from './types';
+import type {
+  ActionButtonProps,
+  ContactActionsProps,
+  ContactConfirm,
+  MenuPoint,
+} from './types';
 
 // The two big buttons in a contact info, like Telegram's: Message (opens
 // your chat with them) and More (a menu: Mute, favorites, then in red Block
@@ -33,8 +38,8 @@ export function ContactActions({
   const blockedIds = blocks.useIds();
   const moreButton = useRef<HTMLButtonElement>(null);
   // where the More menu opens (under its button); null = closed
-  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
-  const [confirm, setConfirm] = useState<'block' | 'delete' | null>(null);
+  const [menuAt, setMenuAt] = useState<MenuPoint | null>(null);
+  const [confirm, setConfirm] = useState<ContactConfirm | null>(null);
 
   const conversation = item?.conversation ?? null;
   const name = nameOf(person);
@@ -51,7 +56,7 @@ export function ContactActions({
     setMenuAt(null);
     onOverlayChange(false);
   }
-  function ask(kind: 'block' | 'delete') {
+  function ask(kind: ContactConfirm) {
     setConfirm(kind);
     onOverlayChange(true);
   }
@@ -155,13 +160,7 @@ function ActionButton({
   onClick,
   expanded,
   children,
-}: {
-  ref?: React.Ref<HTMLButtonElement>;
-  label: string;
-  onClick: () => void;
-  expanded?: boolean; // More: its menu is open
-  children: React.ReactNode; // the icon's svg shapes
-}) {
+}: ActionButtonProps) {
   return (
     <button
       ref={ref}

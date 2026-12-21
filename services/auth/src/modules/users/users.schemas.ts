@@ -4,6 +4,7 @@ import {
   phoneFields,
   normalizePhone,
 } from '../../utils/fields.js';
+import { BIRTH_YEAR_MIN, VISIBILITY_VALUES } from './users.constants.js';
 
 // A birthday like Telegram's: day and month, the year optional. Sent
 // together as one object, so a day can't be saved without its month.
@@ -13,7 +14,7 @@ const birthdaySchema = z
   .object({
     day: z.int().min(1).max(31),
     month: z.int().min(1).max(12),
-    year: z.int().min(1900).optional(),
+    year: z.int().min(BIRTH_YEAR_MIN).optional(),
   })
   .refine(({ day, month, year }) => day <= daysInMonth(month, year), {
     message: "This date doesn't exist",
@@ -44,11 +45,11 @@ export const updateMeSchema = z.object({
         .optional(),
       showOnline: z.boolean().optional(), // Privacy: others see you online
       // Privacy: who sees your phone number in your contact info
-      phoneVisibility: z.enum(['everyone', 'nobody']).optional(),
+      phoneVisibility: z.enum(VISIBILITY_VALUES).optional(),
       // Settings → Profile: { day, month, year? }, or null to remove it
       birthday: birthdaySchema.nullable().optional(),
       // Privacy: who sees your birthday in your contact info
-      birthdayVisibility: z.enum(['everyone', 'nobody']).optional(),
+      birthdayVisibility: z.enum(VISIBILITY_VALUES).optional(),
       // Settings → Account. (The phone number isn't here: a new one must
       // be confirmed with an emailed code, see phone-change/)
       username: usernameField.optional(),

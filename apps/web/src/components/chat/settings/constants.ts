@@ -33,6 +33,28 @@ export const GROUP_ADD_OPTIONS = [
   { value: 'nobody', label: 'Nobody' },
 ] as const;
 
+// Settings → Profile → Birthday's pickers. Month names in the viewer's
+// language: "January" … (noon UTC of the 1st: the same day everywhere)
+export const BIRTHDAY_MONTHS = Array.from({ length: 12 }, (_, i) =>
+  new Date(Date.UTC(2000, i, 1, 12)).toLocaleDateString(undefined, {
+    month: 'long',
+    timeZone: 'UTC',
+  }),
+);
+
+// the oldest year the picker offers (the server allows the same)
+export const BIRTH_YEAR_MIN = 1900;
+const THIS_YEAR = new Date().getFullYear();
+// newest first, like Telegram's picker
+export const BIRTHDAY_YEARS = Array.from(
+  { length: THIS_YEAR - BIRTH_YEAR_MIN + 1 },
+  (_, i) => THIS_YEAR - i,
+);
+
+// the day / month / year <select>s
+export const BIRTHDAY_SELECT_CLASS =
+  'rounded-md border border-line bg-surface px-2 py-1.5 text-sm text-fg';
+
 // Settings → Privacy → Phone number / Birthday: the section title, and
 // the question (also the radio group's name)
 export const VISIBILITY_SETTINGS = {

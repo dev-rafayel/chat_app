@@ -5,25 +5,14 @@ import { updateBirthday } from '@/lib/api';
 import { daysInMonth, formatBirthday } from '@/lib/birthday/birthday';
 import { getErrorMessage } from '@/lib/formErrors';
 import type { Birthday } from '@/lib/types';
-import type { BirthdayRowProps } from './types';
-import { NOT_SET_TEXT, PROFILE_LOADING_TEXT } from './constants';
-
-// month names in the viewer's language: "January" …
-const MONTHS = Array.from({ length: 12 }, (_, i) =>
-  new Date(Date.UTC(2000, i, 1, 12)).toLocaleDateString(undefined, {
-    month: 'long',
-    timeZone: 'UTC',
-  }),
-);
-const THIS_YEAR = new Date().getFullYear();
-// newest first, like Telegram's picker
-const YEARS = Array.from(
-  { length: THIS_YEAR - 1900 + 1 },
-  (_, i) => THIS_YEAR - i,
-);
-
-const selectClass =
-  'rounded-md border border-line bg-surface px-2 py-1.5 text-sm text-fg';
+import type { BirthdayDraft, BirthdayRowProps } from './types';
+import {
+  BIRTHDAY_MONTHS,
+  BIRTHDAY_SELECT_CLASS,
+  BIRTHDAY_YEARS,
+  NOT_SET_TEXT,
+  PROFILE_LOADING_TEXT,
+} from './constants';
 
 // Settings → Profile → Birthday: shows it ("March 14, 1998 (28 years
 // old)"); Edit opens day / month / year pickers in the row (the year can be
@@ -34,11 +23,7 @@ export function BirthdayRow({
   onSaved,
 }: BirthdayRowProps) {
   // the pickers' values while editing; null = not editing
-  const [draft, setDraft] = useState<{
-    day: number;
-    month: number;
-    year: number | null;
-  } | null>(null);
+  const [draft, setDraft] = useState<BirthdayDraft | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -70,7 +55,7 @@ export function BirthdayRow({
   }
 
   // a new month / year can have fewer days: Mar 31 -> Feb 29 (or 28)
-  function pick(next: Partial<NonNullable<typeof draft>>) {
+  function pick(next: Partial<BirthdayDraft>) {
     if (!draft) return;
     const merged = { ...draft, ...next };
     const max = daysInMonth(merged.month, merged.year ?? undefined);
@@ -109,7 +94,7 @@ export function BirthdayRow({
             aria-label="Day"
             value={draft.day}
             onChange={(e) => pick({ day: Number(e.target.value) })}
-            className={selectClass}
+            className={BIRTHDAY_SELECT_CLASS}
           >
             {Array.from({ length: days }, (_, i) => (
               <option key={i + 1} value={i + 1}>
@@ -121,9 +106,9 @@ export function BirthdayRow({
             aria-label="Month"
             value={draft.month}
             onChange={(e) => pick({ month: Number(e.target.value) })}
-            className={selectClass}
+            className={BIRTHDAY_SELECT_CLASS}
           >
-            {MONTHS.map((name, i) => (
+            {BIRTHDAY_MONTHS.map((name, i) => (
               <option key={name} value={i + 1}>
                 {name}
               </option>
@@ -136,10 +121,10 @@ export function BirthdayRow({
             onChange={(e) =>
               pick({ year: e.target.value ? Number(e.target.value) : null })
             }
-            className={selectClass}
+            className={BIRTHDAY_SELECT_CLASS}
           >
             <option value="">No year</option>
-            {YEARS.map((y) => (
+            {BIRTHDAY_YEARS.map((y) => (
               <option key={y} value={y}>
                 {y}
               </option>

@@ -9,6 +9,9 @@ export type VisibilitySettingProps = {
   field: VisibilityField; // which one: the phone number or the birthday
 };
 
+// the birthday pickers' values while editing (year null = "No year")
+export type BirthdayDraft = { day: number; month: number; year: number | null };
+
 export type BirthdayRowProps = {
   accessToken: string; // to save it
   profile: Profile | null; // null: still loading
