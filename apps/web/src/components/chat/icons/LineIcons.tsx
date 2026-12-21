@@ -99,6 +99,15 @@ export function CheckIcon({ className }: { className?: string }) {
 }
 
 // a paper plane (send)
+export function ClockIcon({ className }: { className?: string }) {
+  return (
+    <Stroke className={className}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </Stroke>
+  );
+}
+
 export function SendIcon() {
   return (
     <Stroke>
@@ -134,6 +143,27 @@ export function SearchIcon({ className = 'size-5' }: { className?: string }) {
     <Stroke className={className}>
       <circle cx="11" cy="11" r="7" />
       <path d="m20 20-3.5-3.5" />
+    </Stroke>
+  );
+}
+
+// "!" in a circle: something went wrong
+export function AlertIcon({ className }: { className?: string }) {
+  return (
+    <Stroke className={className}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7.5v5" />
+      <path d="M12 16.2v.3" />
+    </Stroke>
+  );
+}
+
+// a circular arrow: try again
+export function RetryIcon({ className }: { className?: string }) {
+  return (
+    <Stroke className={className}>
+      <path d="M20 11a8 8 0 1 0-2.3 6.3" />
+      <path d="M20 4v7h-7" />
     </Stroke>
   );
 }

@@ -74,10 +74,8 @@ export function handleChatEvent(e: ServerEvent) {
 
     case 'message.reactions':
       chat.forget(e.conversationId);
-      // only the open chat shows reactions; other chats load them with history
-      if (e.conversationId === openId()) {
-        chat.applyReactions(e.messageId, e.reactions);
-      }
+      // the open chat and the kept ones (others load them with history)
+      chat.applyReactions(e.messageId, e.reactions);
       return;
 
     case 'typing':

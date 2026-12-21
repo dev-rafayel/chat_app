@@ -6,7 +6,7 @@ import { MESSAGE_REJECTED_TEXT, MESSAGE_UNAVAILABLE_REASON } from './constants';
 import { MESSAGE_UNAVAILABLE_TEXT } from '@/constants';
 import { MessageText, Quote } from './MessageText';
 import { ReactionChips } from './MessageReactions';
-import { CheckIcon } from '../icons/LineIcons';
+import { CheckIcon, ClockIcon } from '../icons/LineIcons';
 
 function formatTime(iso: string) {
   return new Date(iso).toLocaleTimeString([], {
@@ -82,6 +82,22 @@ export function MessageItem({
   const hasMenu = canAct && !selecting; // select mode: clicks select instead
   // only emoji: no bubble, and bigger the fewer there are
   const bigEmoji = emojiOnlySize(m.body);
+  // time (+ "edited", + ✓ / clock on mine) in the bubble's bottom-right
+  // corner. Only emoji (no bubble), failed and rejected: below instead
+  const inBubble = !bigEmoji && (m.status === 'sent' || m.status === 'sending');
+  const meta = (
+    <>
+      {m.status === 'sent' && m.editedAt && 'edited '}
+      {formatTime(m.createdAt)}
+      {mine &&
+        (m.status === 'sending' ? (
+          <ClockIcon className="size-3.5" />
+        ) : (
+          <CheckIcon className="size-3.5" />
+        ))}
+    </>
+  );
+  const metaClass = 'inline-flex items-center gap-1 text-[11px] leading-none';
   const row = (
     <>
       {showAuthor && (
@@ -122,7 +138,7 @@ export function MessageItem({
             onOpenMenu(m, r.left + r.width / 2, r.top + r.height / 2);
           }}
           // touch screens: no text selection / iOS callout, the long-press is the menu
-          className={`max-w-[calc(58ch+1.5rem)] whitespace-pre-wrap wrap-anywhere rounded-2xl outline-none [-webkit-touch-callout:none] pointer-coarse:select-none focus-visible:ring-2 focus-visible:ring-accent ${
+          className={`relative max-w-[calc(58ch+1.5rem)] whitespace-pre-wrap wrap-anywhere rounded-2xl outline-none [-webkit-touch-callout:none] pointer-coarse:select-none focus-visible:ring-2 focus-visible:ring-accent ${
             bigEmoji
               ? `px-0.5 leading-[1.15] ${bigEmoji}`
               : `px-3 py-2 text-sm ${
@@ -162,6 +178,26 @@ export function MessageItem({
               usernameOf={usernameOf}
             />
           )}
+          {inBubble && (
+            <>
+              {/* an invisible copy at the end of the text keeps room on
+                  the last line (or wraps to a new one); the real one sits
+                  in the corner over it */}
+              <span
+                aria-hidden="true"
+                className={`invisible ml-3 align-baseline ${metaClass}`}
+              >
+                {meta}
+              </span>
+              <span
+                className={`absolute right-3 bottom-2 select-none ${metaClass} ${
+                  mine ? 'text-white/75' : 'text-faint'
+                }`}
+              >
+                {meta}
+              </span>
+            </>
+          )}
         </div>
         <ReactionChips
           message={m}
@@ -172,10 +208,11 @@ export function MessageItem({
         />
       </div>
 
-      <span className="mt-0.5 text-xs text-faint">
-        {m.status === 'sending' && 'Sending…'}
-        {m.status === 'sent' && formatTime(m.createdAt)}
-        {m.status === 'sent' && m.editedAt && ' · edited'}
+      {/* below the bubble: big emoji's time, or what went wrong */}
+      <span className="mt-0.5 text-xs text-faint empty:hidden">
+        {bigEmoji && m.status === 'sending' && 'Sending…'}
+        {bigEmoji && m.status === 'sent' && formatTime(m.createdAt)}
+        {bigEmoji && m.status === 'sent' && m.editedAt && ' · edited'}
         {m.status === 'rejected' && (
           <span className="text-danger">{MESSAGE_REJECTED_TEXT}</span>
         )}

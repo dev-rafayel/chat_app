@@ -36,3 +36,14 @@ export type ConfirmDialogProps = {
   onConfirm: () => void;
   onClose: () => void; // Cancel, Escape, the backdrop
 };
+
+export type ErrorNoticeProps = {
+  text: string;
+  onDismiss: () => void; // its ✕
+};
+
+export type LoadErrorProps = {
+  title: string; // "Couldn't load messages"
+  onRetry: () => void; // Try again
+  compact?: boolean; // in a list or a panel (smaller, not filling the area)
+};

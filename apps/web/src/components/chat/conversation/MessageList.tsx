@@ -2,6 +2,8 @@ import { Fragment, useState } from 'react';
 import { dayLabel, sameDay } from '@/lib/messages/dayLabel';
 import { useMessageScroll } from '@/lib/hooks/conversation/useMessageScroll';
 import { MessageListSkeleton } from './MessageListSkeleton';
+import { LoadError } from '@/components/ui/LoadError';
+import { MESSAGES_LOAD_ERROR_TITLE } from './constants';
 import { MessageItem } from './MessageItem';
 import { MessageMenu } from './MessageMenu';
 import { DeleteMessageDialog } from './DeleteMessageDialog';
@@ -21,6 +23,8 @@ export function MessageList({
   focusId,
   onFocused,
   loading = false,
+  failed = false,
+  onRetryLoad,
   // the menu's actions
   onReply,
   onPin,
@@ -70,6 +74,13 @@ export function MessageList({
   // still loading: not "No messages yet" (that would be a lie for a moment)
   if (loading && messages.length === 0) {
     return <MessageListSkeleton />;
+  }
+
+  // couldn't load: say so (not "No messages yet") and offer Try again
+  if (failed && messages.length === 0 && onRetryLoad) {
+    return (
+      <LoadError title={MESSAGES_LOAD_ERROR_TITLE} onRetry={onRetryLoad} />
+    );
   }
 
   if (messages.length === 0) {

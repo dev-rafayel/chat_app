@@ -46,9 +46,8 @@ export function OpenChat({
   const pins = usePinnedIn(conversationId);
   const editing = useNavigation((s) => s.editing);
   const focusMessageId = useNavigation((s) => s.focusMessageId);
-  const { messages, loadingHistory, nextCursor, loadingOlder } = useChatStore(
-    useShallow((s) => s),
-  );
+  const { messages, loadingHistory, nextCursor, loadingOlder, historyFailed } =
+    useChatStore(useShallow((s) => s));
   // the message being answered, and its chat. Only shown while that chat
   // is open; found in the loaded messages, so an edit shows and a delete
   // ends it
@@ -182,6 +181,8 @@ export function OpenChat({
         usernameOf={usernameOf}
         readOnly={removed}
         loading={loadingHistory}
+        failed={historyFailed}
+        onRetryLoad={chat.retryHistory}
         authorName={authorName}
         // a direct chat (no names above bubbles): the header's name is the
         // other person's

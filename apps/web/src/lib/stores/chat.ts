@@ -21,7 +21,11 @@ import type { MessagesAction } from '@/lib/messages/types';
 import { getAccessToken, getMyId } from '@/lib/session';
 import type { GroupConversation, SearchUser, UiMessage } from '@/lib/types';
 import { nameOf } from '@/lib/users';
-import { PREFETCH_CACHE_MAX, PREFETCH_TTL_MS } from './constants';
+import {
+  PREFETCH_CACHE_MAX,
+  PREFETCH_TTL_MS,
+  RECENT_CHATS_MAX,
+} from './constants';
 import type { ActiveChat, DirectConversation, SendTarget } from './types';
 
 // Everything about the open chat: which one it is, its messages, history
@@ -31,7 +35,12 @@ import type { ActiveChat, DirectConversation, SendTarget } from './types';
 const initial = {
   active: null as ActiveChat | null,
   messages: [] as UiMessage[],
+  // something went wrong outside the message list (opening a chat, an
+  // edit, a delete): a dismissible notice in the sidebar
   openError: null as string | null,
+  // the open chat's first page failed: the message list shows "Couldn't
+  // load messages" with Try again (retryHistory) instead of the messages
+  historyFailed: false,
   // a chat is opening: from the click until its first page (or an error,
   // or "no chat yet"); the message list shows a skeleton meanwhile
   loadingHistory: false,
@@ -98,13 +107,53 @@ export function forget(conversationId?: string) {
   else pageCache.clear();
 }
 
+// Chats opened before and left, by conversation id (the Map's order: the
+// least recently left first). No timer: they stay until the page is closed
+// or you log out. Reopening one shows its messages at once, then its newest
+// page is fetched and merged in (loadFirstPage). Meanwhile live edits,
+// deletes and reactions update them too (applyEdit, …); new messages come
+// with that newest page. Leaving or deleting the chat drops it (close)
+const recentChats = new Map<
+  string,
+  { messages: UiMessage[]; nextCursor: string | null }
+>();
+
+// the open chat is being left: keep what it shows (saved messages only: a
+// "sending" one would never hear back, a failed one can't be retried there)
+function keepRecent() {
+  const { active, messages, nextCursor, loadingHistory } = get();
+  const id = active?.conversation?.id;
+  if (!id || loadingHistory) return;
+  const kept = messages.filter((m) => m.status === 'sent');
+  if (kept.length === 0) return;
+  recentChats.delete(id); // set again below: now the most recent
+  recentChats.set(id, { messages: kept, nextCursor });
+  if (recentChats.size > RECENT_CHATS_MAX) {
+    const oldest = recentChats.keys().next().value;
+    if (oldest !== undefined) recentChats.delete(oldest);
+  }
+}
+
+// a live event for messages that may be in a kept chat
+function updateRecent(action: MessagesAction, conversationId?: string) {
+  for (const [id, chat] of recentChats) {
+    if (conversationId && id !== conversationId) continue;
+    recentChats.set(id, {
+      ...chat,
+      messages: messagesReducer(chat.messages, action),
+    });
+  }
+}
+
 // a different chat is opening: forget the previous one's messages and
-// paging. Returns this open's number (see openSeq)
+// paging (kept in recentChats). Returns this open's number (see openSeq)
 function startOpening(active: ActiveChat): number {
+  keepRecent();
   set({
     active,
     messages: [], // a different chat: drop the previous chat's bubbles
     openError: null,
+    historyFailed: false,
     loadingHistory: true,
     nextCursor: null,
     loadingOlder: false,
@@ -113,14 +162,26 @@ function startOpening(active: ActiveChat): number {
 }
 
 // the newest page of a chat that was just opened. If only this fails, the
-// chat stays open (you can still send), it just shows an error.
-async function loadFirstPage(
-  seq: number,
-  conversationId: string,
-  errorText: string,
-) {
+// chat stays open (you can still send); the list offers Try again.
+async function loadFirstPage(seq: number, conversationId: string) {
   const token = getAccessToken();
   if (!token) return;
+  // opened before: its messages right away (no skeleton), then the newest
+  // page in the background, merged in like after a reconnect
+  const recent = recentChats.get(conversationId);
+  if (recent) {
+    recentChats.delete(conversationId); // it's in the store now
+    set({
+      messages: recent.messages,
+      nextCursor: recent.nextCursor,
+      loadingHistory: false,
+    });
+    return mergeNewestPage(
+      seq,
+      conversationId,
+      cachedPage(conversationId) ?? getMessages(token, conversationId),
+    );
+  }
   try {
     // prefetched (hovered before the click): no request, often no wait
     const page = await (cachedPage(conversationId) ??
@@ -134,7 +195,7 @@ async function loadFirstPage(
       conversationId,
       ...errorContext(err),
     });
-    set({ openError: errorText });
+    set({ historyFailed: true });
   } finally {
     // only for the chat still opening (a newer open has its own)
     if (seq === openSeq) set({ loadingHistory: false });
@@ -149,11 +210,16 @@ export async function selectUser(
   known?: DirectConversation,
 ) {
   const token = getAccessToken();
-  const { active, openError } = get();
+  const { active, openError, historyFailed } = get();
   if (!token) return;
   // this chat is already open: keep it as it is, no reload and no flicker.
   // (Unless it failed to load: then clicking again is a retry.)
-  if (active?.type === 'direct' && active.user.id === other.id && !openError)
+  if (
+    active?.type === 'direct' &&
+    active.user.id === other.id &&
+    !openError &&
+    !historyFailed
+  )
     return;
   // their header right away (with the skeleton under it), not the previous
   // chat's while we ask. Sending meanwhile is fine: by toUserId, the
@@ -163,8 +229,7 @@ export async function selectUser(
     conversation: known ?? null,
     user: other,
   });
-  const errorText = `Couldn't load messages with ${nameOf(other)}`;
-  if (known) return loadFirstPage(seq, known.id, errorText);
+  if (known) return loadFirstPage(seq, known.id);
 
   // 1. does a conversation exist? (only READS; a 404 means "empty chat",
   //    the first message creates it)
@@ -175,7 +240,7 @@ export async function selectUser(
     if (conversation.type !== 'direct') throw new Error('not a direct chat');
     set({ active: { type: 'direct', conversation, user: other } });
     // 2. its newest page of messages
-    await loadFirstPage(seq, conversation.id, errorText);
+    await loadFirstPage(seq, conversation.id);
   } catch (error) {
     if (seq !== openSeq) return;
     set({ loadingHistory: false });
@@ -193,14 +258,29 @@ export async function selectUser(
 
 // open a group (from the chat list: it's always saved already)
 export async function selectGroup(conversation: GroupConversation) {
-  const { active, openError } = get();
-  if (active?.conversation?.id === conversation.id && !openError) return;
+  const { active, openError, historyFailed } = get();
+  if (
+    active?.conversation?.id === conversation.id &&
+    !openError &&
+    !historyFailed
+  )
+    return;
   const seq = startOpening({ type: 'group', conversation });
-  await loadFirstPage(
-    seq,
-    conversation.id,
-    `Couldn't load messages in ${conversation.title}`,
-  );
+  await loadFirstPage(seq, conversation.id);
+}
+
+// "Try again" after the open chat's first page failed
+export async function retryHistory() {
+  const { active } = get();
+  const conversationId = active?.conversation?.id;
+  if (!active || !conversationId) return;
+  const seq = startOpening(active); // the skeleton again, then the page
+  await loadFirstPage(seq, conversationId);
+}
+
+// the sidebar notice's ✕
+export function dismissError() {
+  set({ openError: null });
 }
 
 // the page before the oldest message shown; called when scrolling up.
@@ -237,9 +317,22 @@ export async function catchUp() {
   const token = getAccessToken();
   const conversationId = get().active?.conversation?.id;
   if (!token || !conversationId) return; // nothing open, or a new empty DM
-  const seq = openSeq;
+  await mergeNewestPage(
+    openSeq,
+    conversationId,
+    getMessages(token, conversationId),
+  );
+}
+
+// The open chat's newest page, merged into what's shown (catchUp, and a
+// chat reopened from recentChats). Fails quietly: what's shown stays
+async function mergeNewestPage(
+  seq: number,
+  conversationId: string,
+  newest: Promise<MessagesPage>,
+) {
   try {
-    const page = await getMessages(token, conversationId);
+    const page = await newest;
     if (seq !== openSeq) return; // another chat was opened meanwhile
     const complete = page.nextCursor === null;
     const replace = !pageConnects(get().messages, page.messages, complete);
@@ -252,7 +345,10 @@ export async function catchUp() {
     dispatch({ type: 'caughtUp', messages: page.messages, replace });
   } catch (err) {
     // the chat still works; the next reconnect (or reopening it) retries
-    logger.warn('catch-up failed', { conversationId, ...errorContext(err) });
+    logger.warn('newest page failed', {
+      conversationId,
+      ...errorContext(err),
+    });
   }
 }
 
@@ -367,15 +463,31 @@ export function retry(clientMsgId: string) {
   });
 }
 
-// for the socket events (message.updated / .reactions / .deleted)
-export const applyEdit = (message: ChatMessage) =>
-  dispatch({ type: 'edited', message });
-export const applyReactions = (
+// for the socket events (message.updated / .reactions / .deleted): the
+// open chat, and the kept ones (a message's id is unique, so applying it
+// where it isn't changes nothing)
+export function applyEdit(message: ChatMessage) {
+  const action: MessagesAction = { type: 'edited', message };
+  dispatch(action);
+  updateRecent(action, message.conversationId);
+}
+export function applyReactions(
   messageId: string,
   reactions: MessageReaction[],
-) => dispatch({ type: 'reactionsChanged', messageId, reactions });
-export const applyDelete = (messageId: string) =>
-  dispatch({ type: 'deleted', messageId });
+) {
+  const action: MessagesAction = {
+    type: 'reactionsChanged',
+    messageId,
+    reactions,
+  };
+  dispatch(action);
+  updateRecent(action);
+}
+export function applyDelete(messageId: string) {
+  const action: MessagesAction = { type: 'deleted', messageId };
+  dispatch(action);
+  updateRecent(action);
+}
 
 export async function react(message: UiMessage, emoji: string) {
   const token = getAccessToken();
@@ -456,18 +568,27 @@ export function receive(message: ChatMessage) {
   if (active.type === 'direct') saved(message, active.user.id);
 }
 
-// the open chat is gone (you left the group): show the empty state
+// the chat is gone (you left the group, or deleted the chat): not kept,
+// and if it's open, show the empty state
 export function close(conversationId: string) {
+  recentChats.delete(conversationId);
   if (get().active?.conversation?.id !== conversationId) return;
   openSeq++; // a page still loading for it is thrown away
-  set({ active: null, messages: [], nextCursor: null });
+  set({ active: null, messages: [], nextCursor: null, historyFailed: false });
 }
 
 // the phone layout's ← in the chat header: back to the list, whatever is
 // open (also a direct chat that has no id yet)
 export function closeActive() {
+  keepRecent();
   openSeq++;
-  set({ active: null, messages: [], nextCursor: null, openError: null });
+  set({
+    active: null,
+    messages: [],
+    nextCursor: null,
+    openError: null,
+    historyFailed: false,
+  });
 }
 
 // logout: nothing of this login may stay (a response still on its way is
@@ -475,6 +596,7 @@ export function closeActive() {
 export function resetChat() {
   openSeq++;
   pageCache.clear();
+  recentChats.clear();
   set(initial);
 }
 

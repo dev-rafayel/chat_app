@@ -33,6 +33,7 @@ import { ChatFilters } from './ChatFilters';
 import { ChatsHeader } from './ChatsHeader';
 import { ChatSelectionBar } from './ChatSelectionBar';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { ErrorNotice } from '@/components/ui/ErrorNotice';
 import { deleteChats } from '@/lib/conversations/deleteChats';
 import { DELETE_CHATS_TEXTS } from './constants';
 
@@ -176,7 +177,9 @@ export function Sidebar({
             />
             <ChatFilters active={filter} onChange={setFilter} />
             {openError && (
-              <p className="mt-2 px-1 text-sm text-danger">{openError}</p>
+              <div className="mt-3">
+                <ErrorNotice text={openError} onDismiss={chat.dismissError} />
+              </div>
             )}
             {/* the full list keeps live-updating (the conversations store) even
               while a search shows only part of it */}

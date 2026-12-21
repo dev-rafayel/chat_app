@@ -2,6 +2,7 @@ import type { RequestOptions } from '../types';
 import { ApiError } from '../apiError';
 import { logger } from '../logger';
 import { getAccessToken, refreshSession } from '../session';
+import { LOAD_TIMEOUT_MS } from './constants';
 
 // The one way the web app talks to the servers: api() sends a request
 // (JSON or a file), renews the session once on a 401, and turns errors into
@@ -16,9 +17,12 @@ function send(path: string, options: RequestOptions, token?: string) {
     headers['Content-Type'] = 'application/json';
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
+  const method = options.method ?? 'GET';
   return fetch(path, {
-    method: options.method ?? 'GET',
+    method,
     headers,
+    // reads: given up after LOAD_TIMEOUT_MS (a TimeoutError, like offline)
+    signal: method === 'GET' ? AbortSignal.timeout(LOAD_TIMEOUT_MS) : undefined,
     body:
       raw ??
       (options.body !== undefined ? JSON.stringify(options.body) : undefined),

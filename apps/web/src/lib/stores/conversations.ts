@@ -58,6 +58,8 @@ export async function refreshConversations() {
   const token = getAccessToken();
   if (!token) return;
   const seq = ++loadSeq;
+  // Try again after a failed first load: the skeleton again meanwhile
+  if (get().error) set({ error: null });
   try {
     const { conversations } = await listConversations(token);
     if (seq !== loadSeq) return;

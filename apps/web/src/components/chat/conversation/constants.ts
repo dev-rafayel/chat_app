@@ -57,3 +57,6 @@ export const SELECTED_TEXT = (count: number) =>
 // under "Message unavailable" in the bubble of a deleted account's message
 export const MESSAGE_UNAVAILABLE_REASON =
   'This message is no longer available because the account that sent it was deleted.';
+
+// the message list when the chat's messages couldn't be loaded
+export const MESSAGES_LOAD_ERROR_TITLE = "Couldn't load messages";

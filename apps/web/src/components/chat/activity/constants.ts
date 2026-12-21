@@ -12,3 +12,6 @@ export const ACTIVITY_SKELETON_ROWS = [
   ['w-32', 'w-48'],
   ['w-44', 'w-36'],
 ] as const;
+
+// Activity's first page couldn't be loaded (LoadError, with Try again)
+export const ACTIVITY_LOAD_ERROR_TITLE = "Couldn't load activity";

@@ -7,6 +7,8 @@ import { PREFETCH_HOVER_MS } from './constants';
 import { MESSAGE_UNAVAILABLE_TEXT } from '@/constants';
 import { groupLineText } from '@/lib/messages/messages';
 import { ConversationListSkeleton } from './ConversationListSkeleton';
+import { LoadError } from '@/components/ui/LoadError';
+import { refreshConversations } from '@/lib/stores/conversations';
 import { nameOf, nameOrSomeone } from '@/lib/users';
 import { BellIcon } from '../icons/BellIcon';
 import { Avatar } from '../common/Avatar';
@@ -91,8 +93,10 @@ export function ConversationList({
     return <ConversationListSkeleton />;
   }
 
-  if (error) {
-    return <p className="px-1 text-sm text-danger">{error}</p>;
+  // nothing to show yet: say so, with Try again. (A failed refresh of a
+  // list that's already shown keeps it: what's there is still useful)
+  if (error && !items) {
+    return <LoadError title={error} onRetry={refreshConversations} compact />;
   }
 
   if (!items || items.length === 0) {

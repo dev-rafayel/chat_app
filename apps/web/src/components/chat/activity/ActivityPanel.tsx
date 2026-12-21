@@ -11,8 +11,11 @@ import { useConversationsStore } from '@/lib/stores/conversations';
 import { openNotification } from '@/lib/stores/navigation';
 import {
   loadMoreNotifications,
+  openActivity,
   useNotificationsStore,
 } from '@/lib/stores/notifications';
+import { LoadError } from '@/components/ui/LoadError';
+import { ACTIVITY_LOAD_ERROR_TITLE } from './constants';
 
 // "now", "5m", "3h", "Mon", "Dec 2": short, like Slack's Activity
 function timeAgo(iso: string): string {
@@ -29,7 +32,7 @@ function timeAgo(iso: string): string {
 // The Activity tab: everything that happened to you, newest first.
 // Unread rows are highlighted with a dot; a click opens that chat.
 export function ActivityPanel() {
-  const { items, freshIds, nextCursor } = useNotificationsStore(
+  const { items, freshIds, nextCursor, loadFailed } = useNotificationsStore(
     useShallow((s) => s),
   );
   // who did it, if the chat list knows them; null = unknown
@@ -46,7 +49,13 @@ export function ActivityPanel() {
     <div className="flex flex-col">
       <h2 className="px-1 pb-2 text-sm font-semibold">Activity</h2>
 
-      {items === null ? (
+      {items === null && loadFailed ? (
+        <LoadError
+          title={ACTIVITY_LOAD_ERROR_TITLE}
+          onRetry={openActivity}
+          compact
+        />
+      ) : items === null ? (
         <ActivityListSkeleton />
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-12 text-center">

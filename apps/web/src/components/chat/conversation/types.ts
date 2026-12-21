@@ -1,5 +1,5 @@
 // Types used only by the conversation components
-import type { Conversation, GroupConversation, UiMessage } from '@/lib/types';
+import type { GroupConversation, UiMessage } from '@/lib/types';
 import type { ActiveChat } from '@/lib/stores/types';
 import type { useMessageSearch } from '@/lib/hooks/conversation/useMessageSearch';
 import type { DeleteScope, PinnedMessage, ReplyPreview } from '@chat/shared';
@@ -22,6 +22,9 @@ export type MessageComposerProps = {
 
 export type MessageListProps = {
   messages: UiMessage[];
+  // the first page failed: LoadFailed with Try again instead of the list
+  failed?: boolean;
+  onRetryLoad?: () => void;
   myId: string;
   onRetry: (clientMsgId: string) => void;
   hasOlder: boolean; // more history above the oldest message shown
